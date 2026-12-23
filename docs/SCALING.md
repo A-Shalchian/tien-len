@@ -116,8 +116,6 @@ What to change:
 - Add the constraint only when it is missing, so boot does not scan the ledger.
 - Turn on Better Auth's `session.cookieCache`, so most session checks skip the database.
 - Raise the pool to 10 or 15.
-- Retry failed hand saves.
-- Handle `SIGTERM`. Stop starting new hands, let running hands finish, then exit. Set `maxShutdownDelaySeconds` on Render (up to 300).
 - Send nicknames, bot flags and away flags only when they change, not with every move. This cuts bandwidth.
 - Move to Render Standard ($25, 1 CPU, 2 GB) if memory in the Render metrics stays above about 400 MB.
 
@@ -184,5 +182,4 @@ Cost estimate: about $50,000 to $150,000, plus salaries.
 1. Add helmet and express-rate-limit, limit `create-room`, `emote` and `find-match` per socket, set a small `maxHttpBufferSize`, and restrict CORS to the site URL.
 2. Add a balance column that updates in the same transaction as the ledger, and cache the leaderboard for 60 seconds.
 3. Stop `schema.sql` from re-adding the `chip_ledger` constraint on every boot.
-4. Handle `SIGTERM` so deploys let running hands finish, and retry failed hand saves.
-5. When real players start to wait on cold starts, move to Render Starter and Neon Launch in the same region.
+4. When real players start to wait on cold starts, move to Render Starter and Neon Launch in the same region.

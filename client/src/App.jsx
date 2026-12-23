@@ -3,6 +3,7 @@ import Landing from './pages/Landing.jsx';
 import NotFound from './pages/NotFound.jsx';
 import NavBar from './components/NavBar.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import { SITE_NAME } from './utils/site.js';
 import { splitPath, isPublicPath } from './i18n/routes.js';
 
 const GameApp = lazy(() => import('./GameApp.jsx'));
@@ -39,13 +40,18 @@ function Page({ path }) {
 
 const DARK_PAGES = ['/play', '/hokm/rules'];
 
+function navTheme(path) {
+  if (path === '/') return 'split';
+  return DARK_PAGES.includes(path) || path.startsWith('/room/') || HOKM_PATH.test(path) ? 'dark' : 'lacquer';
+}
+
 export default function App({ pathname = window.location.pathname }) {
   const { prefixed, path } = splitPath(pathname);
   const known = !prefixed || isPublicPath(path);
   return (
     <div className="app-shell">
-      <ErrorBoundary fallback={<nav className="nav"><a className="nav-brand" href="/">Tiến Lên</a></nav>}>
-        <NavBar path={path} theme={DARK_PAGES.includes(path) || path.startsWith('/room/') || HOKM_PATH.test(path) ? 'dark' : 'lacquer'} />
+      <ErrorBoundary fallback={<nav className="nav"><a className="nav-brand" href="/">{SITE_NAME}</a></nav>}>
+        <NavBar path={path} theme={navTheme(path)} />
       </ErrorBoundary>
       <main className="app-main">
         <ErrorBoundary>

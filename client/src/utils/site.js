@@ -1,3 +1,4 @@
+export const SITE_NAME = 'Cards';
 export const CONTACT_EMAIL = 'shalchianarash@gmail.com';
 export const AUTHOR = {
   name: 'Arash Shalchian',

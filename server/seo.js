@@ -12,19 +12,29 @@ const ZOOMABLE_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cov
 const GAME_THEME = '#1a1a1a';
 const ASSET_CACHE = 'public, max-age=31536000, immutable';
 
-const HOME_DESCRIPTION = 'Play Tiến Lên (Tien Len), the Vietnamese card game also called Thirteen. Free in your browser for 2 to 4 players, with bots and a score tracker for the table.';
+const HOME = {
+  en: {
+    title: `${SITE} (Tien Len) and ${HOKM} online | Free card games`,
+    description: 'Play Tiến Lên (Tien Len, also called Thirteen) and Hokm (حکم, Court Piece) free in your browser. Play with friends or bots, and keep score for games at the table.',
+  },
+  vi: {
+    title: `${SITE} và ${HOKM} online | Chơi bài miễn phí với bạn bè`,
+    description: 'Chơi tiến lên miền Nam và Hokm (حکم) online miễn phí ngay trên trình duyệt, với bạn bè hoặc với máy. Kèm công cụ ghi điểm khi ngồi chơi ngoài đời.',
+  },
+};
+const TIENLEN_DESCRIPTION = 'Play Tiến Lên (Tien Len), the Vietnamese card game also called Thirteen. Free in your browser for 2 to 4 players, with bots and a score tracker for the table.';
 const HOKM_DESCRIPTION = 'Play Hokm (حکم), the Persian trump card game also called Court Piece or Rang. 1 vs 1 or 2 vs 2, with friends or bots. Free in your browser, no download.';
 const HOKM_DESCRIPTION_VI = 'Chơi Hokm (حکم), game bài Ba Tư có chất chủ. Chơi 1 chọi 1 hoặc 2 chọi 2 với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt, không cần tải về.';
-const HOME_DESCRIPTION_VI = 'Chơi tiến lên miền Nam online miễn phí ngay trên trình duyệt, cho 2 đến 4 người, có máy chơi cùng khi thiếu người. Kèm công cụ ghi điểm khi ngồi chơi ngoài đời.';
+const TIENLEN_DESCRIPTION_VI = 'Chơi tiến lên miền Nam online miễn phí ngay trên trình duyệt, cho 2 đến 4 người, có máy chơi cùng khi thiếu người. Kèm công cụ ghi điểm khi ngồi chơi ngoài đời.';
 
 const PUBLIC_PAGES = {
   '/': {
     data: (origin, lang) => [organization(origin), website(origin), tienLenGame(origin, lang), hokmGame(origin, lang)],
-    en: { title: `${SITE} (Tien Len) online | Play Thirteen, the Vietnamese card game`, description: HOME_DESCRIPTION },
-    vi: { title: `${SITE} miền Nam online | Đánh bài tiến lên miễn phí`, description: HOME_DESCRIPTION_VI },
+    ...HOME,
   },
   '/play': {
     game: true,
+    data: (origin, lang) => [website(origin), tienLenGame(origin, lang)],
     en: {
       name: 'Play online',
       title: `Play Tien Len online free | ${SITE} for 2 to 4 players`,
@@ -143,7 +153,7 @@ const PRIVATE_PAGES = [
 
 const NOT_FOUND = {
   en: { title: `Page not found | ${SITE}` },
-  vi: { title: `Không tìm thấy trang | ${SITE}`, description: HOME_DESCRIPTION_VI },
+  vi: { title: `Không tìm thấy trang | ${SITE}`, description: TIENLEN_DESCRIPTION_VI },
 };
 
 const PRIVATE_PATHS = [
@@ -261,8 +271,8 @@ function tienLenGame(origin, lang) {
     '@id': `${origin}/#game`,
     name: SITE,
     alternateName: ['Tien Len', 'Thirteen', 'Vietnamese poker', 'Tiến lên miền Nam'],
-    url: `${origin}/`,
-    description: lang === 'vi' ? HOME_DESCRIPTION_VI : HOME_DESCRIPTION,
+    url: `${origin}/play`,
+    description: lang === 'vi' ? TIENLEN_DESCRIPTION_VI : TIENLEN_DESCRIPTION,
     image: `${origin}${IMAGE}`,
     numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 4 },
   });
@@ -305,7 +315,7 @@ function jsonLd(data) {
 function headTags(page, origin, pathname) {
   const url = `${origin}${pathname}`;
   const image = escapeHtml(origin + (page.hokm ? HOKM_IMAGE : IMAGE));
-  const description = page.description || HOME_DESCRIPTION;
+  const description = page.description || TIENLEN_DESCRIPTION;
   const tags = [
     `<title>${escapeHtml(page.title)}</title>`,
     `<meta name="description" content="${escapeHtml(description)}" />`,
@@ -378,8 +388,8 @@ function llmsTxt(origin) {
     '',
     '## Pages',
     '',
-    link('Home', '/', 'what the game is, a short how-to-play, our house scoring rules and the chip leaderboard'),
-    link('Rules', '/rules', 'full rules of tiến lên miền Nam with a glossary of Vietnamese terms'),
+    link('Home', '/', 'both games, how to play each one in short, and the Tiến Lên chip leaderboard'),
+    link('Rules', '/rules', 'full rules of tiến lên miền Nam, our house scoring rules and a glossary of Vietnamese terms'),
     link('Play online', '/play', 'create or join a room, play Quick Match, or play against bots'),
     link('Play Hokm', '/hokm', 'the Persian trump card game, 1 vs 1 or 2 vs 2, with friends or bots'),
     link('Hokm rules', '/hokm/rules', 'rules for 4 player and 2 player Hokm with a glossary of Persian terms'),

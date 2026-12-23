@@ -1,6 +1,7 @@
 import { useLang } from '../i18n/index.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
-import { MiniHand } from './Landing.jsx';
+import { MiniHand } from '../components/PlayingCard.jsx';
+import { DEFAULT_PLACE_POINTS, DEFAULT_PENALTIES } from '../utils/scoring.js';
 import './landing.css';
 import './rules.css';
 
@@ -44,6 +45,39 @@ export function List({ items }) {
     <ul className="lp-list">
       {items.map((item) => <li key={item}>{t(item)}</li>)}
     </ul>
+  );
+}
+
+function HouseRules() {
+  const { t } = useLang();
+  const place = DEFAULT_PLACE_POINTS[3];
+  const p = DEFAULT_PENALTIES;
+  const rows = [
+    ['Finish 1st, 2nd, 3rd', place.map((v) => (v > 0 ? `+${v}` : v)).join('  ')],
+    ['Chop a black 2', `±${p.chopBlack}`],
+    ['Chop a red 2', `±${p.chopRed}`],
+    ['Last place stuck with a black 2', `±${p.stuckBlack}`],
+    ['Last place stuck with a red 2', `±${p.stuckRed}`],
+    ['Win with the 3♠ as your last card', `+${p.threeSpadeWin}`],
+    ['Cóng, you never played a card', `-${p.cong}`],
+    ['Instant win', `+${p.instantWin}`],
+  ];
+  return (
+    <section id="house-rules">
+      <h2 className="lp-h3">{t('Our house rules')}</h2>
+      <p className="lp-text">
+        {t('How we score games at the table. ± means one player gains what the other loses.')}
+      </p>
+      <dl className="lp-ledger">
+        {rows.map(([label, value]) => (
+          <div key={label} className="lp-ledger-row">
+            <dt>{t(label)}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="lp-text lp-muted">{t('You can change every value when you start a session in the score tracker.')}</p>
+    </section>
   );
 }
 
@@ -129,9 +163,11 @@ export default function Rules() {
             'Winning with the 3♠ as your last card, or an instant win, earns extra.',
           ]} />
           <p className="lp-text">
-            <a className="lp-inline-link" href={`${href('/')}#house-rules`}>{t('See the points we use')}</a>
+            <a className="lp-inline-link" href="#house-rules">{t('See the points we use')}</a>
           </p>
         </Section>
+
+        <HouseRules />
 
         <Section title={t('Glossary')}>
           <dl className="rl-glossary">

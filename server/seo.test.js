@@ -60,7 +60,7 @@ test('home page gets its own title, canonical, social tags and JSON-LD', async (
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('x-robots-tag'), null);
   assert.equal(res.headers.get('cache-control'), 'no-cache');
-  assert.match(html, /<title>Tiến Lên \(Tien Len\) online \| Play Thirteen, the Vietnamese card game<\/title>/);
+  assert.match(html, /<title>Tiến Lên \(Tien Len\) and Hokm online \| Free card games<\/title>/);
   assert.match(html, /<link rel="canonical" href="https:\/\/tienlen\.example\/" \/>/);
   assert.match(html, /<meta property="og:image" content="https:\/\/tienlen\.example\/og-image\.png" \/>/);
   assert.match(html, /<script type="application\/ld\+json">/);
@@ -77,7 +77,7 @@ test('each public page has a unique title and a self canonical', async () => {
     assert.equal(res.status, 200, p);
     assert.equal(res.headers.get('x-robots-tag'), null, p);
     assert.ok(html.includes(`<link rel="canonical" href="${ORIGIN}${p}" />`), p);
-    assert.doesNotMatch(html, /VideoGame/, p);
+    assert.equal(html.includes('VideoGame'), p === '/play', p);
     titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
   }
   assert.equal(titles.size, 6);
@@ -182,7 +182,7 @@ test('vietnamese pages have their own URL, title, language and canonical', async
     assert.match(html, /<meta property="og:locale:alternate" content="en_US" \/>/, p);
   }
   const home = await (await get('/vi')).text();
-  assert.match(home, /<title>Tiến Lên miền Nam online \| Đánh bài tiến lên miễn phí<\/title>/);
+  assert.match(home, /<title>Tiến Lên và Hokm online \| Chơi bài miễn phí với bạn bè<\/title>/);
   assert.match(home, /ld\+json/);
   assert.match(await (await get('/')).text(), /<html lang="en">/);
 });

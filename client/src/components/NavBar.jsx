@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, getMe, signIn, signOut } from '../utils/api.js';
 import { cached } from '../utils/offline.js';
+import { SITE_NAME } from '../utils/site.js';
 import { useLang } from '../i18n/index.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
 
 const LINKS = [
-  { href: '/play', label: 'Play online', active: (path) => path === '/play' || path.startsWith('/room/') },
-  { href: '/scores', label: 'Score tracker', active: (path) => path.startsWith('/scores') },
+  { href: '/play', label: 'Tiến Lên', active: (path) => path === '/play' || path === '/rules' || path.startsWith('/room/') },
   { href: '/hokm', label: 'Hokm', active: (path) => path.startsWith('/hokm') },
+  { href: '/scores', label: 'Scores', active: (path) => path.startsWith('/scores') },
 ];
 
 const MENU = [
@@ -176,7 +177,7 @@ export default function NavBar({ path, theme = 'dark' }) {
 
   return (
     <nav className={`nav nav-${theme}`}>
-      <a className="nav-brand" href={href('/')}>Tiến Lên</a>
+      <a className="nav-brand" href={href('/')}>{SITE_NAME}</a>
       <div className="nav-links">
         {LINKS.map((link) => (
           <a key={link.href} href={href(link.href)} className={`nav-link ${link.active(path) ? 'nav-on' : ''}`}>

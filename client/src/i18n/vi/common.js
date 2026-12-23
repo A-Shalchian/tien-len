@@ -9,6 +9,7 @@ export default {
   Language: 'Ngôn ngữ',
   Home: 'Trang chủ',
   'Score tracker': 'Ghi điểm',
+  Scores: 'Ghi điểm',
   Profile: 'Hồ sơ',
   'Sign in with Google': 'Đăng nhập bằng Google',
   'Sign in': 'Đăng nhập',

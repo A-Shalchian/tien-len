@@ -1,6 +1,15 @@
 export default {
-  'The Vietnamese card game. Play online with friends, or keep score when you play at the table.':
-    'Game bài của người Việt. Chơi online với bạn bè, hoặc ghi điểm khi ngồi chơi ngoài đời.',
+  'Tiến Lên and Hokm, free card games to play online with friends': 'Tiến Lên và Hokm, chơi bài online miễn phí với bạn bè',
+  'The Vietnamese race to empty your hand. 2 to 4 players, and the 2 is the highest card.': 'Ai hết bài trước thì thắng. 2 đến 4 người chơi, heo (2) là lá lớn nhất.',
+  'The Persian trump game. 1 vs 1 or 2 vs 2, and the first side to 7 tricks wins.': 'Game bài Ba Tư có chất chủ. 1 chọi 1 hoặc 2 chọi 2, phe nào ăn đủ 7 lượt trước thì thắng.',
+  'Play Tiến Lên': 'Chơi Tiến Lên',
+  'Learn the rules': 'Xem luật chơi',
+  'Deal again': 'Chia lại bài',
+  'Playing with real cards?': 'Chơi bằng bài thật?',
+  'Deal at the table and let your phone keep score.': 'Cứ chia bài tại bàn, để điện thoại ghi điểm.',
+  'Open the score tracker': 'Mở trang ghi điểm',
+  'Finish 1st of 4': 'Về nhất trong 4 người',
+  'Tiến Lên chip leaders': 'Bảng xếp hạng chip Tiến Lên',
   'Play online': 'Chơi online',
   'Keep score': 'Ghi điểm',
   'How to play': 'Cách chơi',
@@ -12,25 +21,13 @@ export default {
     'Tiến Lên là game bài của người Việt cho 2 đến 4 người. Mỗi người 13 lá, ai đánh hết bài trước là thắng.',
   'This site uses tiến lên miền Nam, the southern rules. In English the game is often called Thirteen or Vietnamese poker, or written Tien Len without the accents.':
     'Trang này chơi theo luật tiến lên miền Nam. Tiếng Anh thường gọi là Thirteen hoặc Vietnamese poker, hoặc viết không dấu là Tien Len.',
-  'Card ranks from lowest to highest: {list}': 'Thứ tự lá bài từ nhỏ đến lớn: {list}',
-  '3 is the lowest': '3 nhỏ nhất',
-  '2 is the highest': 'Heo (2) lớn nhất',
-  'When ranks tie, the suit decides: spades, then clubs, then diamonds, then hearts.':
-    'Cùng số thì so chất, từ nhỏ đến lớn: bích, chuồn, rô, cơ.',
-  'What you can play': 'Các bộ được đánh',
   Single: 'Bài lẻ',
   Pair: 'Đôi',
   Triple: 'Sám',
-  'Straight, 3 or more in a row': 'Sảnh, từ 3 lá liên tiếp trở lên',
-  'Double straight, 3 or more pairs in a row': 'Đôi thông, từ 3 đôi liên tiếp trở lên',
   "Beat the cards on the table with the same kind of play and the same number of cards, only higher. If you can't or won't, pass. Once you pass you sit out until someone clears the table.":
     'Chặn bài trên bàn bằng bộ cùng kiểu, cùng số lá nhưng lớn hơn. Không chặn được hoặc không muốn chặn thì bỏ lượt. Đã bỏ lượt thì phải ngồi chờ tới vòng mới.',
-  Chops: 'Chặt heo',
   'A 2 can be chopped. Four of a kind or three pairs in a row beats a single 2. Four pairs in a row beats a pair of 2s.':
     'Heo có thể bị chặt. Tứ quý hoặc ba đôi thông chặt được một con heo. Bốn đôi thông chặt được đôi heo.',
-  'Who starts': 'Ai đánh trước',
-  'Whoever holds the 3♠ leads the first game. After that, the last winner leads.':
-    'Ván đầu, ai có 3♠ thì đánh trước. Từ ván sau, người thắng ván trước đánh trước.',
 
   'Our house rules': 'Luật nhà mình',
   'How we score games at the table. ± means one player gains what the other loses.':
@@ -46,10 +43,8 @@ export default {
   'You can change every value when you start a session in the score tracker.':
     'Bạn có thể đổi mọi mức điểm khi tạo phiên trong Ghi điểm.',
 
-  'A Persian trump card game, 1 vs 1 or 2 vs 2. Play with friends or bots.': 'Game bài Ba Tư có chất chủ, 1 chọi 1 hoặc 2 chọi 2. Chơi với bạn bè hoặc với máy.',
   'Play Hokm': 'Chơi Hokm',
 
-  'Chip leaders': 'Bảng xếp hạng chip',
   "Everyone starts with {n} chips. Online Quick Match games move them. Score tracker sessions are private and don't count.":
     'Ai cũng bắt đầu với {n} chip. Chỉ các ván Ghép trận nhanh online mới làm chip lên xuống. Phiên Ghi điểm là riêng tư và không tính vào đây.',
   "The leaderboard couldn't load because the server isn't reachable. Try again in a minute.":

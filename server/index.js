@@ -19,6 +19,7 @@ import {
   securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, authLimiter, inviteLimiter, apiLimiter,
 } from './security.js';
 import { createSeo } from './seo.js';
+import { isOldAddress, sendToNewAddress } from './old-address.js';
 import { migrate } from './migrate.js';
 
 import { fileURLToPath } from 'url';
@@ -36,6 +37,7 @@ app.set('trust proxy', 1);
 app.use(securityHeaders());
 app.use(cors({ origin: allowedOrigins() }));
 app.get('/healthz', (req, res) => res.json({ ok: true }));
+app.use(sendToNewAddress());
 app.use(createSeo(clientDist));
 app.use(express.static(clientDist, { index: false }));
 app.use('/api/auth', authLimiter);
@@ -50,7 +52,7 @@ const io = new Server(httpServer, {
     origin: allowedOrigins(),
     methods: ['GET', 'POST'],
   },
-  allowRequest: (req, callback) => callback(null, isAllowedOrigin(req.headers.origin)),
+  allowRequest: (req, callback) => callback(null, isAllowedOrigin(req.headers.origin) || isOldAddress(req.headers.origin)),
 });
 limitOpenConnections(io);
 

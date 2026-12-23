@@ -29,6 +29,12 @@ export function createEmoteStore(db) {
     enabledIds() {
       return EMOTES.filter((e) => enabled.has(e.id)).map((e) => e.id);
     },
+    isHokmEnabled(id) {
+      return known.has(id) && statusOf(known.get(id)) !== 'rejected';
+    },
+    hokmIds() {
+      return EMOTES.filter((e) => statusOf(e) !== 'rejected').map((e) => e.id);
+    },
     list() {
       return EMOTES.map((e) => ({ id: e.id, set: e.set, status: statusOf(e) }));
     },

@@ -156,6 +156,15 @@ function drawFace(ctx, deck, card) {
 
 const BACK = { m: 20, w: CELL_W - 40, h: CELL_H - 40 };
 
+function roundedBox(ctx, x, y, w, h, r) {
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
 function diamond(ctx, x, y, rx, ry) {
   ctx.beginPath();
   ctx.moveTo(x, y - ry);
@@ -333,7 +342,7 @@ const BACKS = {
     ctx.restore();
     ctx.fillStyle = deck.paper;
     ctx.beginPath();
-    ctx.roundRect(m + w / 2 - 74, m + h / 2 - 74, 148, 148, 26);
+    roundedBox(ctx, m + w / 2 - 74, m + h / 2 - 74, 148, 148, 26);
     ctx.fill();
     SUITS.forEach((suit, i) => drawSuit(ctx, deck, suit, CELL_W / 2 + (i % 2 ? 32 : -32), CELL_H / 2 + (i > 1 ? 32 : -32), 50));
   },
@@ -364,7 +373,7 @@ export function drawPreview(canvas, deckId) {
     ctx.scale(scale, scale);
     ctx.translate(x, 0);
     ctx.beginPath();
-    ctx.roundRect(0, 0, CELL_W, CELL_H, 26);
+    roundedBox(ctx, 0, 0, CELL_W, CELL_H, 26);
     ctx.fillStyle = deck.paper;
     ctx.fill();
     ctx.clip();

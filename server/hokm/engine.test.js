@@ -127,7 +127,7 @@ test('suit must be followed and hokm beats every other suit', () => {
   assert.equal(beats(card('AD'), card('3C'), 'H'), false);
 });
 
-test('a hand is worth 1, a kot 2, and a kot against hakem 3', () => {
+test('a hand is worth 1 and a kot is worth 2 for either player', () => {
   const finish = (hakem, winner, loserTricks) => {
     const match = createMatch(7);
     const tricks = [0, 0];
@@ -143,7 +143,7 @@ test('a hand is worth 1, a kot 2, and a kot against hakem 3', () => {
   };
   assert.deepEqual(finish(0, 0, 3).scores, [1, 0]);
   assert.deepEqual(finish(0, 0, 0).scores, [2, 0]);
-  assert.deepEqual(finish(0, 1, 0).scores, [0, 3]);
+  assert.deepEqual(finish(0, 1, 0).scores, [0, 2]);
   assert.equal(finish(0, 1, 2).hakem, 1);
   assert.equal(finish(0, 0, 2).hakem, 0);
 });

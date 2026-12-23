@@ -69,7 +69,7 @@ Open `/hokm` for a second game: Hokm, the Persian trump game, one on one. Send a
 - The first ace dealt makes that player hakem.
 - Hakem gets 6 cards, names the hokm (trump) suit, then keeps 3. The other player also keeps 3 of 6.
 - Take turns at the deck. Take a card and the next one is thrown away, or throw it and take the next one.
-- With 13 cards each, the first to 7 tricks wins the hand. 7 to 0 is worth 2 points, or 3 against hakem.
+- With 13 cards each, the first to 7 tricks wins the hand. If the other player gets 0, it is a kot, worth 2 points.
 - Each move has 10 seconds. After that the game picks at random.
 - Chaos mode gives each player 2 random abilities a hand: Peek, Pickpocket, Hurry up, Fog.
 - Either player can change the card design for both, send emotes, or pause for as long as they like.

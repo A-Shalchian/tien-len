@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
-import { connectHokm } from './socket.js';
+import { connectHokm, reloadOnce } from './socket.js';
 import HokmLobby from './HokmLobby.jsx';
 import HokmTable from './HokmTable.jsx';
 import './hokm.css';
@@ -37,6 +37,7 @@ export default function HokmApp() {
       s.emit('rejoin');
     });
     s.on('disconnect', () => setOnline(false));
+    s.on('outdated', reloadOnce);
     s.on('waiting', (data) => {
       setError(null);
       setWaiting(data);

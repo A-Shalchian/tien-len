@@ -6,7 +6,9 @@ import { EMOJIS } from './emojis.js';
 
 const TIEN_LEN_ONLY = ['chat', 'thoi', 'toitrang', 'cong'];
 const FLOATS = [0, 1, 2, 3, 4, 5, 6];
-const usable = (ids) => ids.filter((id) => findEmote(id) && !TIEN_LEN_ONLY.includes(id));
+const FIRST = ['tw-67', 'tw-sahur', 'tw-shark', 'tw-croc', 'tw-cooked', 'tw-aura', 'tw-huh', 'tw-spin', 'skibidi', 'no-u', 'moai', 'side-eye'];
+const place = (id) => (FIRST.includes(id) ? FIRST.indexOf(id) : FIRST.length);
+const usable = (ids) => ids.filter((id) => findEmote(id) && !TIEN_LEN_ONLY.includes(id)).sort((a, b) => place(a) - place(b));
 
 export function EmoteSheet({ onSend }) {
   const { t } = useLang();
@@ -16,7 +18,8 @@ export function EmoteSheet({ onSend }) {
     let live = true;
     api('/emotes')
       .then((data) => {
-        if (live && Array.isArray(data?.enabled)) setIds(usable(data.enabled));
+        const list = data?.hokm || data?.enabled;
+        if (live && Array.isArray(list)) setIds(usable(list));
       })
       .catch(() => {});
     return () => {

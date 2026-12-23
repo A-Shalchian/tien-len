@@ -10,6 +10,7 @@ import { auth, getUserFromHeaders, publicName } from './auth.js';
 import { getBalance, recordOnlineHand } from './chips.js';
 import { createGameServer, MAX_MESSAGE_BYTES } from './game-server.js';
 import { createHokmServer } from './hokm/server.js';
+import { pageVersion } from './hokm/version.js';
 import { createEmoteStore } from './emotes.js';
 import { pool } from './db.js';
 import {
@@ -65,14 +66,14 @@ const game = createGameServer(io, {
   isEmoteEnabled: (id) => emotes.isEnabled(id),
 });
 
-const hokm = createHokmServer(io, { getUser: getUserFromHeaders, loadPlayer, isEmoteEnabled: (id) => emotes.isEnabled(id) });
+const hokm = createHokmServer(io, { getUser: getUserFromHeaders, loadPlayer, isEmoteEnabled: (id) => emotes.isHokmEnabled(id), version: pageVersion(clientDist) });
 
 app.use('/api/admin', createAdminRouter({
   live: game.live,
   closeRoom: (code) => game.closeRoomFor(code, 'An admin closed this room.'),
   emotes,
 }));
-app.get('/api/emotes', (req, res) => res.json({ enabled: emotes.enabledIds() }));
+app.get('/api/emotes', (req, res) => res.json({ enabled: emotes.enabledIds(), hokm: emotes.hokmIds() }));
 app.use('/api', profileRouter);
 app.use('/api', scoresRouter);
 

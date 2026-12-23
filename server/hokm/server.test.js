@@ -1,9 +1,13 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'http';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
 import { createHokmServer } from './server.js';
+import { pageVersion } from './version.js';
 
 const errors = [];
 const sockets = [];
@@ -28,8 +32,8 @@ async function listen(deps = {}) {
   return { hokm, url: `http://localhost:${http.address().port}` };
 }
 
-function client(target = url, id = `player-${sockets.length}-key`) {
-  const socket = connect(`${target}/hokm`, { transports: ['websocket'], forceNew: true, reconnection: false, auth: { key: id, tab: id } });
+function client(target = url, id = `player-${sockets.length}-key`, auth = {}) {
+  const socket = connect(`${target}/hokm`, { transports: ['websocket'], forceNew: true, reconnection: false, auth: { key: id, tab: id, ...auth } });
   sockets.push(socket);
   return new Promise((resolve, reject) => {
     socket.once('connect', () => resolve(socket));
@@ -295,4 +299,30 @@ test('hurry up cuts the next move to 3 seconds and spends the ability', async ()
     return;
   }
   assert.fail('hurry was never dealt to hakem');
+});
+
+test('pages from before an update are told to refresh', async () => {
+  const { url: target } = await listen({ version: '/assets/index-new.js' });
+  const ancient = await client(target);
+  const refused = until(ancient, 'problem');
+  ancient.emit('create', { nickname: 'Old' });
+  assert.match((await refused).error, /out of date/);
+
+  const stale = connect(`${target}/hokm`, { transports: ['websocket'], forceNew: true, reconnection: false, auth: { version: '/assets/index-old.js' } });
+  sockets.push(stale);
+  await until(stale, 'outdated');
+
+  const current = await client(target, 'current-player', { version: '/assets/index-new.js' });
+  const waiting = until(current, 'waiting');
+  current.on('outdated', () => assert.fail('a current page was told to refresh'));
+  current.emit('create', { nickname: 'New' });
+  assert.ok((await waiting).code);
+});
+
+test('the page version is the script the built page loads', () => {
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'hokm-dist-'));
+  assert.equal(pageVersion(dist), null);
+  fs.writeFileSync(path.join(dist, 'index.html'), '<script type="module" crossorigin src="/assets/index-Ab_1-c.js"></script>');
+  assert.equal(pageVersion(dist), '/assets/index-Ab_1-c.js');
+  fs.rmSync(dist, { recursive: true });
 });

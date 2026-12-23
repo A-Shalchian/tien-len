@@ -598,10 +598,22 @@
   display: grid;
   place-items: center;
   pointer-events: none;
-  animation: hk-emote 2.6s ease both;
+  animation: hk-emote 3.4s ease both;
 }
 
-.hk-pop-them { top: calc(max(8px, env(safe-area-inset-top)) + 92px); }
+.hk-pop-them {
+  left: calc(50% - 74px);
+  top: calc(max(8px, env(safe-area-inset-top)) + 54px);
+  width: 148px;
+  height: 148px;
+  border: 3px solid var(--hk-gold);
+  border-radius: 34px;
+  background: #0b2348;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+
+.hk-pop-them img { width: 124px; height: 124px; }
+.hk-pop-them b { font-size: 6rem; }
 .hk-pop-me { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 48px); }
 .hk-pop img { object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)); }
 .hk-pop b { font-size: 4.6rem; font-weight: 400; line-height: 1; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)); }
@@ -777,6 +789,9 @@
   align-items: center;
   gap: 10px;
 }
+
+.hk-kot { animation-duration: 1.8s; }
+.hk-kot strong { padding: 10px 28px; font-size: 2.4rem; }
 
 .hk-toast {
   position: absolute;

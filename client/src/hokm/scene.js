@@ -228,8 +228,11 @@ export class HokmScene {
   }
 
   useAtlas(canvas) {
+    const old = this.atlas.image;
     this.atlas.image = canvas;
     this.atlas.needsUpdate = true;
+    old.width = 0;
+    old.height = 0;
     this.wake();
   }
 
@@ -738,7 +741,9 @@ export class HokmScene {
   toDiscard(card, options = {}) {
     this.lists.discard.push(card);
     const pose = this.poseOf('discard', this.lists.discard.length - 1, card);
-    return this.move(card, pose, { ms: 360, arc: 0.45, spin: 2.6, curl: 0.4, sound: 'flick', ...options }).then(() => this.setFace(card, null));
+    return this.move(card, pose, { ms: 360, arc: 0.45, spin: 2.6, curl: 0.4, sound: 'flick', ...options }).then(() => {
+      if (this.lists.discard.includes(card)) this.setFace(card, null);
+    });
   }
 
   async on_keep(e) {
@@ -850,6 +855,15 @@ export class HokmScene {
       buzz([30, 50, 30, 50, 80]);
       this.burst(new Vector3(-0.9, 0.4, 0.8), PARTY, 100, 4);
       this.burst(new Vector3(0.9, 0.4, 0.8), PARTY, 100, 4);
+    }
+    if (e.kot) {
+      this.jolt(0.16);
+      for (let i = 0; won && i < 3; i++) {
+        await this.wait(330);
+        this.burst(new Vector3(jitter(i + 3) * 1.4, 0.6 + jitter(i) * 0.8, 0.8), PARTY, 60, 4);
+      }
+      await this.wait(won ? 860 : 1850);
+      return;
     }
     await this.wait(550);
   }

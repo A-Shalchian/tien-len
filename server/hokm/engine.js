@@ -6,6 +6,7 @@ export const OPENING_CARDS = 6;
 export const KEEP_COUNT = 3;
 export const TRICKS_TO_WIN = 7;
 export const TARGETS = [3, 5, 7];
+export const KOT_POINTS = 2;
 export const ABILITIES = ['spy', 'swap', 'hurry', 'fog'];
 export const ABILITIES_PER_HAND = 2;
 
@@ -152,7 +153,7 @@ export function beats(card, against, trump) {
 
 function finishHand(match, winner) {
   const kot = match.tricks[other(winner)] === 0;
-  const points = kot ? (winner === match.hakem ? 2 : 3) : 1;
+  const points = kot ? KOT_POINTS : 1;
   match.scores[winner] += points;
   match.result = { winner, points, kot, hakem: match.hakem, tricks: [...match.tricks] };
   match.hakem = winner;

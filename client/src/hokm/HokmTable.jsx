@@ -196,7 +196,7 @@ export default function HokmTable({ socket, first, online, onLeave }) {
       onEffect: (e) => {
         clearTimeout(effectTimer);
         setEffect({ ...e, key: Date.now() });
-        effectTimer = setTimeout(() => setEffect(null), 1700);
+        effectTimer = setTimeout(() => setEffect(null), e.kot ? 1800 : 1700);
         if (e.t === 'hakem') setView((v) => ({ ...v, hakem: e.p }));
         if (e.t === 'trump') setView((v) => ({ ...v, trump: e.suit }));
       },
@@ -288,7 +288,7 @@ export default function HokmTable({ socket, first, online, onLeave }) {
       const timer = setTimeout(() => {
         popTimers.delete(timer);
         setPops((list) => list.filter((x) => x.key !== key));
-      }, 2600);
+      }, 3400);
       popTimers.add(timer);
     };
     const onNotice = ({ text }) => setToast(latest.current.t(text));
@@ -362,6 +362,9 @@ export default function HokmTable({ socket, first, online, onLeave }) {
   if (view.hand[0] && !view.hand[0].rank) playPrompt = t('Fog! Pick a card blind');
 
   const effectText = (e) => {
+    if (e.t === 'hand') {
+      return e.winner === you ? t('Kot! +{n} points', { n: e.points }) : t('Kot! +{n} for {name}', { n: e.points, name: seats[e.winner].name });
+    }
     if (e.t === 'trump') return t('{suit} is hokm', { suit: t(SUIT_NAMES[e.suit]) });
     const mine = e.p === you;
     const { name } = seats[e.p];
@@ -466,8 +469,8 @@ export default function HokmTable({ socket, first, online, onLeave }) {
         </div>
       )}
 
-      {effect && effect.t !== 'hand' && (
-        <div className="hk-effect" key={effect.key} role="status">
+      {effect && (effect.t !== 'hand' || effect.kot) && (
+        <div className={`hk-effect ${effect.kot ? 'hk-kot' : ''}`} key={effect.key} role="status">
           {effect.t === 'trump' && <SuitIcon suit={effect.suit} />}
           <strong>
             {effect.t === 'power' && <AbilityIcon id={effect.id} />}

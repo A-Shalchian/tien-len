@@ -33,4 +33,4 @@ export const DECKS = {
 
 export const DECK_IDS = Object.keys(DECKS);
 export const DEFAULT_DECK = DECK_IDS[0];
-export const isDeck = (id) => typeof id === 'string' && Object.hasOwn(DECKS, id);
+export const isDeck = (id) => DECK_IDS.includes(id);

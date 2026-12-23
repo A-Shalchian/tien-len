@@ -17,9 +17,24 @@ function stored(storage, name) {
   }
 }
 
+export function pageVersion() {
+  return document.querySelector('script[type="module"][src^="/assets/"]')?.getAttribute('src') || 'dev';
+}
+
+export function reloadOnce() {
+  const version = pageVersion();
+  try {
+    if (sessionStorage.getItem('hokm-reloaded') === version) return;
+    sessionStorage.setItem('hokm-reloaded', version);
+  } catch {
+    return;
+  }
+  window.location.reload();
+}
+
 export function connectHokm() {
   return io(`${SERVER_URL}/hokm`, {
-    auth: { key: stored('localStorage', 'tienlen-player-key'), tab: stored('sessionStorage', 'hokm-tab') },
+    auth: { key: stored('localStorage', 'tienlen-player-key'), tab: stored('sessionStorage', 'hokm-tab'), version: pageVersion() },
     reconnectionDelay: 500,
     reconnectionDelayMax: 4000,
   });

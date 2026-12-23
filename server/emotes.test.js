@@ -42,3 +42,13 @@ test('approving and rejecting change what players can send', async () => {
   assert.equal(await store.setStatus('nope', 'approved', 'admin'), false);
   assert.equal(await store.setStatus('tw-67', 'maybe', 'admin'), false);
 });
+
+test('Hokm players can send every emote that was not rejected', async () => {
+  const store = createEmoteStore(fakeDb([{ id: 'tw-scuba', status: 'rejected' }]));
+  await store.load();
+  assert.equal(store.isHokmEnabled('tw-67'), true);
+  assert.equal(store.isHokmEnabled('tw-scuba'), false);
+  assert.equal(store.isHokmEnabled('nope'), false);
+  assert.ok(store.hokmIds().length > 80);
+  assert.equal(store.hokmIds().includes('tw-scuba'), false);
+});

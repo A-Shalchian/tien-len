@@ -17,6 +17,7 @@ const ROOM_EVENTS = ['create', 'join'];
 const EMOTE_COOLDOWN_MS = 800;
 const DECK_COOLDOWN_MS = 1000;
 const PAUSED = 'The game is paused';
+const OLD_PAGE = 'This page is out of date. Refresh it to play.';
 
 const asObject = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
 const token = (value) => (typeof value === 'string' && /^[\w-]{8,64}$/.test(value) ? value : null);
@@ -31,6 +32,7 @@ export function createHokmServer(io, deps = {}) {
   const loadPlayer = deps.loadPlayer || (async () => null);
   const onError = deps.onError || ((err, where) => console.error(`Hokm ${where} failed`, err));
   const limits = { ...LIMITS, ...deps.limits };
+  const version = deps.version ?? null;
   const turnMs = deps.turnMs ?? TURN_MS;
   const hurryMs = Math.min(turnMs, deps.hurryMs ?? HURRY_MS);
   const resumeMs = deps.resumeMs ?? RESUME_MS;
@@ -461,6 +463,7 @@ export function createHokmServer(io, deps = {}) {
     }
     socket.data.key = token(socket.handshake.auth?.key);
     socket.data.tab = token(socket.handshake.auth?.tab);
+    socket.data.version = socket.handshake.auth?.version;
     try {
       const user = await getUser(socket.request.headers);
       socket.data.name = user ? (await loadPlayer(user.id))?.name : null;
@@ -471,11 +474,17 @@ export function createHokmServer(io, deps = {}) {
   });
 
   nsp.on('connection', (socket) => {
+    const tooOld = version !== null && typeof socket.data.version !== 'string';
+    if (version !== null && !tooOld && socket.data.version !== version) socket.emit('outdated');
     for (const [event, handler] of Object.entries(handlers)) {
       socket.on(event, (data) => safely(event, () => {
         if (!allow(socket.data, 'events', limits.events, limits.eventWindowMs)) return;
         if (ROOM_EVENTS.includes(event) && !allowVisitor(socket.data.ip, 'rooms', limits.rooms, limits.roomWindowMs)) {
           socket.emit('problem', { error: SLOW_DOWN });
+          return;
+        }
+        if (tooOld && ROOM_EVENTS.includes(event)) {
+          socket.emit('problem', { error: OLD_PAGE });
           return;
         }
         handler(socket, asObject(data));

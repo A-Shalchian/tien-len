@@ -7,6 +7,7 @@ import { gameChips } from './game/payout.js';
 import { DEFAULT_PLACE_POINTS, DEFAULT_PENALTIES, gameDeltas } from '../client/src/utils/scoring.js';
 
 const DEFAULT_CHIP_RATE = 10;
+const MAX_CHOPS = 50;
 
 function newId(bytes = 6) {
   return crypto.randomBytes(bytes).toString('hex');
@@ -40,7 +41,7 @@ function cleanChipRate(value, fallback) {
   return Math.min(1000, Math.max(0, toInt(value, fallback)));
 }
 
-function validateGame(players, rules, body) {
+export function validateGame(players, rules, body) {
   const has = (name) => players.includes(name);
   const legacy = rules.stuckTwo !== undefined;
 
@@ -79,6 +80,7 @@ function validateGame(players, rules, body) {
       if (!has(name) || name === winner) return { error: 'Invalid cóng player' };
       if (!cong.includes(name)) cong.push(name);
     }
+    if (body.chops?.length > MAX_CHOPS) return { error: 'Invalid chop' };
     for (const chop of body.chops || []) {
       if (!has(chop?.by) || !has(chop?.victim) || chop.by === chop.victim) return { error: 'Invalid chop' };
       if (legacy) {

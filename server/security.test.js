@@ -195,3 +195,13 @@ test('nicknames lose hidden characters that flip or break text', () => {
   assert.equal(sanitizeNickname('\u202eAnna\u0000\u2066\n'), 'Anna');
   assert.equal(sanitizeNickname('می\u200cخواهم'), 'می\u200cخواهم');
 });
+
+test('a recorded game cannot carry an endless list of chops', async () => {
+  const { validateGame } = await import('./scores.js');
+  const game = (count) => validateGame(['Ann', 'Ben'], {}, {
+    order: ['Ann', 'Ben'],
+    chops: Array(count).fill({ by: 'Ann', victim: 'Ben', black: 1 }),
+  });
+  assert.equal(game(4).game.chops.length, 4);
+  assert.equal(game(3000).error, 'Invalid chop');
+});

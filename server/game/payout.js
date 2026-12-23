@@ -17,7 +17,11 @@ export function gameChips(deltas, rate) {
 }
 
 export function settleChips(points, stake, balances) {
-  const chips = gameChips(points, stake);
+  return capLosses(gameChips(points, stake), balances);
+}
+
+export function capLosses(moved, balances) {
+  const chips = { ...moved };
   let shortfall = 0;
   for (const [id, amount] of Object.entries(chips)) {
     const available = Math.max(balances[id] ?? 0, 0);

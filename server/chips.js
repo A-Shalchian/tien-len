@@ -1,4 +1,5 @@
 import { pool, transaction } from './db.js';
+import { capLosses } from './game/payout.js';
 
 const DAILY_CHIPS = 100;
 const REFILL_CHIPS = 1000;
@@ -68,19 +69,35 @@ export function claimRefill(userId) {
   );
 }
 
-export async function recordOnlineHand({ id, stake, data, players }) {
-  await transaction(async (db) => {
+async function lockedBalances(db, userIds) {
+  await db.query('select id from "user" where id = any($1) order by id for update', [userIds]);
+  const { rows } = await db.query(
+    `select u.id, coalesce(b.balance, 0)::int as balance
+     from "user" u left join user_balances b on b.user_id = u.id where u.id = any($1)`,
+    [userIds],
+  );
+  return new Map(rows.map((r) => [r.id, r.balance]));
+}
+
+export async function recordOnlineHand({ id, stake, data, players }, run = transaction) {
+  await run(async (db) => {
+    const balances = await lockedBalances(db, players.map((p) => p.userId).filter(Boolean));
+    const chips = capLosses(
+      Object.fromEntries(players.map((p) => [p.seat, p.chips])),
+      Object.fromEntries(players.map((p) => [p.seat, balances.get(p.userId) ?? Infinity])),
+    );
     await db.query('insert into online_hands (id, stake, data) values ($1, $2, $3)', [id, stake, data]);
     for (const p of players) {
+      const userId = balances.has(p.userId) ? p.userId : null;
       await db.query(
         `insert into online_hand_players (hand_id, seat, user_id, name, place, points, chips)
          values ($1, $2, $3, $4, $5, $6, $7)`,
-        [id, p.seat, p.userId, p.name, p.place, p.points, p.chips],
+        [id, p.seat, userId, p.name, p.place, p.points, chips[p.seat]],
       );
-      if (p.userId && p.chips) {
+      if (userId && chips[p.seat]) {
         await db.query(
           `insert into chip_ledger (user_id, amount, reason, game_id) values ($1, $2, 'online', $3)`,
-          [p.userId, p.chips, id],
+          [userId, chips[p.seat], id],
         );
       }
     }

@@ -267,17 +267,6 @@ for (const restart of [false, true]) {
   });
 }
 
-test('players hear about the move while they are still connected', async () => {
-  const old = await listen({ store: memoryStore() });
-  const socket = await client(old.url, person());
-  const order = [];
-  socket.on('server-moved', () => order.push('moved'));
-  const gone = new Promise((resolve) => { socket.on('disconnect', () => { order.push('closed'); resolve(); }); });
-  await old.game.handOff(1000);
-  await gone;
-  assert.deepEqual(order, ['moved', 'closed']);
-});
-
 test('Quick Match hands moved over and over pay out once each and lose no chips', async () => {
   const store = memoryStore();
   const recorded = [];

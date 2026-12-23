@@ -33,11 +33,9 @@ export function reloadOnce() {
 }
 
 export function connectHokm() {
-  const socket = io(`${SERVER_URL}/hokm`, {
+  return io(`${SERVER_URL}/hokm`, {
     auth: { key: stored('localStorage', 'tienlen-player-key'), tab: stored('sessionStorage', 'hokm-tab'), version: pageVersion() },
     reconnectionDelay: 500,
     reconnectionDelayMax: 4000,
   });
-  socket.on('server-moved', () => socket.io.engine.close());
-  return socket;
 }

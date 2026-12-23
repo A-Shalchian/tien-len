@@ -25,8 +25,6 @@ const socket = io(SERVER_URL || window.location.origin, {
   reconnectionDelay: 1000,
 });
 
-socket.on('server-moved', () => socket.io.engine.close());
-
 export function useSocket() {
   return socket;
 }

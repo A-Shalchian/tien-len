@@ -1,6 +1,7 @@
 import express from 'express';
 import { pool, transaction } from './db.js';
 import { getUser, isAdmin, cleanImage, cleanName, publicName } from './auth.js';
+import { stripControls } from './names.js';
 import { getBalance, chipClaims, claimDaily, claimRefill } from './chips.js';
 import { gameChips } from './game/payout.js';
 import {
@@ -261,7 +262,7 @@ router.patch('/me/settings', handle(async (req, res) => {
     if (b.displayName !== null && typeof b.displayName !== 'string') {
       return res.status(400).json({ error: 'Display name can be at most 30 characters.' });
     }
-    const trimmed = (b.displayName || '').replace(/\s+/g, ' ').trim();
+    const trimmed = stripControls((b.displayName || '').replace(/\s+/g, ' ')).trim();
     if (trimmed.length > 30) return res.status(400).json({ error: 'Display name can be at most 30 characters.' });
     displayName = trimmed || null;
   }

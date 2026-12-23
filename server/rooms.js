@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { createGame, dealHand } from './game/engine.js';
 import { createBotId, pickBotName } from './game/bot.js';
 import { minBalance } from './game/payout.js';
+import { stripControls } from './names.js';
 
 export const REJOIN_GRACE_MS = 60000;
 export const MAX_ROOMS = 500;
@@ -11,7 +12,7 @@ const socketToRoom = new Map();
 
 export function sanitizeNickname(name) {
   const raw = typeof name === 'string' ? name : '';
-  return raw.replace(/[<>&"'/]/g, '').trim().slice(0, 20) || 'Player';
+  return stripControls(raw).replace(/[<>&"'/]/g, '').trim().slice(0, 20) || 'Player';
 }
 
 function generateCode() {
@@ -72,9 +73,14 @@ function createRoom(conn, stake = 10, maxPlayers = 4, fillWithBots = false, isPu
     readyForNext: new Set(),
     lastResult: null,
     createdAt: Date.now(),
+    openedFrom: conn.ip || null,
   });
   socketToRoom.set(conn.socketId, code);
   return code;
+}
+
+function roomsOpenedFrom(ip) {
+  return [...rooms.values()].filter((room) => room.openedFrom === ip).length;
 }
 
 function joinRoom(code, conn) {
@@ -217,6 +223,10 @@ function packRoom(room) {
 }
 
 function unpackRoom(saved) {
+  const { game } = saved;
+  if (game && !saved.players.every((p) => Array.isArray(game.hands[p.id]) && Number.isFinite(game.balances[p.id]))) {
+    throw new Error(`Saved table ${saved.code} is damaged`);
+  }
   const now = Date.now();
   const room = {
     ...saved,
@@ -458,5 +468,5 @@ export {
   packRoom, unpackRoom, everyoneBack,
   leaveSeat, rejoinSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,
   joinMatchmaking, leaveMatchmaking, drainMatchmaking,
-  listOpenRooms, busyReason, closeRoom, liveSnapshot, STILL_FINISHING, roomsHostedBy,
+  listOpenRooms, busyReason, closeRoom, liveSnapshot, STILL_FINISHING, roomsHostedBy, roomsOpenedFrom,
 };

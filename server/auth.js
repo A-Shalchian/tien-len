@@ -12,7 +12,7 @@ const UNUSED_AUTH_PATHS = [
   '/update-user', '/change-email', '/change-password', '/set-password', '/delete-user',
   '/link-social', '/unlink-account', '/list-accounts', '/get-access-token', '/refresh-token', '/account-info',
   '/sign-up/email', '/sign-in/email', '/request-password-reset', '/reset-password',
-  '/send-verification-email', '/verify-email',
+  '/send-verification-email', '/verify-email', '/verify-password', '/update-session', '/list-sessions',
 ];
 
 export const auth = betterAuth({
@@ -26,6 +26,9 @@ export const auth = betterAuth({
       clientId: env('GOOGLE_CLIENT_ID'),
       clientSecret: env('GOOGLE_CLIENT_SECRET'),
     },
+  },
+  advanced: {
+    ipAddress: { ipAddressHeaders: ['cf-connecting-ip', 'x-forwarded-for'] },
   },
   account: {
     encryptOAuthTokens: true,

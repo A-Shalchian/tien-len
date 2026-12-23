@@ -5,7 +5,7 @@ import {
   packRoom, unpackRoom, everyoneBack,
   leaveSeat, rejoinSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,
   joinMatchmaking, leaveMatchmaking, drainMatchmaking, rooms,
-  listOpenRooms, busyReason, closeRoom, liveSnapshot, STILL_FINISHING, roomsHostedBy, REJOIN_GRACE_MS,
+  listOpenRooms, busyReason, closeRoom, liveSnapshot, STILL_FINISHING, roomsHostedBy, roomsOpenedFrom, REJOIN_GRACE_MS,
 } from './rooms.js';
 import { playCards, pass, getGameState, mustPlay3S } from './game/engine.js';
 import { findBotPlay } from './game/bot.js';
@@ -27,6 +27,8 @@ export const DEFAULT_LIMITS = {
   eventWindowMs: 5000,
   rooms: 5,
   roomWindowMs: 10000,
+  addressRooms: 30,
+  openRooms: 25,
   connections: 30,
   connectionWindowMs: 60000,
 };
@@ -91,7 +93,7 @@ export function createGameServer(io, deps) {
   let draining = false;
   let handedOff = false;
   const isEmoteEnabled = deps.isEmoteEnabled || ((id) => CORE_EMOTE_IDS.includes(id));
-  const connectionsByIp = new Map();
+  const addresses = new Map();
 
   function safely(where, fn) {
     try {
@@ -107,7 +109,8 @@ export function createGameServer(io, deps) {
       if (handedOff) return undefined;
       if (event !== 'disconnect') {
         if (!allow(socket.data, 'events', limits.events, limits.eventWindowMs)) return undefined;
-        if (ROOM_EVENTS[event] && !allow(socket.data, 'rooms', limits.rooms, limits.roomWindowMs)) {
+        if (ROOM_EVENTS[event] && !(allow(socket.data, 'rooms', limits.rooms, limits.roomWindowMs)
+          && allowAddress(addressOf(socket), 'rooms', limits.addressRooms, limits.roomWindowMs))) {
           socket.emit(ROOM_EVENTS[event], { error: SLOW_DOWN });
           return undefined;
         }
@@ -116,13 +119,15 @@ export function createGameServer(io, deps) {
     }));
   }
 
-  function allowConnection(ip) {
-    if (connectionsByIp.size > 5000) {
+  const addressOf = (socket) => clientIp(socket.handshake.headers, socket.handshake.address);
+
+  function allowAddress(ip, name, limit, windowMs) {
+    if (addresses.size > 5000) {
       const now = Date.now();
-      for (const [key, store] of connectionsByIp) if (now >= store.connections.reset) connectionsByIp.delete(key);
+      for (const [key, buckets] of addresses) if (Object.values(buckets).every((b) => now >= b.reset)) addresses.delete(key);
     }
-    if (!connectionsByIp.has(ip)) connectionsByIp.set(ip, {});
-    return allow(connectionsByIp.get(ip), 'connections', limits.connections, limits.connectionWindowMs);
+    if (!addresses.has(ip)) addresses.set(ip, {});
+    return allow(addresses.get(ip), name, limit, windowMs);
   }
 
   function later(where, fn, ms) {
@@ -209,7 +214,7 @@ export function createGameServer(io, deps) {
       socketId: socket.id,
       key: socket.data.key,
       tab: socket.data.tab,
-      ip: clientIp(socket.handshake.headers, socket.handshake.address),
+      ip: addressOf(socket),
       userId: player?.userId || null,
       nickname: player?.name || nickname,
     };
@@ -590,7 +595,7 @@ export function createGameServer(io, deps) {
       socket.conn.close();
       return;
     }
-    if (!allowConnection(clientIp(socket.handshake.headers, socket.handshake.address))) {
+    if (!allowAddress(addressOf(socket), 'connections', limits.connections, limits.connectionWindowMs)) {
       next(new Error(SLOW_DOWN));
       return;
     }
@@ -625,10 +630,11 @@ export function createGameServer(io, deps) {
         socket.emit('join-error', { error: UPDATING });
         return;
       }
+      leaveMatchmaking(socket.id);
       if (getRoomBySocket(socket.id)) handleLeave(socket, true);
       const conn = connOf(socket, text(nickname, 40));
       releaseHostedRooms(conn);
-      const code = createRoom(
+      const code = roomsOpenedFrom(conn.ip) < limits.openRooms && createRoom(
         conn,
         clamp(whole(stake) || 10, 1, 100),
         clamp(whole(maxPlayers) || 4, 2, 4),
@@ -649,6 +655,7 @@ export function createGameServer(io, deps) {
         socket.emit('join-error', { error: UPDATING });
         return;
       }
+      leaveMatchmaking(socket.id);
       const code = text(roomCode, 8).toUpperCase();
       const current = getRoomBySocket(socket.id);
       if (current && current.code !== code) handleLeave(socket, true);
@@ -791,6 +798,7 @@ export function createGameServer(io, deps) {
         return;
       }
 
+      if (getRoomBySocket(socket.id)) handleLeave(socket, true);
       const result = joinMatchmaking(connOf(socket), stake, players, balance);
       if (result.matched) {
         for (const p of result.room.players) io.sockets.sockets.get(p.socketId)?.join(result.room.code);

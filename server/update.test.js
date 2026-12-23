@@ -29,7 +29,7 @@ async function listen(deps = {}) {
     getBalance: async () => 5000,
     recordOnlineHand: async () => {},
     onError: (err, where) => errors.push(`${where}: ${err.stack}`),
-    limits: { events: 1e6, rooms: 1e6, connections: 1e6 },
+    limits: { events: 1e6, rooms: 1e6, addressRooms: 1e6, openRooms: 1e6, connections: 1e6 },
     botDelay: () => 1,
     claimEveryMs: 10,
     ...deps,
@@ -361,4 +361,21 @@ test('names Postgres cannot store do not stop the save', async () => {
   await store.save([{ code: 'ABCD', name: 'cut \ud83d', other: 'a\0b', fine: 'Hi 😂' }]);
   assert.deepEqual(JSON.parse(sent[1]), [{ code: 'ABCD', name: 'cut ', other: 'ab', fine: 'Hi 😂' }]);
   assert.throws(() => createTableStore({}, 'x; drop table y', 'here'));
+});
+
+test('a damaged saved table is dropped and the others still open', async () => {
+  const store = memoryStore();
+  const old = await listen({ store });
+  const { who, roomCode } = await friends(old.url);
+  await old.game.handOff(1000);
+  const good = (await store.claim()).find((table) => table.code === roomCode);
+  const damaged = ['hands', 'balances'].map((part, i) => ({ ...good, code: `BAD${i}`, game: { ...good.game, [part]: null } }));
+  await store.save([null, 'x', {}, ...damaged, good]);
+
+  const dropped = [];
+  const fresh = await listen({ store, onError: (err, where) => dropped.push(where) });
+  const a = await comeBack(fresh.url, who[0]);
+  assert.equal(a.state.roomCode, roomCode);
+  assert.deepEqual(dropped, Array(5).fill('restore table'));
+  assert.ok(fresh.game.live().rooms.every((room) => !room.code.startsWith('BAD')));
 });

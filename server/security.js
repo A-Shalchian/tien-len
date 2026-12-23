@@ -1,3 +1,4 @@
+import { isIPv6 } from 'net';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 
@@ -60,9 +61,32 @@ export function securityHeaders() {
   return [headers, permissions];
 }
 
+function homeNetwork(address) {
+  const ip = address.replace(/^::ffff:(?=\d+\.)/i, '').replace(/%.*$/, '');
+  if (!isIPv6(ip)) return ip;
+  const [head, tail] = new URL(`http://[${ip}]`).hostname.slice(1, -1).split('::').map((half) => half.split(':').filter(Boolean));
+  const zeros = tail ? Array(8 - head.length - tail.length).fill('0') : [];
+  return `${[...head, ...zeros, ...(tail ?? [])].slice(0, 4).join(':')}::/64`;
+}
+
 export function clientIp(headers, fallback) {
   const cf = headers['cf-connecting-ip'];
-  return typeof cf === 'string' && cf ? cf : fallback || 'unknown';
+  return homeNetwork(typeof cf === 'string' && cf ? cf : fallback || 'unknown');
+}
+
+export function limitOpenConnections(io, max = 100) {
+  const open = new Map();
+  io.engine.on('connection', (conn) => {
+    const ip = clientIp(conn.request.headers, conn.remoteAddress);
+    const count = (open.get(ip) ?? 0) + 1;
+    open.set(ip, count);
+    conn.once('close', () => {
+      const left = open.get(ip) - 1;
+      if (left > 0) open.set(ip, left);
+      else open.delete(ip);
+    });
+    if (count > max) conn.close();
+  });
 }
 
 function limiter(limit) {

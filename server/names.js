@@ -2,8 +2,12 @@ export function cleanImage(url) {
   return typeof url === 'string' && url.startsWith('https://lh3.googleusercontent.com/') ? url : null;
 }
 
+export function stripControls(text) {
+  return text.replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, '');
+}
+
 export function cleanName(name) {
-  return typeof name === 'string' ? name.trim().slice(0, 40) || 'Player' : 'Player';
+  return typeof name === 'string' ? stripControls(name).trim().slice(0, 40) || 'Player' : 'Player';
 }
 
 export function publicName(displayName, googleName) {

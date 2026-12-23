@@ -15,7 +15,7 @@ import { createTableStore } from './table-store.js';
 import { createEmoteStore } from './emotes.js';
 import { pool } from './db.js';
 import {
-  securityHeaders, allowedOrigins, isAllowedOrigin, authLimiter, inviteLimiter, apiLimiter,
+  securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, authLimiter, inviteLimiter, apiLimiter,
 } from './security.js';
 import { createSeo } from './seo.js';
 import { migrate } from './migrate.js';
@@ -51,6 +51,7 @@ const io = new Server(httpServer, {
   },
   allowRequest: (req, callback) => callback(null, isAllowedOrigin(req.headers.origin)),
 });
+limitOpenConnections(io);
 
 async function loadPlayer(userId) {
   const profile = await loadProfile(userId);

@@ -241,6 +241,13 @@ export default function Game({ socket, gameState, setGameState, nicknames, botFl
       }
     };
 
+    const onRejoined = ({ handOver: result }) => {
+      setSelectedIds(new Set());
+      if (result) return;
+      setHandOver(null);
+      setWaitingNext(false);
+    };
+
     const onInvalidPlay = ({ reason }) => showToast((t) => t(reason), 2000);
 
     const onEmote = ({ emoteId, from }) => {
@@ -285,6 +292,7 @@ export default function Game({ socket, gameState, setGameState, nicknames, botFl
     socket.on('game-state', onState);
     socket.on('game-start', onStart);
     socket.on('hand-over', onHandOver);
+    socket.on('rejoined', onRejoined);
     socket.on('invalid-play', onInvalidPlay);
     socket.on('emote', onEmote);
     socket.on('player-away', onPlayerAway);
@@ -302,6 +310,7 @@ export default function Game({ socket, gameState, setGameState, nicknames, botFl
       socket.off('game-state', onState);
       socket.off('game-start', onStart);
       socket.off('hand-over', onHandOver);
+      socket.off('rejoined', onRejoined);
       socket.off('invalid-play', onInvalidPlay);
       socket.off('emote', onEmote);
       socket.off('player-away', onPlayerAway);

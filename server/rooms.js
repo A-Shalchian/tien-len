@@ -41,6 +41,7 @@ function humanSeat(conn) {
     owner: ownerKey(conn),
     socketId: conn.socketId,
     key: conn.key || null,
+    tab: conn.tab || null,
     userId: conn.userId || null,
     nickname: sanitizeNickname(conn.nickname),
     isBot: false,
@@ -194,18 +195,46 @@ function leaveSeat(socketId, { left }) {
   return { room, seat, away: keep, closed: false };
 }
 
-function rejoinSeat(socketId, { userId, key }) {
-  for (const room of rooms.values()) {
-    const seat = room.players.find((p) => !p.isBot && canReturn(p)
-      && ((userId && p.userId === userId) || (key && p.key === key)));
-    if (!seat) continue;
-    seat.socketId = socketId;
-    seat.away = false;
-    seat.awaySince = null;
-    socketToRoom.set(socketId, room.code);
-    return { room, seat };
-  }
-  return null;
+function rejoinSeat(socketId, { userId, key, tab }) {
+  const open = [...rooms.values()].flatMap((room) => room.players
+    .filter((p) => !p.isBot && canReturn(p) && ((userId && p.userId === userId) || (key && p.key === key)))
+    .map((seat) => ({ room, seat })));
+  const found = open.find(({ seat }) => tab && seat.tab === tab) || open[0];
+  if (!found) return null;
+  Object.assign(found.seat, { socketId, tab: tab || found.seat.tab, away: false, awaySince: null });
+  socketToRoom.set(socketId, found.room.code);
+  return found;
+}
+
+function packRoom(room) {
+  const { code, host, players, game, stake, maxPlayers, fillWithBots, isPublic, ranked, readyForNext, lastResult, createdAt, moves, handId } = room;
+  return {
+    code, host, players, stake, maxPlayers, fillWithBots, isPublic, ranked, lastResult, createdAt, moves, handId,
+    readyForNext: [...readyForNext],
+    game: game && { ...game, passed: [...(game.passed || [])] },
+  };
+}
+
+function unpackRoom(saved) {
+  const now = Date.now();
+  const room = {
+    ...saved,
+    code: rooms.has(saved.code) ? newCode() : saved.code,
+    players: saved.players.map((p) => ({
+      ...p,
+      socketId: null,
+      away: !p.isBot,
+      awaySince: p.isBot ? null : p.awaySince ?? now,
+    })),
+    readyForNext: new Set(saved.readyForNext),
+    game: saved.game && { ...saved.game, passed: new Set(saved.game.passed) },
+  };
+  rooms.set(room.code, room);
+  return room;
+}
+
+function everyoneBack(room) {
+  return !room.players.some((p) => !p.isBot && canReturn(p));
 }
 
 function dropAwayPlayers(room) {
@@ -218,6 +247,7 @@ function dropAwayPlayers(room) {
 function closeIfAbandoned(room) {
   if (!rooms.has(room.code)) return true;
   dropAwayPlayers(room);
+  if (!room.players.some((p) => p.id === room.host)) room.host = activeHumans(room)[0]?.id ?? room.players[0]?.id;
   if (activeHumans(room).length > 0 || room.players.some((p) => canReturn(p))) return false;
   if (room.game && !room.game.handOver) return false;
   deleteRoom(room);
@@ -424,6 +454,7 @@ function busyReason(userId) {
 export {
   rooms, createRoom, joinRoom, startManually,
   getRoomBySocket, seatOf, getNicknames, getBotFlags, getAway, isAutoPlayed,
+  packRoom, unpackRoom, everyoneBack,
   leaveSeat, rejoinSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,
   joinMatchmaking, leaveMatchmaking, drainMatchmaking,
   listOpenRooms, busyReason, closeRoom, liveSnapshot, STILL_FINISHING, roomsHostedBy,

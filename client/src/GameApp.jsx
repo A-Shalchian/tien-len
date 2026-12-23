@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSocket } from './hooks/useSocket.js';
 import Lobby from './components/Lobby.jsx';
 import Game from './components/Game.jsx';
@@ -21,6 +21,8 @@ export default function GameApp() {
   const [error, setError] = useState(null);
   const [rejoinResult, setRejoinResult] = useState(null);
   const [urlRoomCode] = useState(() => getRoomCodeFromURL());
+  const roomRef = useRef(null);
+  roomRef.current = roomCode;
 
   const resetToLobby = useCallback(() => {
     setRoomCode(null);
@@ -119,7 +121,7 @@ export default function GameApp() {
   }, [socket, resetToLobby, href]);
 
   useEffect(() => {
-    const askToRejoin = () => socket.emit('rejoin');
+    const askToRejoin = () => socket.emit('rejoin', { playing: Boolean(roomRef.current) });
     const onRejoined = ({ roomCode: code, start, state, handOver }) => {
       setRoomCode(code);
       if (getRoomCodeFromURL() !== code) history.replaceState({ roomCode: code }, '', `/room/${code}`);

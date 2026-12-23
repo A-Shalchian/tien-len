@@ -189,6 +189,13 @@ export default function Lobby({ socket, roomCode, urlRoomCode, onRoomCreated, on
     };
   }, [socket, browsing]);
 
+  useEffect(() => {
+    if (!searching) return undefined;
+    const searchAgain = () => socket.emit('find-match', { bet: matchBet, maxPlayers: matchPlayers });
+    socket.on('connect', searchAgain);
+    return () => socket.off('connect', searchAgain);
+  }, [socket, searching, matchBet, matchPlayers]);
+
   const handleCreate = () => {
     if (!playerName) return;
     setError(null);

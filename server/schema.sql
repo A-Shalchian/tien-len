@@ -119,6 +119,14 @@ create table if not exists emote_reviews (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists tienlen_tables (
+  site text not null,
+  code text not null,
+  state jsonb not null,
+  saved_at timestamptz not null default now(),
+  primary key (site, code)
+);
+
 create table if not exists hokm_tables (
   site text not null,
   code text not null,

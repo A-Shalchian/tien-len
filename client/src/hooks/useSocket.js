@@ -3,22 +3,22 @@ import { io } from 'socket.io-client';
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || '';
 const KEY_NAME = 'tienlen-player-key';
 
-function playerKey() {
+function stored(storage, name) {
   const fresh = () => globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   try {
-    let key = localStorage.getItem(KEY_NAME);
-    if (!key) {
-      key = fresh();
-      localStorage.setItem(KEY_NAME, key);
+    let value = window[storage].getItem(name);
+    if (!value) {
+      value = fresh();
+      window[storage].setItem(name, value);
     }
-    return key;
+    return value;
   } catch {
     return fresh();
   }
 }
 
 const socket = io(SERVER_URL || window.location.origin, {
-  auth: { key: playerKey() },
+  auth: { key: stored('localStorage', KEY_NAME), tab: stored('sessionStorage', 'tienlen-tab') },
   autoConnect: true,
   reconnection: true,
   reconnectionAttempts: 10,

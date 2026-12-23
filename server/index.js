@@ -11,7 +11,7 @@ import { getBalance, recordOnlineHand } from './chips.js';
 import { createGameServer, MAX_MESSAGE_BYTES } from './game-server.js';
 import { createHokmServer } from './hokm/server.js';
 import { pageVersion } from './hokm/version.js';
-import { createTableStore } from './hokm/store.js';
+import { createTableStore } from './table-store.js';
 import { createEmoteStore } from './emotes.js';
 import { pool } from './db.js';
 import {
@@ -59,17 +59,10 @@ async function loadPlayer(userId) {
 }
 
 const emotes = createEmoteStore(pool);
-const game = createGameServer(io, {
-  getUser: getUserFromHeaders,
-  loadPlayer,
-  getBalance,
-  recordOnlineHand,
-  isEmoteEnabled: (id) => emotes.isEnabled(id),
-});
 
-
+let game;
 app.use('/api/admin', createAdminRouter({
-  live: game.live,
+  live: () => game.live(),
   closeRoom: (code) => game.closeRoomFor(code, 'An admin closed this room.'),
   emotes,
 }));
@@ -84,19 +77,28 @@ app.get('*', (req, res) => {
 const PORT = process.env.PORT || 3001;
 await migrate();
 await emotes.load();
+const site = process.env.RENDER_SERVICE_ID || 'local';
+game = createGameServer(io, {
+  getUser: getUserFromHeaders,
+  loadPlayer,
+  getBalance,
+  recordOnlineHand,
+  isEmoteEnabled: (id) => emotes.isEnabled(id),
+  store: createTableStore(pool, 'tienlen_tables', site),
+});
 const hokm = createHokmServer(io, {
   getUser: getUserFromHeaders,
   loadPlayer,
   isEmoteEnabled: (id) => emotes.isHokmEnabled(id),
   version: pageVersion(clientDist),
-  store: createTableStore(pool, process.env.RENDER_SERVICE_ID || 'local'),
+  store: createTableStore(pool, 'hokm_tables', site),
 });
 let shuttingDown = false;
 process.on('SIGTERM', () => {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log('SIGTERM received, saving Hokm tables and letting running Tiến Lên hands finish');
-  Promise.all([game.drain(290000), hokm.handOff(290000)])
+  console.log('SIGTERM received, saving tables for the next server');
+  Promise.all([game.handOff(290000), hokm.handOff(290000)])
     .then(([tienLen, hokmRooms]) => console.log(`Shutting down with ${tienLen.unfinished + hokmRooms.unfinished} unfinished hands`))
     .catch((err) => console.error('Drain failed', err))
     .finally(() => process.exit(0));

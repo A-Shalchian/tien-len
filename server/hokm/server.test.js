@@ -722,3 +722,16 @@ test('an update during the vote ends it as a no and the clock goes on', async ()
   assert.deepEqual(await Promise.all([failing.hokm.handOff(15000), goesOn.then(() => null)]), [{ unfinished: 0 }, null]);
   await closed;
 });
+
+test('one address can keep only so many tables open', async () => {
+  const { url: small } = await listen({ limits: { events: 1e6, rooms: 1e6, connections: 1e6, openRooms: 2 } });
+  for (let i = 0; i < 2; i++) {
+    const socket = await client(small);
+    socket.emit('create', {});
+    await until(socket, 'waiting');
+    socket.disconnect();
+  }
+  const third = await client(small);
+  third.emit('create', {});
+  assert.match((await until(third, 'problem')).error, /Too many rooms/);
+});

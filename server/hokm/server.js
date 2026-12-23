@@ -13,7 +13,7 @@ import { botAction } from './bot.js';
 const MAX_ROOMS = 300;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const BOT_NAMES = ['Rostam', 'Shirin', 'Cyrus', 'Laleh', 'Babak', 'Yalda'];
-const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, roomWindowMs: 10000, connections: 30, connectionWindowMs: 60000 };
+const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, roomWindowMs: 10000, connections: 30, connectionWindowMs: 60000, openRooms: 25 };
 const ROOM_EVENTS = ['create', 'join'];
 const EMOTE_COOLDOWN_MS = 800;
 const DECK_COOLDOWN_MS = 1000;
@@ -85,6 +85,8 @@ export function createHokmServer(io, deps = {}) {
     while (rooms.has(code));
     return code;
   }
+
+  const openedFrom = (ip) => [...rooms.values()].filter((room) => room.openedFrom === ip).length;
 
   function newSeat(socket, nickname) {
     return {
@@ -504,7 +506,7 @@ export function createHokmServer(io, deps = {}) {
   const handlers = {
     create(socket, { nickname, target, bot, chaos, deck }) {
       if (draining) return socket.emit('problem', { error: UPDATING });
-      if (rooms.size >= MAX_ROOMS) return socket.emit('problem', { error: 'Too many rooms are open right now. Try again in a minute.' });
+      if (rooms.size >= MAX_ROOMS || openedFrom(socket.data.ip) >= limits.openRooms) return socket.emit('problem', { error: 'Too many rooms are open right now. Try again in a minute.' });
       leaveCurrent(socket);
       const room = {
         ...newRoom(),
@@ -513,6 +515,7 @@ export function createHokmServer(io, deps = {}) {
         target: TARGETS.includes(target) ? target : 7,
         chaos: chaos === true,
         deck: isDeck(deck) ? deck : DEFAULT_DECK,
+        openedFrom: socket.data.ip,
       };
       if (bot === true) room.seats.push({ name: pick(BOT_NAMES), isBot: true, socketId: null, left: false, autoplay: false, ready: false });
       rooms.set(room.code, room);

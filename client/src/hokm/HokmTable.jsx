@@ -5,6 +5,7 @@ import { TURN_MS } from './timing.js';
 import { SUITS, SUIT_NAMES } from './cardArt.js';
 import { playSound, unlockSound, isMuted, setMuted, buzz } from './sound.js';
 import { isNewTurn } from './turns.js';
+import { teamOf, partnerOf } from './seats.js';
 import { TURN_BUZZ, useTurnTitle } from '../utils/turnAlert.js';
 import SuitIcon from './SuitIcon.jsx';
 import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
@@ -74,20 +75,45 @@ function useNews({ messages }, code, you, open) {
   return { unread: unread.length, bubble: news && news.id > shown ? news : null };
 }
 
-function Plate({ seat, view, p, active, deadline, budget, mine }) {
+function Pips({ won }) {
   const { t } = useLang();
   return (
-    <div className={`hk-plate ${mine ? 'hk-plate-me' : 'hk-plate-them'} ${active ? 'hk-active' : ''}`}>
+    <span className="hk-pips" role="img" aria-label={t('{n} tricks', { n: won })}>
+      {Array.from({ length: TRICKS_TO_WIN }, (_, i) => <i key={i} className={i < won ? 'hk-won' : ''} />)}
+    </span>
+  );
+}
+
+function TeamScore({ view, us }) {
+  const { t } = useLang();
+  return (
+    <p className="hk-scores hk-team-scores" aria-label={t('Score {a} to {b}, first to {n}', { a: view.scores[us], b: view.scores[1 - us], n: view.target })}>
+      {[us, 1 - us].map((team) => (
+        <span key={team} className="hk-team">
+          <span>{team === us ? t('Us') : t('Them')} <b>{view.scores[team]}</b><i>/{view.target}</i></span>
+          <Pips won={view.tricks[team]} />
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function Plate({ seat, view, p, place, deadline, budget }) {
+  const { t } = useLang();
+  const mine = p === view.you;
+  const active = view.turn === p;
+  const teams = view.counts.length === 4;
+  return (
+    <div className={`hk-plate hk-plate-${place} ${active ? 'hk-active' : ''}`}>
       <span className="hk-name">
         {view.hakem === p && (
           <svg className="hk-crown" viewBox="0 0 24 18" role="img" aria-label={t('Hakem')}><path d="M2 16 1 4l6 5 5-8 5 8 6-5-1 12Z" /></svg>
         )}
         <span>{mine ? t('You') : seat.name}</span>
+        {teams && place === 'them' && <em>{t('partner')}</em>}
         {seat.away && <em>{t('away')}</em>}
       </span>
-      <span className="hk-pips" role="img" aria-label={t('{n} tricks', { n: view.tricks[p] })}>
-        {Array.from({ length: TRICKS_TO_WIN }, (_, i) => <i key={i} className={i < view.tricks[p] ? 'hk-won' : ''} />)}
-      </span>
+      {!teams && <Pips won={view.tricks[p]} />}
       {!mine && view.theirAbilities > 0 && (
         <span className="hk-bolts" role="img" aria-label={t('{n} abilities left', { n: view.theirAbilities })}>
           {Array.from({ length: view.theirAbilities }, (_, i) => <svg key={i} viewBox="0 0 12 18"><path d="M7 0 0 10h5l-1 8 8-11H7Z" /></svg>)}
@@ -102,21 +128,23 @@ function Result({ view, seats, deadline, onReady, onLeave }) {
   const { t } = useLang();
   const left = useSecondsLeft(deadline);
   const { result, scores, you } = view;
-  const won = result.winner === you;
+  const teams = seats.length === 4;
+  const us = teamOf(you);
+  const won = result.winner === us;
   const over = view.phase === 'matchOver';
-  const them = seats[1 - you].name;
-  let title = won ? t('You won the hand') : t('{name} won the hand', { name: them });
-  if (over) title = won ? t('You won the match') : t('{name} won the match', { name: them });
+  const them = teams ? t('{a} and {b}', { a: seats[1 - us].name, b: seats[partnerOf(1 - us)].name }) : seats[1 - you].name;
+  let title = won ? (teams ? t('Your team won the hand') : t('You won the hand')) : t('{name} won the hand', { name: them });
+  if (over) title = won ? (teams ? t('Your team won the match') : t('You won the match')) : t('{name} won the match', { name: them });
   else if (result.kot) title = won ? t('Kot! You swept them') : t('Kot! {name} swept you', { name: them });
   return (
     <div className={`hk-result ${won ? 'hk-result-won' : ''}`} role="dialog" aria-label={title}>
       <h2>{title}</h2>
-      <p className="hk-score-line"><b>{scores[you]}</b><span>{t('first to {n}', { n: view.target })}</span><b>{scores[1 - you]}</b></p>
+      <p className="hk-score-line"><b>{scores[us]}</b><span>{t('first to {n}', { n: view.target })}</span><b>{scores[1 - us]}</b></p>
       <p className="hk-note">
-        {t('Tricks {a} to {b}', { a: result.tricks[you], b: result.tricks[1 - you] })} · {t('+{n} points', { n: result.points })}
+        {t('Tricks {a} to {b}', { a: result.tricks[us], b: result.tricks[1 - us] })} · {t('+{n} points', { n: result.points })}
       </p>
       <button type="button" className="hk-btn hk-btn-main" disabled={seats[you].ready} onClick={onReady}>
-        {seats[you].ready ? t('Waiting for {name}', { name: them }) : over ? t('Play again') : t('Next hand')}
+        {seats[you].ready ? (teams ? t('Waiting for the others') : t('Waiting for {name}', { name: them })) : over ? t('Play again') : t('Next hand')}
         {left !== null && !over && ` (${left})`}
       </button>
       {over && <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{t('Leave table')}</button>}
@@ -146,14 +174,18 @@ function Paused({ paused, seats, you, onResume, onLeave }) {
 function ResetVote({ vote, seats, you, onAgree, onRefuse }) {
   const { t } = useLang();
   const left = useSecondsLeft(vote.endsAt);
-  const mine = vote.by === you;
-  const { name } = seats[1 - you];
-  const title = mine ? t('Waiting for {name}', { name }) : t('{name} wants to reset this hand', { name });
+  const teams = seats.length === 4;
+  const mine = vote.agreed.includes(you);
+  const { name } = seats[teams ? vote.by : 1 - you];
+  const waitingFor = teams ? t('Waiting for the others') : t('Waiting for {name}', { name });
+  const title = mine ? waitingFor : t('{name} wants to reset this hand', { name });
+  const voters = seats.filter((s, p) => vote.agreed.includes(p) || (!s.isBot && !s.away)).length;
+  const need = teams ? t('{n} of {m} agreed. Everyone has to.', { n: vote.agreed.length, m: voters }) : t('{name} has to agree too.', { name });
   return (
     <div className="hk-veil">
       <div className="hk-result hk-vote" role="alertdialog" aria-label={title}>
         <h2>{title}</h2>
-        <p className="hk-note">{mine ? t('{name} has to agree too.', { name }) : t('The cards are dealt again. The score stays.')}</p>
+        <p className="hk-note">{mine ? need : t('The cards are dealt again. The score stays.')}</p>
         {!mine && <button type="button" className="hk-btn hk-btn-main" onClick={onAgree}>{t('Reset')}</button>}
         <button type="button" className="hk-btn" onClick={onRefuse}>{mine ? t('Cancel') : t('Keep playing')}{left !== null && ` (${left})`}</button>
       </div>
@@ -190,7 +222,11 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const [onMove, setOnMove] = useState(first.view.turn === first.view.you);
 
   const { you } = view;
-  const friend = !seats[1 - you].isBot;
+  const teams = seats.length === 4;
+  const us = teamOf(you);
+  const others = seats.filter((_, p) => p !== you);
+  const friend = others.some((s) => !s.isBot);
+  const placeOf = (p) => (teams ? ['me', 'right', 'them', 'left'][(p - you + 4) % 4] : p === you ? 'me' : 'them');
   const { unread, bubble } = useNews(chat, first.code, you, sheet === 'chat');
   const myTurn = !busy && !sent && !paused && view.turn === you;
   useTurnTitle(onMove && !paused, t('Your turn'));
@@ -357,6 +393,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         if (document.hidden || !running) alertTurn();
       }, waitMs);
     };
+    const onAgreed = ({ agreed }) => setPaused((now) => (now?.vote ? { ...now, agreed } : now));
     const onDeck = ({ deck: id, by }) => {
       const { seats: now, view: { you: me }, t: say } = latest.current;
       if (changeDeck(id) && by !== me) setToast(say('{name} changed the cards', { name: now[by].name }));
@@ -381,6 +418,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     socket.on('notice', onNotice);
     socket.on('paused', onPaused);
     socket.on('resumed', onResumed);
+    socket.on('agreed', onAgreed);
     socket.on('deck', onDeck);
     socket.on('emote', onEmote);
     socket.on('chat', onChat);
@@ -406,6 +444,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       document.removeEventListener('visibilitychange', alertHidden);
       socket.off('paused', onPaused);
       socket.off('resumed', onResumed);
+      socket.off('agreed', onAgreed);
       socket.off('deck', onDeck);
       socket.off('emote', onEmote);
       socket.off('chat', onChat);
@@ -443,19 +482,22 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     const waits = {
       keep: '{name} is choosing 3 cards', trump: '{name} is choosing hokm', draw: '{name} is at the deck', play: "{name}'s turn",
     };
-    prompt = t(waits[view.phase], { name: seats[1 - you].name });
+    prompt = t(waits[view.phase], { name: seats[view.turn].name });
   }
 
   let playPrompt = view.trick.length > 0 ? t('Your turn. Beat it if you can') : t('Your turn. Lead a card');
+  if (teams && view.trick.length > 0) playPrompt = t('Your turn');
   if (view.hand[0] && !view.hand[0].rank) playPrompt = t('Fog! Pick a card blind');
 
   const effectText = (e) => {
     if (e.t === 'hand') {
-      return e.winner === you ? t('Kot! +{n} points', { n: e.points }) : t('Kot! +{n} for {name}', { n: e.points, name: seats[e.winner].name });
+      if (e.winner === us) return t('Kot! +{n} points', { n: e.points });
+      return t('Kot! +{n} for {name}', { n: e.points, name: teams ? t('Them') : seats[e.winner].name });
     }
     if (e.t === 'weak') {
+      if (teams && e.weak.length > 1) return t('More than one hand has no card above 10. New cards!');
       if (e.weak.length === 2) return t('No card above 10 for either of you. New cards!');
-      return e.weak[0] === you ? t('You have no card above 10. New cards!') : t('{name} has no card above 10. New cards!', { name: seats[1 - you].name });
+      return e.weak[0] === you ? t('You have no card above 10. New cards!') : t('{name} has no card above 10. New cards!', { name: seats[e.weak[0]].name });
     }
     if (e.t === 'trump') return t('{suit} is hokm', { suit: t(SUIT_NAMES[e.suit]) });
     const mine = e.p === you;
@@ -465,16 +507,16 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   };
 
   return (
-    <div className="hk-table" ref={tableRef} onPointerDown={unlockSound}>
+    <div className={`hk-table ${teams ? 'hk-four' : ''}`} ref={tableRef} onPointerDown={unlockSound}>
       <canvas ref={canvasRef} className="hk-canvas" aria-hidden="true" />
 
       <div className="hk-top">
         <button type="button" className="hk-icon" onClick={() => setLeaving(true)} aria-label={t('Leave table')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
         </button>
-        <p className="hk-scores" aria-label={t('Score {a} to {b}, first to {n}', { a: view.scores[you], b: view.scores[1 - you], n: view.target })}>
+        {teams ? <TeamScore view={view} us={us} /> : <p className="hk-scores" aria-label={t('Score {a} to {b}, first to {n}', { a: view.scores[you], b: view.scores[1 - you], n: view.target })}>
           <span>{t('You')}</span><b>{view.scores[you]}</b><i>/{view.target}</i><b>{view.scores[1 - you]}</b><span>{seats[1 - you].name}</span>
-        </p>
+        </p>}
         <button type="button" className="hk-icon hk-icon-sound" onClick={toggleSound} aria-pressed={quiet} aria-label={quiet ? t('Turn sound on') : t('Turn sound off')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" />{quiet ? <path d="m17 9 5 6m0-6-5 6" /> : <path d="M17 9a4 4 0 0 1 0 6m2.5-9a8 8 0 0 1 0 12" />}</svg>
         </button>
@@ -483,8 +525,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         </button>
       </div>
 
-      <Plate seat={seats[1 - you]} view={view} p={1 - you} active={view.turn === 1 - you} deadline={deadline} budget={budget} />
-      <Plate seat={seats[you]} view={view} p={you} active={view.turn === you} deadline={deadline} budget={budget} mine />
+      {seats.map((seat, p) => <Plate key={p} seat={seat} view={view} p={p} place={placeOf(p)} deadline={deadline} budget={budget} />)}
 
       {view.trump && (
         <div className="hk-trump" key={view.trump}>
@@ -508,7 +549,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       <button
         type="button"
         className="hk-icon hk-reset"
-        disabled={Boolean(paused) || view.phase === 'intro' || Boolean(view.result) || (friend && seats[1 - you].away)}
+        disabled={Boolean(paused) || view.phase === 'intro' || Boolean(view.result) || (!teams && friend && others[0].away)}
         onClick={() => setAsking(true)}
         aria-label={t('Reset this hand')}
       >
@@ -586,15 +627,15 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
           </strong>
         </div>
       )}
-      {pops.map(({ key, p, id }) => <EmotePop key={key} id={id} mine={p === you} name={seats[p].name} />)}
-      {friend && bubble && <ChatBubble key={bubble.id} message={bubble} name={seats[1 - you].name} aside={Boolean(view.abilities?.length)} onOpen={() => setSheet('chat')} />}
+      {pops.map(({ key, p, id }) => <EmotePop key={key} id={id} place={placeOf(p)} name={seats[p].name} />)}
+      {friend && bubble && <ChatBubble key={bubble.id} message={bubble} name={seats[bubble.p].name} named={teams} aside={Boolean(view.abilities?.length)} onOpen={() => setSheet('chat')} />}
       {friend && sheet === 'chat' && <ChatPanel chat={chat} seats={seats} you={you} tableRef={tableRef} onClose={() => setSheet(null)} />}
       {sheet && sheet !== 'chat' && <button type="button" className="hk-shade" onClick={() => setSheet(null)} aria-label={t('Close')} />}
       {sheet && sheet !== 'chat' && (
         <div className="hk-sheet">
           {sheet === 'emotes' ? <EmoteSheet onSend={sendEmote} /> : (
             <>
-              <p className="hk-note">{t('Changes the cards for both of you.')}</p>
+              <p className="hk-note">{teams ? t('Changes the cards for everyone here.') : t('Changes the cards for both of you.')}</p>
               <DeckPicker deck={deck} onPick={pickDeck} />
             </>
           )}
@@ -613,7 +654,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
           <h2>{t('Reset this hand?')}</h2>
           <p className="hk-note">{t('The cards are dealt again. The score stays.')}</p>
           <button type="button" className="hk-btn hk-btn-main" onClick={() => { setAsking(false); socket.emit('reset'); }}>
-            {friend ? t('Ask {name}', { name: seats[1 - you].name }) : t('Reset')}
+            {!friend ? t('Reset') : teams ? t('Ask the others') : t('Ask {name}', { name: others[0].name })}
           </button>
           <button type="button" className="hk-btn hk-btn-quiet" onClick={() => setAsking(false)}>{t('Keep playing')}</button>
         </div>

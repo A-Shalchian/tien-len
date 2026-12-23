@@ -64,7 +64,7 @@ Online hands are scored with the score tracker points below, and each point is w
 
 ## Hokm
 
-Open `/hokm` for a second game: Hokm, the Persian trump game, one on one. Send a friend the link or play the bot. The cards are drawn in 3D with three.js.
+Open `/hokm` for a second game: Hokm, the Persian trump game, 1 vs 1 or 2 vs 2. Send friends the link or play the bots. The cards are drawn in 3D with three.js.
 
 - The first ace dealt makes that player hakem.
 - Hakem gets 6 cards, names the hokm (trump) suit, then keeps 3. The other player also keeps 3 of 6.
@@ -75,6 +75,13 @@ Open `/hokm` for a second game: Hokm, the Persian trump game, one on one. Send a
 - Either player can ask to reset the hand. It is dealt again if both agree, and the score stays.
 - Chaos mode gives each player 2 random abilities a hand: Peek, Pickpocket, Hurry up, Fog.
 - Either player can chat, change the card design for both, send emotes, or pause for as long as they like.
+
+2 vs 2:
+
+- Partners sit opposite. Pick sides in the waiting room, then the host starts. Bots take the free seats.
+- Hakem gets 5 cards and names hokm, then everyone is dealt 13. There is no draw stage and no chaos mode.
+- Hakem stays while their side wins. If not, the next player is hakem.
+- A reset needs everyone at the table to agree.
 
 ## Score tracker
 

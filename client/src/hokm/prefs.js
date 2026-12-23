@@ -37,4 +37,6 @@ export function saveSeen(code, id) {
 export const savedDeck = () => (isDeck(read('hokm-deck')) ? read('hokm-deck') : DEFAULT_DECK);
 export const saveDeck = (id) => write('hokm-deck', id);
 export const savedChaos = () => read('hokm-chaos') === 'true';
+export const savedTeams = () => read('hokm-teams') === 'true';
+export const saveTeams = (on) => write('hokm-teams', String(on));
 export const saveChaos = (on) => write('hokm-chaos', String(on));

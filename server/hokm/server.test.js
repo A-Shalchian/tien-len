@@ -1,61 +1,16 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'http';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
-import { createHokmServer } from './server.js';
+import { errors, sockets, listen, client as connectTo, until, memoryStore, wait, closeAll } from './testing.js';
 import { pageVersion } from './version.js';
 import { CHAT_KEPT, MAX_CHAT_CHARS, isBigEmoji } from '../../client/src/hokm/chat.js';
 import { MAX_MESSAGE_BYTES } from '../game-server.js';
 
-const errors = [];
-const sockets = [];
-const servers = [];
 let url;
-
-async function listen(deps = {}) {
-  const http = createServer();
-  const io = new Server(http);
-  const hokm = createHokmServer(io, {
-    onError: (err, where) => errors.push(`${where}: ${err.stack}`),
-    limits: { events: 1e6, rooms: 1e6, connections: 1e6 },
-    animationMs: () => 0,
-    botThinkMs: () => 1,
-    turnMs: 60000,
-    timeoutSlackMs: 0,
-    nextHandMs: 5,
-    ...deps,
-  });
-  await new Promise((resolve) => http.listen(0, resolve));
-  servers.push(() => { io.close(); http.close(); });
-  return { hokm, url: `http://localhost:${http.address().port}` };
-}
-
-function client(target = url, id = `player-${sockets.length}-key`, auth = {}) {
-  const socket = connect(`${target}/hokm`, { transports: ['websocket'], forceNew: true, reconnection: false, auth: { key: id, tab: id, ...auth } });
-  sockets.push(socket);
-  return new Promise((resolve, reject) => {
-    socket.once('connect', () => resolve(socket));
-    socket.once('connect_error', reject);
-  });
-}
-
-function until(socket, event, matches = () => true, ms = 8000) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`no ${event} within ${ms} ms`)), ms);
-    timer.unref();
-    const listener = (data) => {
-      if (!matches(data)) return;
-      clearTimeout(timer);
-      socket.off(event, listener);
-      resolve(data);
-    };
-    socket.on(event, listener);
-  });
-}
+const client = (target = url, ...rest) => connectTo(target, ...rest);
 
 async function table(target = url, options = {}) {
   const a = await client(target);
@@ -72,10 +27,7 @@ before(async () => {
   ({ url } = await listen());
 });
 
-after(() => {
-  for (const socket of sockets) socket.disconnect();
-  for (const close of servers) close();
-});
+after(closeAll);
 
 test('two players share a table and neither is sent the other hand', async () => {
   const { forA, forB, code } = await table();
@@ -199,8 +151,6 @@ test('a deploy closes idle tables and lets a running hand finish', async () => {
   await done;
   assert.deepEqual(await drained, { unfinished: 0 });
 });
-
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 test('either player can pause and resume, and nothing moves while paused', async () => {
   const { url: target } = await listen({ turnMs: 300, resumeMs: 200 });
@@ -329,14 +279,6 @@ test('the page version is the script the built page loads', () => {
   assert.equal(pageVersion(dist), '/assets/index-Ab_1-c.js');
   fs.rmSync(dist, { recursive: true });
 });
-
-function memoryStore() {
-  let saved = [];
-  return {
-    save: async (tables) => { saved.push(...JSON.parse(JSON.stringify(tables))); },
-    claim: async () => saved.splice(0),
-  };
-}
 
 test('an update moves a running game to the new server with the same cards', async () => {
   const store = memoryStore();

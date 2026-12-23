@@ -48,10 +48,10 @@ function useSteadyTable(tableRef) {
   };
 }
 
-function Message({ text, mine, name, unsent }) {
+function Message({ text, mine, name, named, unsent }) {
   return (
     <li className={`${mine ? 'hk-said-me' : ''} ${isBigEmoji(text) ? 'hk-said-big' : ''} ${unsent ? 'hk-said-unsent' : ''}`}>
-      <span className="hk-said-by">{name}: </span>
+      <span className={named && !mine ? 'hk-said-name' : 'hk-said-by'}>{name}<span className="hk-said-by">: </span></span>
       <span dir="auto">{text}</span>
     </li>
   );
@@ -66,7 +66,8 @@ export function ChatPanel({ chat, seats, you, tableRef, onClose }) {
   const height = useSeenHeight();
   const steady = useSteadyTable(tableRef);
   const { messages, unsent, send } = chat;
-  const them = seats[1 - you].name;
+  const teams = seats.length === 4;
+  const title = teams ? t('Table chat') : seats[1 - you].name;
 
   useEffect(() => {
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputRef.current.focus();
@@ -93,11 +94,11 @@ export function ChatPanel({ chat, seats, you, tableRef, onClose }) {
     <section
       className={`hk-chat ${picking ? 'hk-chat-tall' : ''}`}
       style={{ '--hk-seen': `${height}px` }}
-      aria-label={t('Chat with {name}', { name: them })}
+      aria-label={teams ? title : t('Chat with {name}', { name: title })}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
       <header>
-        <h2>{them}</h2>
+        <h2>{title}</h2>
         <button type="button" onClick={onClose} aria-label={t('Close')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
@@ -107,7 +108,7 @@ export function ChatPanel({ chat, seats, you, tableRef, onClose }) {
           ? <p className="hk-note">{t('No messages yet. Say hi!')}</p>
           : (
             <ol role="log">
-              {messages.map((m) => <Message key={m.ref || m.id} text={m.text} mine={m.p === you} name={seats[m.p].name} />)}
+              {messages.map((m) => <Message key={m.ref || m.id} text={m.text} mine={m.p === you} name={seats[m.p].name} named={teams} />)}
               {unsent.map((m) => <Message key={m.ref} text={m.text} mine name={seats[you].name} unsent />)}
             </ol>
           )}
@@ -141,10 +142,10 @@ export function ChatPanel({ chat, seats, you, tableRef, onClose }) {
   );
 }
 
-export function ChatBubble({ message, name, aside, onOpen }) {
+export function ChatBubble({ message, name, named, aside, onOpen }) {
   return (
     <button type="button" className={`hk-bubble ${aside ? 'hk-bubble-aside' : ''} ${isBigEmoji(message.text) ? 'hk-said-big' : ''}`} onClick={onOpen}>
-      <span className="hk-said-by">{name}: </span>
+      <span className={named ? 'hk-said-name' : 'hk-said-by'}>{name}<span className="hk-said-by">: </span></span>
       <span dir="auto">{message.text}</span>
     </button>
   );

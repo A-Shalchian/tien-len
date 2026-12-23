@@ -214,6 +214,37 @@
 
 .hk-waiting { text-align: center; }
 
+.hk-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.hk-sides section {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--hk-line);
+  border-radius: 14px;
+}
+
+.hk-sides .hk-side-mine { border-color: var(--hk-turquoise); background: rgba(47, 181, 170, 0.16); }
+.hk-sides h2 { margin-bottom: 8px; color: var(--hk-soft); font-size: 0.88rem; font-weight: 400; }
+.hk-sides ul { display: grid; gap: 6px; list-style: none; }
+
+.hk-sides li {
+  overflow: hidden;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: rgba(7, 22, 49, 0.6);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hk-sides em { color: var(--hk-soft); font-size: 0.8rem; font-weight: 400; }
+.hk-sides .hk-seat-free { background: rgba(7, 22, 49, 0.3); color: var(--hk-soft); font-weight: 400; }
+.hk-sides .hk-btn { grid-column: 1 / -1; }
+
 .hk-code {
   font: 800 3.4rem 'Bricolage Grotesque', system-ui, sans-serif;
   letter-spacing: 0.14em;
@@ -739,6 +770,16 @@
   clip-path: inset(50%);
 }
 
+.hk-said-name {
+  display: block;
+  color: var(--hk-gold);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.hk-bubble .hk-said-name { color: #7a5200; }
+
 .hk-chat-emojis {
   flex-shrink: 0;
   display: grid;
@@ -809,7 +850,7 @@
   transform-origin: 0 0;
 }
 
-.hk-bubble span:last-child {
+.hk-bubble > span:last-child {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -926,6 +967,7 @@
 .hk-switch[aria-checked='true'] i { background: var(--hk-turquoise); }
 .hk-switch[aria-checked='true'] i::after { transform: translateX(20px); }
 
+.hk-how h2 { margin: 12px 0 8px; color: var(--hk-gold); font-size: 1rem; }
 .hk-how p { margin: 10px 0 8px; color: var(--hk-soft); }
 .hk-how ul { padding: 0; color: var(--hk-soft); list-style: none; }
 .hk-how ul li { display: flex; align-items: center; gap: 12px; }
@@ -1160,6 +1202,47 @@
   100% { transform: scale(0.96); opacity: 0; }
 }
 
+.hk-team-scores { gap: 10px; padding: 5px 12px; border-radius: 18px; }
+.hk-team-scores .hk-team { display: grid; justify-items: center; gap: 3px; max-width: none; overflow: visible; }
+.hk-team-scores .hk-team > span { max-width: none; }
+.hk-team-scores .hk-pips { gap: 4px; margin: 1px 2px; }
+.hk-team-scores .hk-pips i { width: 6px; height: 6px; border-width: 1px; }
+.hk-team-scores b { line-height: 1; }
+
+.hk-four .hk-plate-them { top: calc(max(8px, env(safe-area-inset-top)) + 58px); }
+.hk-four .hk-trump { top: calc(max(8px, env(safe-area-inset-top)) + 58px); }
+.hk-four .hk-reset { right: auto; left: 12px; top: calc(max(8px, env(safe-area-inset-top)) + 108px); }
+.hk-four .hk-bubble { top: calc(max(8px, env(safe-area-inset-top)) + 108px); left: 66px; max-width: min(280px, calc(100% - 150px)); }
+
+.hk-plate-left,
+.hk-plate-right {
+  top: max(158px, calc(41% - 10vh - 56px));
+  left: 6px;
+  max-width: 40%;
+  min-height: 36px;
+  gap: 4px;
+  padding: 1px 10px;
+}
+
+.hk-plate-right { left: auto; right: 6px; }
+.hk-plate-left .hk-name > span,
+.hk-plate-right .hk-name > span { max-width: 74px; }
+.hk-plate-left.hk-active,
+.hk-plate-right.hk-active { padding-right: 2px; }
+.hk-plate-left .hk-name,
+.hk-plate-right .hk-name { font-size: 0.86rem; }
+
+.hk-pop-left,
+.hk-pop-right {
+  left: 10px;
+  top: calc(41% - 60px);
+  border: 3px solid var(--hk-gold);
+  border-radius: 28px;
+  background: #0b2348;
+}
+
+.hk-pop-right { left: auto; right: 10px; }
+
 @media (max-width: 385px) {
   .hk-plate-me { gap: 7px; padding-left: 11px; }
   .hk-plate-me .hk-pips { gap: 2px; }
@@ -1172,6 +1255,12 @@
   .hk-bubble-aside { left: 102px; }
   .hk-actions { bottom: calc(60px + min(150px, 24vh)); }
   .hk-plate, .hk-powers { left: 20px; }
+  .hk-plate-left { left: calc(50% - min(36%, 430px)); transform: translateX(-50%); }
+  .hk-plate-right { left: auto; right: calc(50% - min(36%, 430px)); transform: translateX(50%); }
+  .hk-pop-left { left: calc(50% - min(36%, 430px) - 52px); }
+  .hk-pop-right { right: calc(50% - min(36%, 430px) - 52px); }
+  .hk-four .hk-reset { left: 20px; right: auto; }
+  .hk-four .hk-bubble { left: 74px; }
   .hk-trump, .hk-stock { right: 20px; }
   .hk-reset { right: 25px; }
 }
@@ -1180,6 +1269,11 @@
   .hk-plate-them { top: 56px; }
   .hk-stock { display: none; }
   .hk-reset { top: 142px; }
+  .hk-four .hk-plate-them { left: 76px; top: 9px; }
+  .hk-four .hk-trump { right: 124px; top: 8px; }
+  .hk-four .hk-reset { top: 60px; }
+  .hk-four .hk-actions > .hk-prompt:only-child { display: none; }
+  .hk-plate-left, .hk-plate-right { top: 80px; }
   .hk-chat { --hk-chat-top: 8px; height: calc(var(--hk-seen) - 16px); max-height: 270px; }
   .hk-powers { flex-direction: row; top: 106px; }
   .hk-effect .hk-suit { width: 84px; padding: 14px; }

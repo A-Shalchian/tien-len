@@ -5,7 +5,7 @@ import SiteFooter from '../components/SiteFooter.jsx';
 import SuitIcon from './SuitIcon.jsx';
 import { unlockSound } from './sound.js';
 import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
-import { savedDeck, savedChaos, saveChaos } from './prefs.js';
+import { savedDeck, savedChaos, saveChaos, savedTeams, saveTeams } from './prefs.js';
 
 const NAME_KEY = 'hokm-name';
 const TARGETS = [3, 5, 7];
@@ -18,6 +18,14 @@ const HOW_TO = [
   'First to 7 tricks wins the hand. If the other player gets 0, that is a kot and worth 2 points.',
   'You have 10 seconds a move, then the game picks for you.',
   'Made a mistake? Ask to reset the hand. The other player has to agree.',
+];
+const TEAM_HOW_TO = [
+  'Partners sit opposite each other. Play goes to the right.',
+  'Hakem gets 5 cards and names hokm. Then everyone is dealt 13.',
+  'If any player gets 5 cards with nothing above 10, all hands are dealt again.',
+  'The first side to 7 tricks wins the hand. 7 to 0 is a kot and worth 2 points.',
+  'Hakem stays while their side wins. If not, the next player is hakem.',
+  'To reset a hand, everyone at the table has to agree. No chaos mode here.',
 ];
 
 function savedName() {
@@ -41,8 +49,52 @@ function Fan() {
   );
 }
 
-function Waiting({ waiting, onLeave }) {
+function Sides({ waiting, onSwitch }) {
   const { t } = useLang();
+  const mine = waiting.seats[waiting.you].side;
+  return (
+    <div className="hk-sides">
+      {[mine, 1 - mine].map((side) => {
+        const seated = waiting.seats.map((seat, p) => ({ ...seat, p })).filter((s) => s.side === side);
+        return (
+          <section key={side} className={side === mine ? 'hk-side-mine' : ''}>
+            <h2>{side === mine ? t('Your side') : t('Other side')}</h2>
+            <ul>
+              {seated.map((s) => <li key={s.p}>{s.p === waiting.you ? t('You') : s.name}{s.away && <em> {t('away')}</em>}</li>)}
+              {Array.from({ length: Math.max(0, 2 - seated.length) }, (_, i) => <li key={`free${i}`} className="hk-seat-free">{t('Free seat')}</li>)}
+            </ul>
+          </section>
+        );
+      })}
+      <button type="button" className="hk-btn" onClick={onSwitch}>{t('Change sides')}</button>
+    </div>
+  );
+}
+
+function TeamStart({ waiting, onStart }) {
+  const { t } = useLang();
+  const { seats, you } = waiting;
+  const uneven = seats.filter((s) => s.side === 0).length > 2 || seats.filter((s) => s.side === 1).length > 2;
+  const away = seats.find((s) => s.away);
+  let note = t('Waiting for {name} to start', { name: seats[0].name });
+  if (you === 0) note = seats.length < 4 ? t('Bots take the free seats.') : t('Everyone is here.');
+  if (uneven) note = t('Too many on one side. Someone has to change.');
+  if (away) note = t('Waiting for {name} to come back', { name: away.name });
+  return (
+    <>
+      {you === 0 && (
+        <button type="button" className="hk-btn hk-btn-main" disabled={uneven || Boolean(away)} onClick={onStart}>
+          {seats.length === 1 ? t('Start with 3 bots') : t('Start')}
+        </button>
+      )}
+      <p className="hk-note" role="status">{note}</p>
+    </>
+  );
+}
+
+function Waiting({ waiting, socket, onLeave }) {
+  const { t } = useLang();
+  const teams = waiting.size === 4;
   const [copied, setCopied] = useState(false);
   const link = `${window.location.origin}/hokm/${waiting.code}`;
   const away = waiting.seats.find((s) => s.away);
@@ -65,11 +117,18 @@ function Waiting({ waiting, onLeave }) {
     <div className="hk-panel hk-waiting">
       <p className="hk-label">{t('Table code')}</p>
       <p className="hk-code">{waiting.code}</p>
-      <button type="button" className="hk-btn hk-btn-main" onClick={share}>{copied ? t('Link copied') : t('Send the link')}</button>
-      <p className="hk-note" role="status">
-        {away ? t('Waiting for {name} to come back', { name: away.name }) : t('The game starts when your friend opens it.')}
-      </p>
-      <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{t('Close table')}</button>
+      <button type="button" className={`hk-btn ${teams ? '' : 'hk-btn-main'}`} onClick={share}>{copied ? t('Link copied') : t('Send the link')}</button>
+      {teams ? (
+        <>
+          <Sides waiting={waiting} onSwitch={() => socket.emit('side')} />
+          <TeamStart waiting={waiting} onStart={() => { unlockSound(); socket.emit('start'); }} />
+        </>
+      ) : (
+        <p className="hk-note" role="status">
+          {away ? t('Waiting for {name} to come back', { name: away.name }) : t('The game starts when your friend opens it.')}
+        </p>
+      )}
+      <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{teams && waiting.you > 0 ? t('Leave table') : t('Close table')}</button>
     </div>
   );
 }
@@ -80,11 +139,13 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
   const [account, setAccount] = useState(null);
   const [target, setTarget] = useState(7);
   const [chaos, setChaos] = useState(false);
+  const [teams, setTeams] = useState(false);
   const [code, setCode] = useState('');
 
   useEffect(() => {
     setName((typed) => typed || savedName());
     setChaos(savedChaos());
+    setTeams(savedTeams());
     getMe().then((me) => setAccount(me.user ? me.profile?.name || me.user.name : null)).catch(() => {});
   }, []);
 
@@ -100,7 +161,12 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
     socket.emit(event, { nickname, ...data });
   };
 
-  const create = (bot) => send('create', { target, chaos, deck: savedDeck(), bot });
+  const create = (bot) => send('create', { target, chaos: chaos && !teams, teams, deck: savedDeck(), bot });
+
+  const pickMode = (four) => {
+    saveTeams(four);
+    setTeams(four);
+  };
 
   const toggleChaos = () => {
     saveChaos(!chaos);
@@ -117,7 +183,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
   );
 
   let panel;
-  if (waiting) panel = <Waiting waiting={waiting} onLeave={onLeave} />;
+  if (waiting) panel = <Waiting waiting={waiting} socket={socket} onLeave={onLeave} />;
   else if (invite) {
     panel = (
       <div className="hk-panel">
@@ -132,17 +198,24 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
       <div className="hk-panel">
         {nameField}
         <fieldset className="hk-field hk-targets">
+          <legend className="hk-label">{t('Players')}</legend>
+          <button type="button" aria-pressed={!teams} onClick={() => pickMode(false)}>{t('1 vs 1')}</button>
+          <button type="button" aria-pressed={teams} onClick={() => pickMode(true)}>{t('2 vs 2')}</button>
+        </fieldset>
+        <fieldset className="hk-field hk-targets">
           <legend className="hk-label">{t('First to')}</legend>
           {TARGETS.map((n) => (
             <button key={n} type="button" aria-pressed={target === n} onClick={() => setTarget(n)}>{t('{n} points', { n })}</button>
           ))}
         </fieldset>
-        <button type="button" className="hk-switch" role="switch" aria-checked={chaos} onClick={toggleChaos}>
-          <span><b>{t('Chaos mode')}</b><small>{t('2 random abilities each, every hand')}</small></span>
-          <i aria-hidden="true" />
-        </button>
-        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{t('Play a friend')}</button>
-        <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{t('Play the bot')}</button>
+        {!teams && (
+          <button type="button" className="hk-switch" role="switch" aria-checked={chaos} onClick={toggleChaos}>
+            <span><b>{t('Chaos mode')}</b><small>{t('2 random abilities each, every hand')}</small></span>
+            <i aria-hidden="true" />
+          </button>
+        )}
+        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{teams ? t('Play with friends') : t('Play a friend')}</button>
+        <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{teams ? t('Play with 3 bots') : t('Play the bot')}</button>
         <form
           className="hk-join"
           onSubmit={(e) => {
@@ -170,14 +243,17 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
       <header className="hk-title">
         <Fan />
         <h1>Hokm <span lang="fa" dir="rtl">حکم</span></h1>
-        <p className="hk-note">{t('The Persian trump card game, one on one. Also called Court Piece or Rang.')}</p>
+        <p className="hk-note">{t('The Persian trump card game, 1 vs 1 or 2 vs 2. Also called Court Piece or Rang.')}</p>
       </header>
       {error && <p className="hk-error" role="alert">{error}</p>}
       {!online && <p className="hk-note" role="status">{t('Connecting...')}</p>}
       {panel}
       <details className="hk-how">
         <summary>{t('How to play')}</summary>
+        <h2>{t('1 vs 1')}</h2>
         <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+        <h2>{t('2 vs 2')}</h2>
+        <ol>{TEAM_HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
         <p>{t('Chaos mode: use each ability once, on your turn, before you move.')}</p>
         <ul>
           {Object.keys(ABILITY_NAMES).map((id) => (

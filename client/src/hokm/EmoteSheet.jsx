@@ -39,10 +39,10 @@ export function EmoteSheet({ onSend }) {
   );
 }
 
-export function EmotePop({ id, mine, name }) {
+export function EmotePop({ id, place, name }) {
   const image = emoteImage(id);
   return (
-    <div className={`hk-pop ${mine ? 'hk-pop-me' : 'hk-pop-them'}`} role="status" aria-label={`${name}: ${image ? findEmote(id).label : id}`}>
+    <div className={`hk-pop hk-pop-${place}`} role="status" aria-label={`${name}: ${image ? findEmote(id).label : id}`}>
       {image
         ? <img src={image} alt="" width="104" height="104" />
         : <><b>{id}</b>{FLOATS.map((i) => <i key={i} style={{ '--at': i }}>{id}</i>)}</>}

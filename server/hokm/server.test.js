@@ -8,6 +8,8 @@ import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
 import { createHokmServer } from './server.js';
 import { pageVersion } from './version.js';
+import { CHAT_KEPT, MAX_CHAT_CHARS, isBigEmoji } from '../../client/src/hokm/chat.js';
+import { MAX_MESSAGE_BYTES } from '../game-server.js';
 
 const errors = [];
 const sockets = [];
@@ -487,4 +489,89 @@ test('two players in one browser get their own seats back, whoever returns first
   back.emit('rejoin', { playing: true });
   assert.equal((await state).view.you, 1);
   assert.deepEqual((await state).view.hand, view.hand);
+});
+
+const say = (socket, text, ref) => socket.emit('chat', { text, ref });
+const texts = (update) => update.chat.map((m) => m.text);
+
+test('a chat message reaches both players and names the seat that sent it', async () => {
+  const { a, b } = await table();
+  const got = [until(a, 'chat'), until(b, 'chat')];
+  b.emit('chat', { text: '  <b>salam</b> 😂 ', ref: 'message-one', p: 0, id: 99 });
+  const message = { id: 1, p: 1, ref: 'message-one', text: '<b>salam</b> 😂' };
+  assert.deepEqual(await Promise.all(got), [message, message]);
+
+  const paused = until(b, 'paused');
+  a.emit('pause');
+  await paused;
+  const next = until(b, 'chat');
+  say(b, 'sent twice', 'message-one');
+  say(a, 'while paused', 'message-one');
+  assert.deepEqual(await next, { id: 2, p: 0, ref: 'message-one', text: 'while paused' });
+});
+
+test('chat junk is ignored and long messages are cut below the socket limit', async () => {
+  const { a, b } = await table();
+  const got = [];
+  b.on('chat', (m) => got.push(m));
+  for (const junk of [undefined, null, 7, 'text', [], {}, { text: null }, { text: 5 }, { text: {} }, { text: ['x'] }, { text: '' }, { text: ' \n ' }, { text: '\0' }, { text: '\ud83d' }]) a.emit('chat', junk);
+  a.emit('chat', { text: 'ok\0\ud83d', ref: { evil: true } });
+  const end = until(b, 'chat', (m) => m.id === 2);
+  say(a, `${'x'.repeat(MAX_CHAT_CHARS - 1)}😂`);
+  await end;
+  assert.deepEqual(got.map(({ text, ref }) => ({ text, ref })), [{ text: 'ok', ref: null }, { text: 'x'.repeat(MAX_CHAT_CHARS - 1), ref: null }]);
+  const heaviest = JSON.stringify(['chat', { text: '\u0001'.repeat(MAX_CHAT_CHARS), ref: 'r'.repeat(64) }]);
+  assert.ok(Buffer.byteLength(heaviest) + 50 < MAX_MESSAGE_BYTES);
+
+  const stranger = await client();
+  stranger.on('chat', () => assert.fail('chat left its table'));
+  say(stranger, 'no table');
+  stranger.emit('create', { nickname: 'Solo', bot: true });
+  await until(stranger, 'update');
+  say(stranger, 'hello bot');
+  await wait(60);
+  assert.deepEqual(errors, []);
+});
+
+test('a player who reconnects gets the last messages back', async () => {
+  const { a, b } = await table();
+  const last = until(b, 'chat', (m) => m.id === CHAT_KEPT + 5);
+  for (let i = 1; i <= CHAT_KEPT + 5; i++) say(a, `line ${i}`);
+  await last;
+  b.disconnect();
+  const back = await client(url, b.auth.key);
+  const state = until(back, 'update');
+  back.emit('rejoin', { playing: true });
+  const lines = texts(await state);
+  assert.equal(lines.length, CHAT_KEPT);
+  assert.equal(lines[0], 'line 6');
+  assert.equal(lines.at(-1), `line ${CHAT_KEPT + 5}`);
+});
+
+test('chat moves to the new server, and tables saved without chat still open', async () => {
+  for (const withChat of [true, false]) {
+    const store = memoryStore();
+    const old = await listen({ store, claimEveryMs: 20 });
+    const { a, b } = await table(old.url);
+    const heard = until(b, 'chat');
+    say(a, 'before the update');
+    await heard;
+    const { save } = store;
+    if (!withChat) store.save = (tables) => save(tables.map(({ chat, ...rest }) => rest));
+    await old.hokm.handOff(1000);
+    const fresh = await listen({ store, claimEveryMs: 20, resumeMs: 0 });
+    const back = await client(fresh.url, b.auth.key);
+    const state = until(back, 'update');
+    back.emit('rejoin', { playing: true });
+    assert.deepEqual(texts(await state), withChat ? ['before the update'] : []);
+    const next = until(back, 'chat');
+    say(back, 'after it');
+    assert.deepEqual(await next, { id: withChat ? 2 : 1, p: 1, ref: null, text: 'after it' });
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('only messages of 1 or 2 emojis are drawn large', () => {
+  for (const big of ['😂', '😂😂', '😂 🔥', '👍🏽', '👨‍👩‍👧‍👦', '🇮🇷🇻🇳', '❤️', '❤️‍🔥', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', '1️⃣', '👩🏽‍🚀👨🏿‍💻', '♠️']) assert.ok(isBigEmoji(big), big);
+  for (const small of ['', 'hi', '1', '12', '😂😂😂', 'lol 😂', '😂!', '🇮', '👨‍👩‍👧‍👦👍🏽🔥']) assert.ok(!isBigEmoji(small), small);
 });

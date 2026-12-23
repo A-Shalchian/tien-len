@@ -17,6 +17,23 @@ function write(key, value) {
   }
 }
 
+export function savedSeen(code) {
+  try {
+    const [table, id] = sessionStorage.getItem('hokm-chat-seen').split(':');
+    return table === code ? Number(id) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveSeen(code, id) {
+  try {
+    sessionStorage.setItem('hokm-chat-seen', `${code}:${id}`);
+  } catch {
+    return;
+  }
+}
+
 export const savedDeck = () => (isDeck(read('hokm-deck')) ? read('hokm-deck') : DEFAULT_DECK);
 export const saveDeck = (id) => write('hokm-deck', id);
 export const savedChaos = () => read('hokm-chaos') === 'true';

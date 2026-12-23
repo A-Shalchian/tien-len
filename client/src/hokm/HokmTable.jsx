@@ -8,9 +8,11 @@ import SuitIcon from './SuitIcon.jsx';
 import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
 import { EmoteSheet, EmotePop } from './EmoteSheet.jsx';
 import DeckPicker from './DeckPicker.jsx';
-import { saveDeck } from './prefs.js';
+import { ChatPanel, ChatBubble } from './ChatPanel.jsx';
+import { saveDeck, savedSeen, saveSeen } from './prefs.js';
 
 const TRICKS_TO_WIN = 7;
+const BUBBLE_MS = 6000;
 const cardName = (card, t) => (card.rank ? t('{rank} of {suit}', { rank: card.rank, suit: t(SUIT_NAMES[card.suit]) }) : t('Hidden card'));
 
 function useSecondsLeft(deadline) {
@@ -46,6 +48,28 @@ function Timer({ deadline, budget, mine }) {
       <span>{Math.min(left, Math.ceil(total / 1000))}</span>
     </span>
   );
+}
+
+function useNews({ messages }, code, you, open) {
+  const [seen, setSeen] = useState(() => savedSeen(code));
+  const [shown, setShown] = useState(0);
+  const last = messages.at(-1)?.id ?? 0;
+  const unread = open ? [] : messages.filter((m) => m.p !== you && m.id > seen);
+  const news = unread.at(-1);
+
+  useEffect(() => {
+    if (!open || last === 0) return;
+    setSeen(last);
+    saveSeen(code, last);
+  }, [open, last, code]);
+
+  useEffect(() => {
+    if (!news) return undefined;
+    const timer = setTimeout(() => setShown(news.id), BUBBLE_MS);
+    return () => clearTimeout(timer);
+  }, [news?.id]);
+
+  return { unread: unread.length, bubble: news && news.id > shown ? news : null };
 }
 
 function Plate({ seat, view, p, active, deadline, budget, mine }) {
@@ -117,8 +141,9 @@ function Paused({ paused, seats, you, onResume, onLeave }) {
   );
 }
 
-export default function HokmTable({ socket, first, online, onLeave }) {
+export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const { t } = useLang();
+  const tableRef = useRef(null);
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
   const queue = useRef([first]);
@@ -141,6 +166,8 @@ export default function HokmTable({ socket, first, online, onLeave }) {
   const [pops, setPops] = useState([]);
 
   const { you } = view;
+  const friend = !seats[1 - you].isBot;
+  const { unread, bubble } = useNews(chat, first.code, you, sheet === 'chat');
   const myTurn = !busy && !sent && !paused && view.turn === you;
 
   const send = useCallback((action) => {
@@ -262,7 +289,7 @@ export default function HokmTable({ socket, first, online, onLeave }) {
       for (const update of queue.current) update.deadline = null;
       setPaused({ by });
       setDeadline(null);
-      setSheet(null);
+      setSheet((now) => (now === 'chat' ? now : null));
       playSound('pop');
     };
     const onResumed = ({ waitMs, msLeft, budget: total }) => {
@@ -291,6 +318,9 @@ export default function HokmTable({ socket, first, online, onLeave }) {
       }, 3400);
       popTimers.add(timer);
     };
+    const onChat = ({ p }) => {
+      if (p !== first.view.you) playSound('pop');
+    };
     const onNotice = ({ text }) => setToast(latest.current.t(text));
     socket.on('update', onUpdate);
     socket.on('rejected', onRejected);
@@ -300,6 +330,7 @@ export default function HokmTable({ socket, first, online, onLeave }) {
     socket.on('resumed', onResumed);
     socket.on('deck', onDeck);
     socket.on('emote', onEmote);
+    socket.on('chat', onChat);
 
     scene.init()
       .then(() => {
@@ -321,6 +352,7 @@ export default function HokmTable({ socket, first, online, onLeave }) {
       socket.off('resumed', onResumed);
       socket.off('deck', onDeck);
       socket.off('emote', onEmote);
+      socket.off('chat', onChat);
       socket.off('update', onUpdate);
       socket.off('rejected', onRejected);
       socket.off('seats', onSeats);
@@ -373,7 +405,7 @@ export default function HokmTable({ socket, first, online, onLeave }) {
   };
 
   return (
-    <div className="hk-table" onPointerDown={unlockSound}>
+    <div className="hk-table" ref={tableRef} onPointerDown={unlockSound}>
       <canvas ref={canvasRef} className="hk-canvas" aria-hidden="true" />
 
       <div className="hk-top">
@@ -414,6 +446,12 @@ export default function HokmTable({ socket, first, online, onLeave }) {
       )}
 
       <div className="hk-tools">
+        {friend && (
+          <button type="button" className="hk-icon" aria-expanded={sheet === 'chat'} onClick={() => setSheet(sheet === 'chat' ? null : 'chat')} aria-label={unread ? t('Chat, {n} new', { n: unread }) : t('Chat')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c5 0 9 3.2 9 7.4s-4 7.4-9 7.4a11 11 0 0 1-3-.4L4.6 20.5l.9-3.7C4 15.4 3 13.5 3 11.4 3 7.2 7 4 12 4Z" /></svg>
+            {unread > 0 && <b className="hk-unread">{unread > 99 ? '99+' : unread}</b>}
+          </button>
+        )}
         <button type="button" className="hk-icon" aria-expanded={sheet === 'deck'} onClick={() => setSheet(sheet === 'deck' ? null : 'deck')} aria-label={t('Change the cards')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="4" width="10" height="14.5" rx="2" /><path d="M6.5 7.5 4.8 8a1.6 1.6 0 0 0-1 2l3 9.4a1.6 1.6 0 0 0 2 1l3-.9" /></svg>
         </button>
@@ -479,8 +517,10 @@ export default function HokmTable({ socket, first, online, onLeave }) {
         </div>
       )}
       {pops.map(({ key, p, id }) => <EmotePop key={key} id={id} mine={p === you} name={seats[p].name} />)}
-      {sheet && <button type="button" className="hk-shade" onClick={() => setSheet(null)} aria-label={t('Close')} />}
-      {sheet && (
+      {friend && bubble && <ChatBubble key={bubble.id} message={bubble} name={seats[1 - you].name} aside={Boolean(view.abilities?.length)} onOpen={() => setSheet('chat')} />}
+      {friend && sheet === 'chat' && <ChatPanel chat={chat} seats={seats} you={you} tableRef={tableRef} onClose={() => setSheet(null)} />}
+      {sheet && sheet !== 'chat' && <button type="button" className="hk-shade" onClick={() => setSheet(null)} aria-label={t('Close')} />}
+      {sheet && sheet !== 'chat' && (
         <div className="hk-sheet">
           {sheet === 'emotes' ? <EmoteSheet onSend={sendEmote} /> : (
             <>

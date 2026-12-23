@@ -5,6 +5,7 @@ import { clientIp, SLOW_DOWN } from '../security.js';
 import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, RESUME_MS } from '../../client/src/hokm/timing.js';
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
 import { EMOJIS } from '../../client/src/hokm/emojis.js';
+import { CHAT_KEPT, cleanChat } from '../../client/src/hokm/chat.js';
 import { CORE_EMOTE_IDS } from '../../client/src/utils/emotes.js';
 import { createMatch, restoreMatch, startMatch, startHand, act, randomAction, viewFor, eventFor, usableAbilities, useAbility, TARGETS } from './engine.js';
 import { botAction } from './bot.js';
@@ -368,7 +369,7 @@ export function createHokmServer(io, deps = {}) {
     }
     const p = room.seats.indexOf(seat);
     if (wasAuto && room.match.turn === p) schedule(room, 0);
-    emitTo(seat, 'update', payload(room, p, []));
+    emitTo(seat, 'update', { ...payload(room, p, []), chat: room.chat });
     tellSeats(room);
     release(room);
   }
@@ -385,9 +386,9 @@ export function createHokmServer(io, deps = {}) {
 
   function pack(room) {
     if (room.match && !room.frozen) freeze(room);
-    const { code, target, chaos, deck, match, budget, paused, frozen } = room;
+    const { code, target, chaos, deck, match, budget, paused, frozen, chat } = room;
     const seats = room.seats.map(({ name, key, tab, isBot, left, autoplay, ready }) => ({ name, key, tab, isBot, left, autoplay, ready }));
-    return { code, target, chaos, deck, match, budget, paused, frozen, seats };
+    return { code, target, chaos, deck, match, budget, paused, frozen, chat, seats };
   }
 
   function unpack(saved) {
@@ -451,6 +452,7 @@ export function createHokmServer(io, deps = {}) {
       paused: null,
       frozen: null,
       holding: false,
+      chat: [],
     };
   }
 
@@ -560,6 +562,18 @@ export function createHokmServer(io, deps = {}) {
       if (!room?.match || typeof id !== 'string' || !(EMOJIS.includes(id) || isEmoteEnabled(id))) return;
       if (cooling(socket, 'emoteAt', EMOTE_COOLDOWN_MS)) return;
       broadcast(room, 'emote', { p: seatOf(room, socket), id });
+    },
+
+    chat(socket, { text, ref }) {
+      const room = roomOfSocket.get(socket.id);
+      const clean = cleanChat(text);
+      if (!room?.match || !clean || room.seats.some((s) => s.isBot)) return;
+      const p = seatOf(room, socket);
+      const sentAs = token(ref);
+      if (sentAs && room.chat.some((m) => m.p === p && m.ref === sentAs)) return;
+      const message = { id: (room.chat.at(-1)?.id ?? 0) + 1, p, ref: sentAs, text: clean };
+      room.chat = [...room.chat, message].slice(-CHAT_KEPT);
+      broadcast(room, 'chat', message);
     },
 
     leave(socket) {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
 import { connectHokm, reloadOnce } from './socket.js';
+import { useChat } from './useChat.js';
 import HokmLobby from './HokmLobby.jsx';
 import HokmTable from './HokmTable.jsx';
 import './hokm.css';
@@ -23,6 +24,7 @@ export default function HokmApp() {
   const [waiting, setWaiting] = useState(null);
   const [first, setFirst] = useState(null);
   const [error, setError] = useState(null);
+  const chat = useChat(socket);
   const playing = useRef(false);
   const stale = useRef(false);
 
@@ -93,7 +95,7 @@ export default function HokmApp() {
     showCode(null);
   }, [socket, reset]);
 
-  if (first) return <HokmTable key={first.code} socket={socket} first={first} online={online} onLeave={leave} />;
+  if (first) return <HokmTable key={first.code} socket={socket} first={first} chat={chat} online={online} onLeave={leave} />;
   return (
     <HokmLobby
       socket={socket}

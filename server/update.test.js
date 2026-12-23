@@ -140,7 +140,7 @@ test('a player who does not come back is covered by a bot and can return later',
   const old = await listen({ store, turnMs: 200 });
   const { who, starts } = await friends(old.url);
   await old.game.handOff(1000);
-  const fresh = await listen({ store, holdMs: 60, botDelay: () => 20, turnMs: 40 });
+  const fresh = await listen({ store, holdMs: 60, botDelay: () => 20, turnMs: 40, dropGraceMs: 0 });
   const a = await comeBack(fresh.url, who[0]);
   await until(a.socket, 'game-state', (g) => g.away.includes(starts[1].you) && g.opponents[starts[1].you] < 13);
   const b = await comeBack(fresh.url, who[1]);
@@ -239,6 +239,33 @@ test('a table that is still being picked up when the next update hits moves on',
   const fresh = await listen({ store });
   await comeBack(fresh.url, who[0]);
 });
+
+for (const restart of [false, true]) {
+  test(`connections cut in the middle of a turn keep the clock and the cards${restart ? ' when an update follows' : ''}`, async () => {
+    const store = memoryStore();
+    const old = await listen({ store, turnMs: 20000 });
+    const { who, seats, starts, roomCode } = await friends(old.url);
+    await wait(300);
+    for (const s of seats) s.io.engine.close();
+    await wait(200);
+    let { url } = old;
+    if (restart) {
+      await old.game.handOff(1000);
+      const { turnLeft } = store.peek().find((t) => t.code === roomCode);
+      assert.ok(turnLeft > 18000 && turnLeft < 19800, `saved ${turnLeft} ms`);
+      ({ url } = await listen({ store, turnMs: 20000 }));
+    }
+    const a = await comeBack(url, who[0]);
+    const clock = until(a.socket, 'game-state', (g) => g.turnMsLeft !== null);
+    const b = await comeBack(url, who[1]);
+    const mover = starts[0].firstPlayer === starts[0].you ? a : b;
+    if (!restart && mover === a) mover.socket.emit('play-cards', { cardIds: [starts[0].hand[0].id] });
+    const { turnMsLeft } = await clock;
+    if (restart) assert.ok(turnMsLeft > 21000 && turnMsLeft < 22800, `${turnMsLeft} ms left`);
+    assert.deepEqual(a.state.state.hand, starts[0].hand);
+    assert.deepEqual(b.state.state.hand, starts[1].hand);
+  });
+}
 
 test('Quick Match hands moved over and over pay out once each and lose no chips', async () => {
   const store = memoryStore();

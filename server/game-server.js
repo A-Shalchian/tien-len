@@ -80,7 +80,7 @@ export function createGameServer(io, deps) {
   const drainCloseMs = deps.drainCloseMs ?? 10000;
   const savesInFlight = new Set();
   const store = deps.store ?? null;
-  const holdMs = deps.holdMs ?? 10000;
+  const holdMs = deps.holdMs ?? 20000;
   const resumeExtraMs = deps.resumeExtraMs ?? 3000;
   const dropGraceMs = deps.dropGraceMs ?? 5000;
   const claimEveryMs = deps.claimEveryMs ?? 2000;

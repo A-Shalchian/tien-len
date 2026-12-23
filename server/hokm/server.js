@@ -44,7 +44,7 @@ export function createHokmServer(io, deps = {}) {
   const botThinkMs = deps.botThinkMs ?? (() => 500 + Math.random() * 700);
   const botTakeoverMs = deps.botTakeoverMs ?? 30000;
   const emptyRoomMs = deps.emptyRoomMs ?? 120000;
-  const holdMs = deps.holdMs ?? 10000;
+  const holdMs = deps.holdMs ?? 20000;
   const store = deps.store ?? null;
   const claimEveryMs = deps.claimEveryMs ?? 2000;
   const claimForMs = deps.claimForMs ?? 300000;

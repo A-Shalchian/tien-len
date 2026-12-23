@@ -43,6 +43,7 @@ export async function loadProfile(userId) {
 
 function describeEvents(data) {
   const events = [];
+  if (data.kot) events.push(`${data.winners.join(' and ')} won 7 to 0 (kot)`);
   if (data.instantWin) events.push(`${data.instantWin} won instantly`);
   if (data.threeSpadeWin) events.push(`${data.order[0]} won with the 3♠ as the last card`);
   if (data.stuckLast) events.push(describeStuckLast(data));
@@ -50,6 +51,12 @@ function describeEvents(data) {
   for (const p of data.cong || []) events.push(`${p} never played a card (cóng)`);
   for (const c of data.chops || []) events.push(describeChop(c));
   return events;
+}
+
+function placeOf(data, name) {
+  if (data.winners) return data.winners.includes(name) ? 1 : null;
+  if (data.instantWin) return name === data.instantWin ? 1 : null;
+  return data.order.indexOf(name) + 1 || null;
 }
 
 function gameView(g, seats, userId, nameOf) {
@@ -63,9 +70,7 @@ function gameView(g, seats, userId, nameOf) {
     undoneAt: g.undone_at,
     undoneBy: g.undone_at ? nameOf[g.undone_by] || 'a deleted account' : null,
     players: seats.map((p) => {
-      const place = g.data.instantWin
-        ? (p.name === g.data.instantWin ? 1 : null)
-        : g.data.order.indexOf(p.name) + 1 || null;
+      const place = placeOf(g.data, p.name);
       return {
         name: p.name,
         userId: p.user_id,

@@ -14,6 +14,12 @@ const SCORE_SHEET = [
   ['Win with the 3♠ as your last card', '+2'],
 ];
 
+const HOKM_SHEET = [
+  ['Win the hand', '+1'],
+  ['Kot, 7 tricks to 0', '+2'],
+  ['Match to', '3, 5, 7'],
+];
+
 const HOW_TO = [
   {
     id: 'tienlen',
@@ -46,7 +52,7 @@ function ScoreSection() {
     <section className="hm-score">
       <div className="hm-score-copy">
         <h2>{t('Playing with real cards?')}</h2>
-        <p>{t('Deal at the table and let your phone keep score.')}</p>
+        <p>{t('Deal either game at the table and let your phone keep score.')}</p>
         <a className="hm-btn hm-btn-light" href={href('/scores')}>{t('Open the score tracker')}</a>
       </div>
       <div className="hm-sheets">
@@ -54,6 +60,14 @@ function ScoreSection() {
           <h3>Tiến Lên</h3>
           <dl>
             {SCORE_SHEET.map(([label, value]) => (
+              <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+        </div>
+        <div className="hm-pad hm-hokm">
+          <h3>Hokm</h3>
+          <dl>
+            {HOKM_SHEET.map(([label, value]) => (
               <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>
             ))}
           </dl>

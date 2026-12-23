@@ -1269,3 +1269,152 @@
   padding: 7px 12px;
   font-size: 0.85rem;
 }
+
+.hs-games,
+.hs-pick,
+.hs-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.hs-game,
+.hs-choice {
+  padding: 16px 14px;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: var(--side, #5c1411);
+  color: #fdf8ec;
+  font: 700 1.1rem var(--st-display);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.hs-choice {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+  opacity: 0.8;
+}
+
+.hs-game-hokm,
+.hs-side-0 {
+  --side: #12356b;
+}
+
+.hs-side-1 {
+  --side: #0f6f66;
+}
+
+.hs-game:hover,
+.hs-choice:hover {
+  opacity: 1;
+}
+
+.hs-game:active,
+.hs-choice:active {
+  transform: scale(0.97);
+}
+
+.hs-game[aria-pressed='true'],
+.hs-choice[aria-pressed='true'] {
+  border-color: #e9b44c;
+  opacity: 1;
+}
+
+.hs-game:focus-visible,
+.hs-choice:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+.hs-input {
+  border-left: 6px solid var(--side);
+}
+
+.hs-badge {
+  margin-left: 8px;
+  background: #12356b;
+  color: #fdf8ec;
+}
+
+.hs-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 16px 12px;
+  border-radius: 12px;
+  background: var(--side);
+  color: #fdf8ec;
+  text-align: center;
+}
+
+.hs-points {
+  font: 800 4rem/1 var(--st-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.hs-name {
+  max-width: 100%;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.st-card .hs-name .st-muted,
+.st-card .hs-name .st-link {
+  color: rgba(253, 248, 236, 0.8);
+  text-decoration-color: rgba(253, 248, 236, 0.4);
+}
+
+.hs-target {
+  margin-top: 14px;
+  text-align: center;
+}
+
+.hs-rows {
+  margin-top: 10px;
+}
+
+.hs-rows div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--st-stock-line);
+  text-align: center;
+}
+
+.hs-rows dt {
+  color: var(--st-ink-3);
+}
+
+.hs-rows dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hs-next {
+  font-weight: 600;
+  color: var(--st-ink-2);
+}
+
+.hs-hand {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.hs-hand-score {
+  font: 700 1.1rem var(--st-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hs-hand .st-badge {
+  margin-left: 8px;
+}

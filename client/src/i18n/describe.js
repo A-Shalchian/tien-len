@@ -25,6 +25,7 @@ export function stuckLastText(t, game) {
 
 export function gameEvents(t, game) {
   const events = [];
+  if (game.kot) events.push(t('Won 7 to 0 (kot)'));
   if (game.instantWin) events.push(t('{name} won instantly', { name: game.instantWin }));
   if (game.threeSpadeWin) events.push(t('{name} finished with the 3♠', { name: game.order[0] }));
   if (game.stuckLast) events.push(stuckLastText(t, game));

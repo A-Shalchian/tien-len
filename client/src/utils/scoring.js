@@ -1,3 +1,5 @@
+import { hokmDeltas, isHokm } from './hokmScoring.js';
+
 export const DEFAULT_PLACE_POINTS = {
   2: [1, 0],
   3: [2, 1, 0],
@@ -30,6 +32,7 @@ export function stuckLastAmount(stuck, rules) {
 }
 
 export function gameDeltas(game, players, rules) {
+  if (isHokm(rules)) return hokmDeltas(game, players, rules);
   const deltas = Object.fromEntries(players.map((p) => [p, 0]));
   const legacy = isLegacyRules(rules);
 

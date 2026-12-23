@@ -4,6 +4,7 @@ import { pool, transaction } from './db.js';
 import { getUser, cleanImage, cleanName } from './auth.js';
 import { hasAcceptedTerms } from './profile.js';
 import { gameChips } from './game/payout.js';
+import { HOKM_DEFAULTS, HOKM_TARGETS, MAX_KOT, hokmSides, isHokm } from '../client/src/utils/hokmScoring.js';
 import { DEFAULT_PLACE_POINTS, DEFAULT_PENALTIES, gameDeltas } from '../client/src/utils/scoring.js';
 
 const DEFAULT_CHIP_RATE = 10;
@@ -18,7 +19,17 @@ function toInt(value, fallback) {
   return Number.isInteger(n) ? n : fallback;
 }
 
-function cleanRules(input, playerCount, previous) {
+function cleanHokmRules(input, base) {
+  const target = toInt(input?.target, base.target);
+  return {
+    game: 'hokm',
+    target: HOKM_TARGETS.includes(target) ? target : base.target,
+    kot: Math.min(MAX_KOT, Math.max(1, toInt(input?.kot, base.kot))),
+  };
+}
+
+export function cleanRules(input, playerCount, previous) {
+  if (isHokm(previous || input)) return cleanHokmRules(input, previous || HOKM_DEFAULTS);
   const base = previous || { place: DEFAULT_PLACE_POINTS[playerCount], ...DEFAULT_PENALTIES };
   const place = Array.isArray(input?.place) && input.place.length === playerCount
     ? input.place.map((v, i) => toInt(v, base.place[i]))
@@ -41,7 +52,15 @@ function cleanChipRate(value, fallback) {
   return Math.min(1000, Math.max(0, toInt(value, fallback)));
 }
 
+function validateHokmHand(players, body) {
+  const named = Array.isArray(body.winners) ? body.winners : [];
+  const winners = hokmSides(players).find((side) => side.length === named.length && side.every((p) => named.includes(p)));
+  if (!winners) return { error: 'Pick the side that won' };
+  return { game: { winners, kot: Boolean(body.kot) } };
+}
+
 export function validateGame(players, rules, body) {
+  if (isHokm(rules)) return validateHokmHand(players, body);
   const has = (name) => players.includes(name);
   const legacy = rules.stuckTwo !== undefined;
 
@@ -209,7 +228,7 @@ const requireUser = (fn) => handle(async (req, res) => {
 
 router.get('/sessions', requireUser(async (req, res, user) => {
   const { rows } = await pool.query(
-    `select s.id, s.name, s.created_at, (s.leader_id = $1) as is_leader,
+    `select s.id, s.name, s.created_at, s.rules->>'game' as game, (s.leader_id = $1) as is_leader,
             (select array_agg(p.name order by p.position) from session_players p where p.session_id = s.id) as players,
             (select count(*)::int from games g where g.session_id = s.id and g.undone_at is null) as game_count
      from tracker_sessions s
@@ -221,6 +240,7 @@ router.get('/sessions', requireUser(async (req, res, user) => {
     id: r.id,
     name: r.name,
     createdAt: r.created_at,
+    game: r.game || 'tienlen',
     players: r.players || [],
     gameCount: r.game_count,
     role: r.is_leader ? 'leader' : 'member',
@@ -233,6 +253,9 @@ router.post('/sessions', requireUser(async (req, res, user) => {
     .filter(Boolean);
   if (players.length < 2 || players.length > 4) {
     return res.status(400).json({ error: 'Need 2 to 4 players' });
+  }
+  if (isHokm(req.body?.rules) && players.length === 3) {
+    return res.status(400).json({ error: 'Hokm needs 2 or 4 players' });
   }
   if (new Set(players.map((p) => p.toLowerCase())).size !== players.length) {
     return res.status(400).json({ error: 'Player names must be different' });

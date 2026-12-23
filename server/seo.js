@@ -49,13 +49,13 @@ const PUBLIC_PAGES = {
   '/scores': {
     en: {
       name: 'Score tracker',
-      title: `${SITE} score tracker | Keep score at the table`,
-      description: `Keep score when you play ${SITE} at the table. Record each game, chops and penalties, and share a link so everyone sees the totals.`,
+      title: `${SITE} and Hokm score tracker | Keep score at the table`,
+      description: `Keep score when you play ${SITE} or Hokm at the table. Record each game or hand, and share a link so everyone sees the totals.`,
     },
     vi: {
       name: 'Ghi điểm',
-      title: `Ghi điểm ${SITE} | Tính điểm khi chơi ngoài đời`,
-      description: 'Ghi điểm khi chơi tiến lên với bạn bè và gia đình. Lưu từng ván, chặt heo, thối heo, rồi gửi link để cả bàn cùng xem tổng điểm.',
+      title: `Ghi điểm ${SITE} và Hokm | Tính điểm khi chơi ngoài đời`,
+      description: 'Ghi điểm khi chơi tiến lên hoặc Hokm với bạn bè và gia đình. Lưu từng ván, chặt heo, thối heo, rồi gửi link để cả bàn cùng xem tổng điểm.',
     },
   },
   '/rules': {
@@ -142,7 +142,7 @@ const PRIVATE_PAGES = [
   {
     match: /^\/scores\/join\/[a-f0-9]+$/,
     title: `Join a score tracker session | ${SITE}`,
-    description: `You're invited to keep score for a ${SITE} game at the table. Sign in with Google to join.`,
+    description: `You're invited to keep score for a card game at the table. Sign in with Google to join.`,
   },
   { match: /^\/scores\/[a-f0-9]+$/, title: `Score tracker session | ${SITE}` },
   { match: /^\/profile$/, title: `Your profile | ${SITE}` },
@@ -393,7 +393,7 @@ function llmsTxt(origin) {
     link('Play online', '/play', 'create or join a room, play Quick Match, or play against bots'),
     link('Play Hokm', '/hokm', 'the Persian trump card game, 1 vs 1 or 2 vs 2, with friends or bots'),
     link('Hokm rules', '/hokm/rules', 'rules for 4 player and 2 player Hokm with a glossary of Persian terms'),
-    link('Score tracker', '/scores', 'keep score for games played at the table'),
+    link('Score tracker', '/scores', 'keep score for Tiến Lên or Hokm played at the table'),
     link('Privacy policy', '/privacy'),
     link('Terms of use', '/terms'),
     '',

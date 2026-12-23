@@ -85,7 +85,7 @@ Open `/hokm` for a second game: Hokm, the Persian trump game, 1 vs 1 or 2 vs 2. 
 
 ## Score tracker
 
-Open `/scores` to start a session with 2 to 4 players. After each game, enter the finish order and any penalties. The page keeps running totals, wins and game history with undo.
+Open `/scores` to start a session with 2 to 4 players. After each game, enter the finish order and any penalties. The page keeps running totals, wins and game history with undo. For Hokm (1 vs 1 or 2 vs 2), tap the side that won each hand and mark a kot. The page counts hands, kots and matches.
 
 Default points for 3 players:
 

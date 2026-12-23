@@ -2,12 +2,14 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   DEFAULT_PLACE_POINTS, DEFAULT_PENALTIES, gameDeltas, sessionStats, formatDelta, isLegacyRules,
 } from '../utils/scoring.js';
+import { HOKM_DEFAULTS, isHokm } from '../utils/hokmScoring.js';
 import { api, getMe, signIn } from '../utils/api.js';
 import { cached, remember, queuedGames, setQueuedGames, newClientId } from '../utils/offline.js';
 import { useLang } from '../i18n/index.jsx';
 import { placeName, chopText, stuckLastText, rulesText, formatDateTime } from '../i18n/describe.js';
 import ConsentGate from './ConsentGate.jsx';
 import { PointsChart, HeadToHead } from './TrackerCharts.jsx';
+import { HokmBoard, HokmHand, HokmRules, RecordHokm } from './HokmTracker.jsx';
 import './scores.css';
 
 function parseRoute() {
@@ -185,13 +187,14 @@ function SessionList({ onOpen }) {
             <button className="st-card st-session-row" onClick={() => onOpen(s.id)}>
               <span className="st-session-name">
                 {s.name}
+                {s.game === 'hokm' && <span className="st-badge hs-badge">Hokm</span>}
                 {s.role === 'leader' && <span className="st-badge">{t('Leader')}</span>}
               </span>
               <span className="st-muted">{s.players.join(', ')}</span>
               <span className="st-muted st-small">{formatDateTime(locale, s.createdAt)}</span>
               <span className="st-session-count">
                 {s.gameCount}
-                <span>{t(s.gameCount === 1 ? 'game' : 'games')}</span>
+                <span>{t(countLabel(s))}</span>
               </span>
             </button>
           </li>
@@ -201,10 +204,17 @@ function SessionList({ onOpen }) {
   );
 }
 
+function countLabel({ game, gameCount }) {
+  if (game === 'hokm') return gameCount === 1 ? 'hand' : 'hands';
+  return gameCount === 1 ? 'game' : 'games';
+}
+
 function NewSessionForm({ onCancel, onCreated }) {
   const { t } = useLang();
   const [name, setName] = useState('');
+  const [game, setGame] = useState('tienlen');
   const [count, setCount] = useState(3);
+  const [hokmRules, setHokmRules] = useState(HOKM_DEFAULTS);
   const [me, setMe] = useState(0);
   const [chipRate, setChipRate] = useState(10);
   const [players, setPlayers] = useState(['', '', '', '']);
@@ -213,6 +223,18 @@ function NewSessionForm({ onCancel, onCreated }) {
   const [penalties, setPenalties] = useState(DEFAULT_PENALTIES);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  const hokm = game === 'hokm';
+  const pickGame = (next) => {
+    setGame(next);
+    if (next === 'hokm' && count === 3) {
+      setCount(4);
+    }
+  };
+  const pickCount = (n) => {
+    setCount(n);
+    if (me >= n) setMe(0);
+  };
 
   const filled = players.slice(0, count).map((p) => p.trim()).filter(Boolean);
   const placePoints = place && place.length === count ? place : DEFAULT_PLACE_POINTS[count];
@@ -226,7 +248,9 @@ function NewSessionForm({ onCancel, onCreated }) {
     try {
       const session = await api('/sessions', {
         method: 'POST',
-        body: { name, players: filled, me, chipRate, rules: { place: placePoints, ...penalties } },
+        body: hokm
+          ? { name, players: filled, me, chipRate: 0, rules: hokmRules }
+          : { name, players: filled, me, chipRate, rules: { place: placePoints, ...penalties } },
       });
       onCreated(session);
     } catch (err) {
@@ -237,6 +261,15 @@ function NewSessionForm({ onCancel, onCreated }) {
 
   return (
     <form className="st-card st-form" onSubmit={submit}>
+      <div className="st-label">{t('Which game?')}</div>
+      <div className="hs-games">
+        {[['tienlen', 'Tiến Lên'], ['hokm', 'Hokm']].map(([id, label]) => (
+          <button key={id} type="button" className={`hs-game hs-game-${id}`} aria-pressed={game === id} onClick={() => pickGame(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
       <label className="st-label">
         {t('Session name')}
         <input
@@ -250,14 +283,14 @@ function NewSessionForm({ onCancel, onCreated }) {
 
       <div className="st-label">{t('Number of players')}</div>
       <div className="st-order">
-        {[2, 3, 4].map((n) => (
+        {(hokm ? [2, 4] : [2, 3, 4]).map((n) => (
           <button
             key={n}
             type="button"
             className={`st-chip ${count === n ? 'st-chip-on' : ''}`}
-            onClick={() => setCount(n)}
+            onClick={() => pickCount(n)}
           >
-            {t('{n} players', { n })}
+            {hokm ? t(n === 2 ? '1 vs 1' : '2 vs 2') : t('{n} players', { n })}
           </button>
         ))}
       </div>
@@ -265,13 +298,17 @@ function NewSessionForm({ onCancel, onCreated }) {
       {players.slice(0, count).map((p, i) => (
         <input
           key={i}
-          className="st-input"
+          className={`st-input ${hokm ? `hs-input hs-side-${i < count / 2 ? 0 : 1}` : ''}`}
           value={p}
           maxLength={20}
           placeholder={t('Player {n}', { n: i + 1 })}
           onChange={(e) => setPlayer(i, e.target.value)}
         />
       ))}
+
+      {hokm && count === 4 && (
+        <p className="st-small st-muted">{t('The first two play together against the other two.')}</p>
+      )}
 
       <label className="st-label">
         {t('Which one is you?')}
@@ -283,7 +320,9 @@ function NewSessionForm({ onCancel, onCreated }) {
         </select>
       </label>
 
-      <label className="st-label">
+      {hokm && <HokmRules rules={hokmRules} onChange={setHokmRules} />}
+
+      {!hokm && <label className="st-label">
         {t('Chips per point')}
         <input
           className="st-input st-num"
@@ -295,13 +334,15 @@ function NewSessionForm({ onCancel, onCreated }) {
         <span className="st-small st-muted">
           {t('Chips move against the table average, so every game adds up to zero. They stay inside this session and never touch your chip balance. Use 0 to only track points.')}
         </span>
-      </label>
+      </label>}
 
-      <button type="button" className="st-btn st-btn-ghost" onClick={() => setShowRules((v) => !v)}>
-        {showRules ? t('Hide point values') : t('Edit point values')}
-      </button>
+      {!hokm && (
+        <button type="button" className="st-btn st-btn-ghost" onClick={() => setShowRules((v) => !v)}>
+          {showRules ? t('Hide point values') : t('Edit point values')}
+        </button>
+      )}
 
-      {showRules && (
+      {!hokm && showRules && (
         <div className="st-rules">
           <div className="st-rule-group">
             <div className="st-small st-muted">{t('Finish place')}</div>
@@ -420,7 +461,7 @@ function SessionView({ id, onBack }) {
     ],
   }, [serverSession, pending]);
 
-  const standings = useMemo(() => (session ? sessionStats(session) : []), [session]);
+  const standings = useMemo(() => (session && !isHokm(session.rules) ? sessionStats(session) : []), [session]);
   const links = useMemo(() => Object.fromEntries((session?.links || []).map((l) => [l.name, l])), [session]);
 
   const recordGame = async (draft) => {
@@ -474,9 +515,10 @@ function SessionView({ id, onBack }) {
   const { rules } = session;
   const isLeader = session.role === 'leader';
   const showChips = session.chipRate > 0;
+  const hokm = isHokm(rules);
 
   return (
-    <div className="st-wide st-stack">
+    <div className={`st-wide st-stack ${hokm ? 'hs' : ''}`}>
       <button className="st-btn st-btn-ghost" onClick={onBack}>{t('All sessions')}</button>
       <header className="st-header">
         <h1 className="st-title st-title-sm">{session.name}</h1>
@@ -500,7 +542,7 @@ function SessionView({ id, onBack }) {
 
       <div className={`st-split ${isLeader ? 'st-split-two' : ''}`}>
         <div className="st-stack">
-          <section className="st-card st-o-standings">
+          {hokm ? <HokmBoard session={session} links={links} /> : <section className="st-card st-o-standings">
             <table className="st-table">
               <thead>
                 <tr>
@@ -546,9 +588,9 @@ function SessionView({ id, onBack }) {
               {rulesText(t, rules)}
               {showChips ? ` · ${t('{n} chips per point', { n: session.chipRate })}` : ''}
             </p>
-          </section>
+          </section>}
 
-          {session.games.length >= 2 && (
+          {!hokm && session.games.length >= 2 && (
             <div className="st-stack st-o-charts">
               <PointsChart session={session} />
               <HeadToHead session={session} />
@@ -557,7 +599,7 @@ function SessionView({ id, onBack }) {
 
           <div className="st-stack st-o-history">
             <h2 className="st-h2">{t('History ({n})', { n: session.games.length })}</h2>
-            {session.games.length === 0 && <p className="st-lead">{t('No games recorded yet.')}</p>}
+            {session.games.length === 0 && <p className="st-lead">{t(hokm ? 'No hands recorded yet.' : 'No games recorded yet.')}</p>}
             <ul className="st-list">
               {session.games.map((g, i) => ({ g, n: i + 1 })).reverse().map(({ g, n }) => (
                 <GameRow key={g.id} game={g} number={n} session={session} onRemove={isLeader ? () => removeGame(g) : null} />
@@ -568,7 +610,11 @@ function SessionView({ id, onBack }) {
 
         {isLeader && (
           <aside className="st-stack st-side">
-            <div className="st-o-record"><RecordGame session={session} onRecord={recordGame} /></div>
+            <div className="st-o-record">
+              {hokm
+                ? <RecordHokm session={session} onRecord={recordGame} />
+                : <RecordGame session={session} onRecord={recordGame} />}
+            </div>
             <div className="st-o-invite">
               <InvitePanel session={serverSession} offline={offline} onChanged={setSession} />
             </div>
@@ -783,6 +829,7 @@ function RecordGame({ session, onRecord }) {
 function GameRow({ game, number, session, onRemove }) {
   const { t, locale } = useLang();
   const [confirm, setConfirm] = useState(false);
+  const hokm = isHokm(session.rules);
   const deltas = gameDeltas(game, session.players, game.rules || session.rules);
 
   const tags = [];
@@ -796,7 +843,7 @@ function GameRow({ game, number, session, onRemove }) {
   return (
     <li className="st-card st-game">
       <div className="st-game-head">
-        <span className="st-strong">{t('Game {n}', { n: number })}</span>
+        <span className="st-strong">{t(hokm ? 'Hand {n}' : 'Game {n}', { n: number })}</span>
         <span className="st-small st-muted">
           {new Date(game.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}
         </span>
@@ -811,17 +858,20 @@ function GameRow({ game, number, session, onRemove }) {
           </button>
         )}
       </div>
-      {!game.instantWin && (
+      {hokm && <HokmHand game={game} session={session} />}
+      {!hokm && !game.instantWin && (
         <div className="st-small">{game.order.map((p, i) => `${placeName(t, i + 1)} ${p}`).join(' · ')}</div>
       )}
       {tags.length > 0 && <div className="st-small st-muted">{tags.join(' · ')}</div>}
-      <div className="st-preview">
-        {session.players.map((p) => (
-          <span key={p} className={deltas[p] > 0 ? 'st-pos' : deltas[p] < 0 ? 'st-neg' : 'st-muted'}>
-            {p} {formatDelta(deltas[p])}
-          </span>
-        ))}
-      </div>
+      {!hokm && (
+        <div className="st-preview">
+          {session.players.map((p) => (
+            <span key={p} className={deltas[p] > 0 ? 'st-pos' : deltas[p] < 0 ? 'st-neg' : 'st-muted'}>
+              {p} {formatDelta(deltas[p])}
+            </span>
+          ))}
+        </div>
+      )}
     </li>
   );
 }
@@ -917,6 +967,7 @@ function SettingsPanel({ session, onSaved }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const legacy = isLegacyRules(session.rules);
+  const hokm = isHokm(session.rules);
 
   const save = async () => {
     setBusy(true);
@@ -924,7 +975,7 @@ function SettingsPanel({ session, onSaved }) {
     try {
       onSaved(await api(`/sessions/${session.id}`, {
         method: 'PATCH',
-        body: { name, chipRate, rules: { ...penalties, place } },
+        body: { name, chipRate, rules: hokm ? penalties : { ...penalties, place } },
       }));
       setOpen(false);
     } catch (err) {
@@ -944,7 +995,8 @@ function SettingsPanel({ session, onSaved }) {
         {t('Session name')}
         <input className="st-input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
       </label>
-      <label className="st-label">
+      {hokm && <HokmRules rules={penalties} onChange={setPenalties} />}
+      {!hokm && <label className="st-label">
         {t('Chips per point')}
         <input
           className="st-input st-num"
@@ -953,8 +1005,8 @@ function SettingsPanel({ session, onSaved }) {
           value={chipRate}
           onChange={(e) => setChipRate(Math.max(0, Number(e.target.value)))}
         />
-      </label>
-      <div className="st-rule-group">
+      </label>}
+      {!hokm && <div className="st-rule-group">
         <div className="st-small st-muted">{t('Finish place')}</div>
         <div className="st-rule-row">
           {place.map((v, i) => (
@@ -969,8 +1021,8 @@ function SettingsPanel({ session, onSaved }) {
             </label>
           ))}
         </div>
-      </div>
-      {!legacy && (
+      </div>}
+      {!hokm && !legacy && (
         <div className="st-rule-row">
           <PenaltyInput label={t('Chop black 2')} field="chopBlack" values={penalties} onChange={setPenalties} />
           <PenaltyInput label={t('Chop red 2')} field="chopRed" values={penalties} onChange={setPenalties} />

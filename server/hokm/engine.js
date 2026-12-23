@@ -66,7 +66,7 @@ export function startHand(match, deck = shuffle(createDeck())) {
   const opening = [[], []];
   for (let i = 0; i < OPENING_CARDS * 2; i++) opening[(match.hakem + i) % 2].push(deck[i]);
   Object.assign(match, {
-    phase: 'keep',
+    phase: 'trump',
     turn: match.hakem,
     hands: opening.map(sortHand),
     stock: deck.slice(OPENING_CARDS * 2),
@@ -96,7 +96,7 @@ function keep(match, p, ids) {
   match.hands[p] = kept;
   match.discards.push(...tossed);
   const events = [{ t: 'keep', p, kept, tossed }];
-  if (p === match.hakem) match.phase = 'trump';
+  if (p === match.hakem) match.turn = other(p);
   else events.push(peek(match, match.hakem));
   return { events };
 }
@@ -105,7 +105,6 @@ function chooseTrump(match, p, suit) {
   if (!SUITS.includes(suit)) return { error: 'Pick a suit' };
   match.trump = suit;
   match.phase = 'keep';
-  match.turn = other(p);
   return { events: [{ t: 'trump', p, suit }] };
 }
 

@@ -8,7 +8,7 @@ const NAME_KEY = 'hokm-name';
 const TARGETS = [3, 5, 7];
 const HOW_TO = [
   'Cards go around until someone gets an ace. That player is hakem.',
-  'Hakem gets 6 cards, keeps 3, then names the hokm suit. The other player keeps 3 too.',
+  'Hakem gets 6 cards, names the hokm suit, then keeps 3. The other player keeps 3 of 6 too.',
   'Take turns at the deck. Take the card and the next one is thrown away. Throw it and the next one is yours.',
   'With 13 cards each, follow suit if you can. Hokm beats every other suit.',
   'First to 7 tricks wins the hand. Winning 7 to 0 is a kot: 2 points, or 3 against hakem.',

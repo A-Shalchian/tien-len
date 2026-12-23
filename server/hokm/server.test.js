@@ -92,7 +92,7 @@ test('the timer plays a random move for a player who does nothing', async () => 
   const { url: fast } = await listen({ turnMs: 15 });
   const { a } = await table(fast);
   const auto = await until(a, 'update', (u) => u.events[0]?.auto);
-  assert.equal(auto.events[0].t, 'keep');
+  assert.equal(auto.events[0].t, 'trump');
   const over = await until(a, 'update', (u) => u.view.phase === 'handOver' || u.view.phase === 'matchOver');
   assert.ok(Math.max(...over.view.scores) >= 1);
 });
@@ -108,6 +108,13 @@ test('the bot plays its side and moves out of turn are refused', async () => {
   socket.emit('act', { type: 'play', id: 'AS' });
   assert.ok((await refused).error);
   state = await myTurn;
+  if (state.view.phase === 'trump') {
+    const named = until(socket, 'update', (u) => u.view.phase === 'keep');
+    socket.emit('act', { type: 'trump', suit: 'H' });
+    state = await named;
+    assert.equal(state.view.turn, 0);
+    assert.equal(state.view.hand.length, 6);
+  }
   assert.equal(state.view.phase, 'keep');
   const next = until(socket, 'update');
   socket.emit('act', { type: 'keep', ids: state.view.hand.slice(0, 3).map((c) => c.id) });
@@ -151,11 +158,11 @@ test('when a player leaves, a bot plays their cards', async () => {
   a.emit('leave');
   await seats;
   if (forB.view.turn === 1) {
-    b.emit('act', { type: 'keep', ids: forB.view.hand.slice(0, 3).map((c) => c.id) });
     b.emit('act', { type: 'trump', suit: 'S' });
+    b.emit('act', { type: 'keep', ids: forB.view.hand.slice(0, 3).map((c) => c.id) });
   }
   const moved = await moving;
-  assert.equal(moved.events[0].t, 'keep');
+  assert.equal(moved.events[0].t, forB.view.turn === 1 ? 'keep' : 'trump');
   assert.equal(moved.events[0].auto, undefined);
 });
 

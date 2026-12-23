@@ -275,7 +275,7 @@ export default function HokmTable({ socket, first, online, onLeave }) {
           <span>{t('hokm')}</span>
         </div>
       )}
-      {view.phase === 'draw' && <p className="hk-stock">{t('{n} cards left', { n: view.stock + 1 })}</p>}
+      {view.phase === 'draw' && <p className="hk-stock">{t('{n} left', { n: view.stock + 1 })}</p>}
 
       <div className="hk-actions">
         {prompt && <p className="hk-prompt" role="status">{prompt}</p>}

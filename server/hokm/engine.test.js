@@ -30,24 +30,28 @@ test('whoever is dealt the first ace becomes hakem', () => {
   assert.deepEqual(ace.cards.map((c) => c.id), ['2S', '3S', 'AH']);
   assert.equal(match.hakem, 1);
   assert.equal(match.turn, 1);
-  assert.equal(match.phase, 'keep');
+  assert.equal(match.phase, 'trump');
 });
 
-test('hakem keeps 3 and names hokm before the other player keeps 3', () => {
+test('hakem names hokm with 6 cards in hand, then keeps 3 before the other player does', () => {
   const match = createMatch();
   match.hakem = 0;
   startHand(match);
   assert.equal(match.hands[0].length, 6);
   assert.match(act(match, 1, randomAction(match)).error, /turn/);
+  assert.ok(act(match, 0, { type: 'keep', ids: match.hands[0].slice(0, 3).map((c) => c.id) }).error);
+  assert.ok(act(match, 0, { type: 'trump', suit: 'X' }).error);
+  act(match, 0, { type: 'trump', suit: 'H' });
+  assert.equal(match.trump, 'H');
+  assert.equal(match.hands[0].length, 6);
+  assert.equal(match.phase, 'keep');
+  assert.equal(match.turn, 0);
   assert.match(act(match, 0, { type: 'keep', ids: match.hands[0].slice(0, 2).map((c) => c.id) }).error, /3 cards/);
   const id = match.hands[0][0].id;
   assert.match(act(match, 0, { type: 'keep', ids: [id, id, id] }).error, /3 cards/);
   act(match, 0, randomAction(match));
   assert.equal(match.hands[0].length, 3);
-  assert.equal(match.phase, 'trump');
-  assert.ok(act(match, 0, { type: 'trump', suit: 'X' }).error);
-  act(match, 0, { type: 'trump', suit: 'H' });
-  assert.equal(match.trump, 'H');
+  assert.equal(match.phase, 'keep');
   assert.equal(match.turn, 1);
   act(match, 1, randomAction(match));
   assert.equal(match.phase, 'draw');
@@ -89,10 +93,11 @@ test('a player only ever sees their own current card, never the next one early o
   const [, deal] = startHand(match);
   assert.equal(eventFor(deal, 0).hands[1], null);
   assert.equal(eventFor(deal, 0).hands[0].length, 6);
+  act(match, 0, randomAction(match));
   const { events: [kept] } = act(match, 0, randomAction(match));
+  assert.equal(kept.t, 'keep');
   assert.equal(eventFor(kept, 1).kept, undefined);
   assert.equal(eventFor(kept, 1).tossed, undefined);
-  act(match, 0, randomAction(match));
   const { events } = act(match, 1, randomAction(match));
   const peek = events.at(-1);
   assert.equal(eventFor(peek, 1).card, undefined);

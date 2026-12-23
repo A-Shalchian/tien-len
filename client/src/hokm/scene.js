@@ -348,7 +348,12 @@ export class HokmScene {
   }
 
   peekPose(mine) {
-    if (mine) return this.onScreen(this.w / 2, this.h * 0.44, Math.min(168, this.h * 0.2), { lift: 1.4 });
+    if (mine) {
+      const width = Math.min(168, this.h * 0.2);
+      const buttons = this.w < 700 ? 64 + Math.min(this.w * 0.46, this.h * 0.29) : 60 + Math.min(150, this.h * 0.24);
+      const lowest = this.h - buttons - 66 - (width * CARD_H) / 2;
+      return this.onScreen(this.w / 2, Math.min(this.h * 0.44, lowest), width, { lift: 1.4 });
+    }
     return this.onScreen(this.w / 2, this.topGap() + 96, 62, { lift: 0.8, flip: FACE_DOWN });
   }
 

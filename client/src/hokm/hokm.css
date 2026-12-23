@@ -448,9 +448,9 @@
 
 .hk-stock {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 59%;
+  right: 12px;
+  top: calc(max(8px, env(safe-area-inset-top)) + 138px);
+  width: 54px;
   text-align: center;
   color: var(--hk-soft);
   font-size: 0.85rem;
@@ -646,7 +646,7 @@
 @media (min-width: 700px) {
   .hk-actions { bottom: calc(60px + min(150px, 24vh)); }
   .hk-plate { left: 20px; }
-  .hk-trump { right: 20px; }
+  .hk-trump, .hk-stock { right: 20px; }
 }
 
 @media (max-height: 500px) {

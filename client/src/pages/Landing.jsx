@@ -340,7 +340,7 @@ function OtherGame() {
   return (
     <section className="lp-section" id="hokm">
       <h2 className="lp-h2">Hokm <span lang="fa" dir="rtl">حکم</span></h2>
-      <p className="lp-lead">{t('A Persian trump card game for two. Play a friend or the bot.')}</p>
+      <p className="lp-lead">{t('A Persian trump card game, 1 vs 1 or 2 vs 2. Play with friends or bots.')}</p>
       <nav className="lp-ctas">
         <a className="lp-btn" href={href('/hokm')}>{t('Play Hokm')}</a>
         <a className="lp-btn lp-btn-quiet" href={href('/hokm/rules')}>{t('Hokm rules')}</a>

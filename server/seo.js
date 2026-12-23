@@ -13,8 +13,8 @@ const GAME_THEME = '#1a1a1a';
 const ASSET_CACHE = 'public, max-age=31536000, immutable';
 
 const HOME_DESCRIPTION = 'Play Tiến Lên (Tien Len), the Vietnamese card game also called Thirteen. Free in your browser for 2 to 4 players, with bots and a score tracker for the table.';
-const HOKM_DESCRIPTION = 'Play Hokm (حکم), the Persian trump card game also called Court Piece or Rang, one on one. Send a link to a friend or play the bot. Free, no download.';
-const HOKM_DESCRIPTION_VI = 'Chơi Hokm (حکم), game bài Ba Tư có chất chủ, một chọi một. Gửi link cho bạn hoặc chơi với máy. Miễn phí, không cần tải về.';
+const HOKM_DESCRIPTION = 'Play Hokm (حکم), the Persian trump card game also called Court Piece or Rang. 1 vs 1 or 2 vs 2, with friends or bots. Free in your browser, no download.';
+const HOKM_DESCRIPTION_VI = 'Chơi Hokm (حکم), game bài Ba Tư có chất chủ. Chơi 1 chọi 1 hoặc 2 chọi 2 với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt, không cần tải về.';
 const HOME_DESCRIPTION_VI = 'Chơi tiến lên miền Nam online miễn phí ngay trên trình duyệt, cho 2 đến 4 người, có máy chơi cùng khi thiếu người. Kèm công cụ ghi điểm khi ngồi chơi ngoài đời.';
 
 const PUBLIC_PAGES = {
@@ -66,12 +66,12 @@ const PUBLIC_PAGES = {
     data: (origin, lang) => [website(origin), hokmGame(origin, lang)],
     en: {
       name: HOKM,
-      title: 'Play Hokm online (حکم) | Free two-player card game',
+      title: 'Play Hokm online (حکم) | Free for 2 or 4 players',
       description: HOKM_DESCRIPTION,
     },
     vi: {
       name: HOKM,
-      title: 'Chơi Hokm online (حکم) | Game bài Ba Tư cho 2 người',
+      title: 'Chơi Hokm online (حکم) | Game bài Ba Tư cho 2 hoặc 4 người',
       description: HOKM_DESCRIPTION_VI,
     },
   },
@@ -80,13 +80,13 @@ const PUBLIC_PAGES = {
     parent: '/hokm',
     en: {
       name: 'Hokm rules',
-      title: 'Hokm rules | How to play two-player Hokm (حکم)',
-      description: 'Hokm rules for two players: who is hakem, how to draw 13 cards, how tricks and trumps work, and what a kot is. Also called Court Piece or Rang.',
+      title: 'Hokm rules (حکم) | How to play 4 player and 2 player Hokm',
+      description: 'Hokm rules for 4 players and 2 players: who is hakem, how the cards are dealt, how tricks and trumps work, and what a kot is. Also called Court Piece or Rang.',
     },
     vi: {
       name: 'Luật Hokm',
-      title: 'Luật chơi Hokm (حکم) | Cách chơi Hokm 2 người',
-      description: 'Luật Hokm cho hai người: ai là hakem, cách rút đủ 13 lá, cách ăn lượt, chất chủ và kot. Còn gọi là Court Piece hoặc Rang.',
+      title: 'Luật chơi Hokm (حکم) | Cách chơi Hokm 4 người và 2 người',
+      description: 'Luật Hokm cho 4 người và 2 người: ai là hakem, cách chia bài, cách ăn lượt, chất chủ và kot. Còn gọi là Court Piece hoặc Rang.',
     },
   },
   '/privacy': {
@@ -119,7 +119,7 @@ const PRIVATE_PAGES = [
   {
     match: /^\/hokm\/([A-Z0-9]{4})$/i,
     title: (code) => `Join Hokm table ${code.toUpperCase()}`,
-    description: "You're invited to a game of Hokm, one on one. Open the link to take a seat. Free in your browser.",
+    description: "You're invited to a game of Hokm, the Persian card game. Open the link to take a seat. Free in your browser.",
     game: true,
     hokm: true,
   },
@@ -276,7 +276,7 @@ function hokmGame(origin, lang) {
     url: `${origin}/hokm`,
     description: lang === 'vi' ? HOKM_DESCRIPTION_VI : HOKM_DESCRIPTION,
     image: `${origin}${HOKM_IMAGE}`,
-    numberOfPlayers: { '@type': 'QuantitativeValue', value: 2 },
+    numberOfPlayers: [2, 4].map((value) => ({ '@type': 'QuantitativeValue', value })),
   });
 }
 
@@ -372,7 +372,7 @@ function llmsTxt(origin) {
   return [
     `# ${SITE}`,
     '',
-    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has two-player ${HOKM} (حکم, Court Piece, Rang) and a score tracker for games played in person. The site is in English and Vietnamese.`,
+    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, and a score tracker for games played in person. The site is in English and Vietnamese.`,
     '',
     `Made by [${AUTHOR.name}](${AUTHOR.url}). [GitHub](${AUTHOR.github}), [LinkedIn](${AUTHOR.linkedin}).`,
     '',
@@ -381,8 +381,8 @@ function llmsTxt(origin) {
     link('Home', '/', 'what the game is, a short how-to-play, our house scoring rules and the chip leaderboard'),
     link('Rules', '/rules', 'full rules of tiến lên miền Nam with a glossary of Vietnamese terms'),
     link('Play online', '/play', 'create or join a room, play Quick Match, or play against bots'),
-    link('Play Hokm', '/hokm', 'the Persian trump card game, one on one against a friend or the bot'),
-    link('Hokm rules', '/hokm/rules', 'rules for two-player Hokm with a glossary of Persian terms'),
+    link('Play Hokm', '/hokm', 'the Persian trump card game, 1 vs 1 or 2 vs 2, with friends or bots'),
+    link('Hokm rules', '/hokm/rules', 'rules for 4 player and 2 player Hokm with a glossary of Persian terms'),
     link('Score tracker', '/scores', 'keep score for games played at the table'),
     link('Privacy policy', '/privacy'),
     link('Terms of use', '/terms'),

@@ -46,7 +46,7 @@ export default {
   'You can change every value when you start a session in the score tracker.':
     'Bạn có thể đổi mọi mức điểm khi tạo phiên trong Ghi điểm.',
 
-  'A Persian trump card game for two. Play a friend or the bot.': 'Game bài Ba Tư có chất chủ, dành cho hai người. Chơi với bạn hoặc với máy.',
+  'A Persian trump card game, 1 vs 1 or 2 vs 2. Play with friends or bots.': 'Game bài Ba Tư có chất chủ, 1 chọi 1 hoặc 2 chọi 2. Chơi với bạn bè hoặc với máy.',
   'Play Hokm': 'Chơi Hokm',
 
   'Chip leaders': 'Bảng xếp hạng chip',

@@ -262,6 +262,7 @@ test('one person is the author of the site and both games', async () => {
   assert.equal(crumbs['@type'], 'BreadcrumbList');
   assert.deepEqual(hokm['@graph'].map((node) => node['@type']), ['Person', 'WebSite', 'VideoGame']);
   assert.ok(hokm['@graph'][2].alternateName.includes('Court Piece'));
+  assert.deepEqual(hokm['@graph'][2].numberOfPlayers.map((n) => n.value), [2, 4]);
 });
 
 test('subpages carry breadcrumbs and the home page names an organization', async () => {

@@ -1,8 +1,9 @@
 export const TURN_MS = 10000;
 export const NEXT_HAND_MS = 12000;
 export const HURRY_MS = 3000;
+export const PICK_MS = 15000;
 export const RESUME_MS = 3000;
-export const SPY_MS = 3000;
+export const SPY_MS = 4000;
 export const RESET_VOTE_MS = 20000;
 
 export const SHUFFLE_MS = 2500;
@@ -30,11 +31,19 @@ const DURATIONS = {
   play: () => 480,
   trick: () => 1150,
   hand: (e) => (e.kot ? 1900 : 600),
-  spy: () => SPY_MS + 900,
+  picked: () => 0,
+  spy: () => SPY_MS + 1300,
   swap: () => 2100,
   hurry: () => 1100,
-  fog: () => 1300,
+  fog: () => 1500,
+  mist: () => 700,
   clear: () => 450,
+  rescue: () => 1700,
+  reroll: () => 1900,
+  foresee: () => 1200,
+  blind: () => 1300,
+  chain: () => 1400,
+  double: () => 1200,
 };
 
 export function eventMs(event) {

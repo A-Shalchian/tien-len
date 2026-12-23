@@ -103,7 +103,7 @@ export default function HokmRules() {
 
         <Section title={t('What is chaos mode?')}>
           <p className="lp-text">
-            {t('An extra mode on this site, for 1 vs 1 only. Each player gets 2 of these 4 abilities every hand and can use each one once.')}
+            {t('An extra mode on this site, for 1 vs 1 only. Before hokm is named, each player gets 4 random modifiers from this list and picks 2. You can use each one once, on your turn, before you move.')}
           </p>
           <ul className="lp-list">
             {Object.keys(ABILITY_NAMES).map((id) => (

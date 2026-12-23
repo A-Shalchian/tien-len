@@ -2,13 +2,15 @@ import crypto from 'crypto';
 import { allow, UPDATING } from '../game-server.js';
 import { sanitizeNickname } from '../rooms.js';
 import { clientIp, SLOW_DOWN } from '../security.js';
-import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, RESUME_MS, RESET_VOTE_MS } from '../../client/src/hokm/timing.js';
+import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, PICK_MS, RESUME_MS, RESET_VOTE_MS } from '../../client/src/hokm/timing.js';
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
 import { EMOJIS } from '../../client/src/hokm/emojis.js';
 import { CHAT_KEPT, cleanChat } from '../../client/src/hokm/chat.js';
 import { CORE_EMOTE_IDS } from '../../client/src/utils/emotes.js';
-import { createMatch, restoreMatch, startMatch, startHand, act, randomAction, viewFor, eventFor, usableAbilities, useAbility, teamOf, TARGETS } from './engine.js';
-import { botAction } from './bot.js';
+import {
+  createMatch, restoreMatch, startMatch, startHand, act, randomAction, viewFor, eventFor, useAbility, teamOf, hasPicked, pickAbilities, finishPicks, TARGETS,
+} from './engine.js';
+import { botAction, botPower } from './bot.js';
 
 const MAX_ROOMS = 300;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -19,6 +21,7 @@ const EMOTE_COOLDOWN_MS = 800;
 const DECK_COOLDOWN_MS = 1000;
 const PAUSED = 'The game is paused';
 const ASK_AGAIN_MS = 30000;
+const AFTER_POWER_MS = 5000;
 const ASKED_TOO_SOON = 'Wait a little before you ask again.';
 const NOBODY_TO_ASK = 'The other player is away.';
 const UNEVEN = 'Each side needs 2 seats or fewer taken.';
@@ -41,11 +44,13 @@ export function createHokmServer(io, deps = {}) {
   const version = deps.version ?? null;
   const turnMs = deps.turnMs ?? TURN_MS;
   const hurryMs = Math.min(turnMs, deps.hurryMs ?? HURRY_MS);
+  const afterPowerMs = deps.afterPowerMs ?? AFTER_POWER_MS;
+  const pickMs = deps.pickMs ?? PICK_MS;
   const resumeMs = deps.resumeMs ?? RESUME_MS;
   const resetVoteMs = deps.resetVoteMs ?? RESET_VOTE_MS;
   const askAgainMs = deps.askAgainMs ?? ASK_AGAIN_MS;
   const isEmoteEnabled = deps.isEmoteEnabled || ((id) => CORE_EMOTE_IDS.includes(id));
-  const botAbilityChance = deps.botAbilityChance ?? 0.2;
+  const botAbilityChance = deps.botAbilityChance ?? 0.6;
   const nextHandMs = deps.nextHandMs ?? NEXT_HAND_MS;
   const animation = deps.animationMs ?? animationMs;
   const botThinkMs = deps.botThinkMs ?? (() => 500 + Math.random() * 700);
@@ -79,7 +84,9 @@ export function createHokmServer(io, deps = {}) {
   }
 
   const isHere = (seat) => !seat.isBot && !seat.left && Boolean(seat.socketId);
-  const handLive = (room) => Boolean(room.match) && room.match.turn !== null;
+  const picking = (room) => room.match?.phase === 'pick';
+  const handLive = (room) => Boolean(room.match) && (room.match.turn !== null || picking(room));
+  const choosing = (room) => room.seats.filter((s, p) => !s.isBot && !s.autoplay && !hasPicked(room.match, p));
 
   function newCode() {
     let code;
@@ -106,7 +113,9 @@ export function createHokmServer(io, deps = {}) {
   const newBot = (name) => ({ name, isBot: true, socketId: null, left: false, autoplay: false, ready: false });
 
   function seatInfo(room) {
-    return room.seats.map((s) => ({ name: s.name, isBot: s.isBot, away: !s.isBot && !isHere(s), ready: s.ready, side: s.side }));
+    return room.seats.map((s, p) => ({
+      name: s.name, isBot: s.isBot, away: !s.isBot && !isHere(s), ready: s.ready, side: s.side, picked: picking(room) && hasPicked(room.match, p),
+    }));
   }
 
   const onSide = (room, side) => room.seats.filter((s) => s.side === side);
@@ -163,6 +172,7 @@ export function createHokmServer(io, deps = {}) {
   const tasks = {
     'next hand': (room) => nextHand(room),
     'bot turn': (room) => botTurn(room),
+    'close picks': (room) => push(room, finishPicks(room.match)),
     'turn timeout': (room) => take(room, room.match.turn, randomAction(room.match), true),
     'close for update': (room) => closeRoom(room, UPDATING),
   };
@@ -222,6 +232,16 @@ export function createHokmServer(io, deps = {}) {
       }
       return;
     }
+    if (picking(room)) {
+      if (choosing(room).length === 0) {
+        arm(room, 'close picks', delayMs + botThinkMs());
+        return;
+      }
+      room.budget = pickMs;
+      room.deadline = Date.now() + delayMs + pickMs;
+      arm(room, 'close picks', delayMs + pickMs + timeoutSlackMs);
+      return;
+    }
     const seat = room.seats[match.turn];
     if (seat.isBot || seat.autoplay) {
       arm(room, 'bot turn', delayMs + botThinkMs());
@@ -233,23 +253,36 @@ export function createHokmServer(io, deps = {}) {
   }
 
   function turnBudget(match) {
-    return match.hurry[match.turn] ? hurryMs : turnMs;
+    return match.hurry[match.turn] > 0 ? hurryMs : turnMs;
   }
 
   function botTurn(room) {
     const { match } = room;
-    const powers = usableAbilities(match, match.turn);
-    if (powers.length > 0 && Math.random() < botAbilityChance) spend(room, match.turn, pick(powers));
+    const power = Math.random() < botAbilityChance ? botPower(match) : null;
+    if (power) spend(room, match.turn, power);
     else take(room, match.turn, botAction(match));
   }
 
-  function spend(room, p, id) {
+  function spend(room, p, { id, ...choice }) {
     if (room.paused) return PAUSED;
-    const { events, error } = useAbility(room.match, p, id);
+    const { events, error } = useAbility(room.match, p, id, choice);
     if (error) return error;
     const full = turnBudget(room.match);
     const left = room.deadline ? room.deadline - Date.now() : full;
-    push(room, events, Math.min(full, Math.max(hurryMs, left)));
+    push(room, events, Math.min(full, Math.max(afterPowerMs, left)));
+    return null;
+  }
+
+  function choose(room, p, ids) {
+    if (room.paused) return PAUSED;
+    const { events, error } = pickAbilities(room.match, p, ids);
+    if (error) return error;
+    if (!picking(room)) push(room, events);
+    else if (choosing(room).length === 0) push(room, finishPicks(room.match));
+    else {
+      emitTo(room.seats[p], 'update', payload(room, p, []));
+      tellSeats(room);
+    }
     return null;
   }
 
@@ -261,7 +294,7 @@ export function createHokmServer(io, deps = {}) {
     let emotes = null;
     if (last.t === 'hand') emotes = last.winner === teamOf(p) ? ['😎', '👏'] : ['😭', '😡'];
     else if (last.t === 'trick' && last.cut) emotes = teamOf(last.winner) === teamOf(p) ? ['😎', '🔥'] : ['😡', '💀'];
-    else if (['swap', 'fog', 'hurry'].includes(last.t)) emotes = last.p === p ? ['😂', '😎'] : ['🤯', '😡'];
+    else if (['swap', 'fog', 'hurry', 'chain', 'blind'].includes(last.t)) emotes = last.p === p ? ['😂', '😎'] : ['🤯', '😡'];
     if (!emotes) return;
     later('bot emote', () => {
       if (rooms.has(room.code)) broadcast(room, 'emote', { p, id: pick(emotes) });
@@ -370,7 +403,7 @@ export function createHokmServer(io, deps = {}) {
   function takeOver(room, seat) {
     const p = room.seats.indexOf(seat);
     seat.autoplay = true;
-    if (handLive(room) && room.match.turn === p) schedule(room, 0);
+    if (picking(room) ? choosing(room).length === 0 : handLive(room) && room.match.turn === p) schedule(room, 0);
     else if (!handLive(room)) markReady(room, p);
   }
 
@@ -428,7 +461,8 @@ export function createHokmServer(io, deps = {}) {
       return;
     }
     const p = room.seats.indexOf(seat);
-    if (wasAuto && room.match.turn === p) schedule(room, 0);
+    const chooseAgain = picking(room) && !hasPicked(room.match, p) && (room.deadline ?? room.frozen?.deadline ?? null) === null;
+    if (wasAuto && (room.match.turn === p || chooseAgain)) schedule(room, 0);
     emitTo(seat, 'update', { ...payload(room, p, []), chat: room.chat });
     tellSeats(room);
     release(room);
@@ -612,11 +646,19 @@ export function createHokmServer(io, deps = {}) {
       markReady(room, seatOf(room, socket));
     },
 
-    ability(socket, { id }) {
+    pick(socket, { ids }) {
       const room = roomOfSocket.get(socket.id);
       if (!room?.match) return;
       const p = seatOf(room, socket);
-      const error = spend(room, p, id);
+      const error = choose(room, p, ids);
+      if (error) socket.emit('rejected', { error, ...payload(room, p, []) });
+    },
+
+    ability(socket, choice) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room?.match) return;
+      const p = seatOf(room, socket);
+      const error = spend(room, p, choice);
       if (error) socket.emit('rejected', { error, ...payload(room, p, []) });
     },
 

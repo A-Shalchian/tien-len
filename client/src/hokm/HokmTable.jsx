@@ -4,11 +4,12 @@ import { HokmScene } from './scene.js';
 import { TURN_MS } from './timing.js';
 import { SUITS, SUIT_NAMES } from './cardArt.js';
 import { playSound, unlockSound, isMuted, setMuted, buzz } from './sound.js';
-import { isNewTurn } from './turns.js';
+import { hasMove, isNewTurn } from './turns.js';
 import { teamOf, partnerOf } from './seats.js';
 import { TURN_BUZZ, useTurnTitle } from '../utils/turnAlert.js';
 import SuitIcon from './SuitIcon.jsx';
-import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
+import AbilityIcon, { ABILITY_NAMES } from './AbilityIcon.jsx';
+import { AimPanel, DoubleBadge, NEEDS_CARDS, PickPanel, PowerButtons, whyNot } from './Powers.jsx';
 import { EmoteSheet, EmotePop } from './EmoteSheet.jsx';
 import DeckPicker from './DeckPicker.jsx';
 import { ChatPanel, ChatBubble } from './ChatPanel.jsx';
@@ -115,7 +116,7 @@ function Plate({ seat, view, p, place, deadline, budget }) {
       </span>
       {!teams && <Pips won={view.tricks[p]} />}
       {!mine && view.theirAbilities > 0 && (
-        <span className="hk-bolts" role="img" aria-label={t('{n} abilities left', { n: view.theirAbilities })}>
+        <span className="hk-bolts" role="img" aria-label={t('{n} modifiers left', { n: view.theirAbilities })}>
           {Array.from({ length: view.theirAbilities }, (_, i) => <svg key={i} viewBox="0 0 12 18"><path d="M7 0 0 10h5l-1 8 8-11H7Z" /></svg>)}
         </span>
       )}
@@ -208,6 +209,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const [busy, setBusy] = useState(true);
   const [sent, setSent] = useState(false);
   const [picked, setPicked] = useState([]);
+  const [aim, setAim] = useState(null);
   const [effect, setEffect] = useState(null);
   const [toast, setToast] = useState(null);
   const [broken, setBroken] = useState(false);
@@ -219,7 +221,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const [asking, setAsking] = useState(false);
   const [sheet, setSheet] = useState(null);
   const [pops, setPops] = useState([]);
-  const [onMove, setOnMove] = useState(first.view.turn === first.view.you);
+  const [onMove, setOnMove] = useState(hasMove(first.view));
 
   const { you } = view;
   const teams = seats.length === 4;
@@ -236,12 +238,35 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     socket.emit('act', action);
   }, [socket]);
 
-  const spend = (id) => {
+  const spend = (choice) => {
     setSent(true);
-    socket.emit('ability', { id });
+    setAim(null);
+    socket.emit('ability', choice);
   };
 
-  latest.current = { view, myTurn, picked, send, t, seats, deck, paused };
+  const stopAiming = () => {
+    setAim(null);
+    setPicked([]);
+  };
+
+  const press = (ability) => {
+    if (aim?.id === ability.id) stopAiming();
+    else if (!myTurn || !ability.ready) setToast(t(whyNot(ability, view)));
+    else if (NEEDS_CARDS[ability.id]) {
+      setPicked([]);
+      setAim({ id: ability.id, take: null });
+    } else spend({ id: ability.id });
+  };
+
+  const finishAim = () => spend(aim.id === 'rescue' ? { id: aim.id, take: aim.take, give: picked[0] } : { id: aim.id, ids: picked });
+
+  const pickModifiers = (ids) => {
+    setSent(true);
+    playSound('power');
+    socket.emit('pick', { ids });
+  };
+
+  latest.current = { view, myTurn, picked, send, t, seats, deck, paused, aim, sent };
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -259,9 +284,10 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     let stopped = Boolean(first.paused);
     const popTimers = new Set();
 
-    const togglePick = (id) => setPicked((now) => {
+    const togglePick = (id, most) => setPicked((now) => {
       if (now.includes(id)) return now.filter((x) => x !== id);
-      return now.length < 3 ? [...now, id] : now;
+      if (now.length < most) return [...now, id];
+      return most === 1 ? [id] : now;
     });
 
     const alertTurn = () => {
@@ -278,12 +304,12 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       onTap: (card) => {
         const now = latest.current;
         if (!now.myTurn || !card) return;
-        if (now.view.phase === 'keep') {
+        if (now.aim || now.view.phase === 'keep') {
           playSound('flick');
-          togglePick(card.id);
+          togglePick(card.id, now.aim ? NEEDS_CARDS[now.aim.id] : 3);
         } else if (now.view.phase === 'play') {
           if (!now.view.legal.includes(card.id)) {
-            setToast(now.t('You have to follow suit'));
+            setToast(now.t(now.view.locked.includes(card.id) ? 'That card is locked' : 'You have to follow suit'));
             return;
           }
           scene.setSelected([card.id]);
@@ -292,7 +318,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       },
       onSwipe: (down) => {
         const now = latest.current;
-        if (now.myTurn && now.view.phase === 'draw') now.send({ type: 'draw', take: down });
+        if (now.myTurn && !now.aim && now.view.phase === 'draw') now.send({ type: 'draw', take: down });
       },
       onEffect: (e) => {
         clearTimeout(effectTimer);
@@ -322,15 +348,19 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         if (backlog) queue.current = [];
         setBusy(true);
         setPicked([]);
+        setAim(null);
         setSeats(update.seats);
         const { events, view: next } = update;
+        if (events[0]?.t === 'picked' && latest.current.view.offers?.length > 0 && !latest.current.sent) {
+          setToast(latest.current.t('Time ran out, so the game picked for you'));
+        }
         if (events[0]?.reset) setToast(latest.current.t('The hand starts again'));
         if (events[0]?.auto) {
           setToast(events[0].p === next.you
             ? latest.current.t('Time ran out, so the game picked for you')
             : latest.current.t('{name} ran out of time', { name: update.seats[events[0].p].name }));
         }
-        if (events.some((e) => e.t === 'shuffle')) setView((v) => ({ ...v, phase: 'intro', turn: null, trump: null, tricks: [0, 0], result: null }));
+        if (events.some((e) => e.t === 'shuffle')) setView((v) => ({ ...v, phase: 'intro', turn: null, trump: null, tricks: [0, 0], result: null, theirAbilities: 0, effects: [], double: false }));
         else setView((v) => ({ ...v, turn: next.turn, phase: v.phase === next.phase ? v.phase : 'moving' }));
         setDeadline(update.deadline);
         setBudget(update.budget);
@@ -340,9 +370,8 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         setView(next);
         setSent(false);
         setBusy(false);
-        const mine = next.turn === next.you;
-        scene.setLegal(mine && next.phase === 'play' ? next.legal : null);
-        if (mine && queue.current.length === 0) alertTurn();
+        scene.setLegal(next.turn === next.you && next.phase === 'play' ? next.legal : null);
+        if (hasMove(next) && queue.current.length === 0) alertTurn();
       }
       running = false;
     };
@@ -353,9 +382,9 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       setPaused((now) => (update.paused ? withEnd(update.paused) : now?.until ? now : null));
       if (update.paused) stopped = true;
       else if (!latest.current.paused?.until) stopped = false;
-      alertDue = isNewTurn(newest, update.view, update.events) || (alertDue && update.view.turn === update.view.you);
+      alertDue = isNewTurn(newest, update.view, update.events) || (alertDue && hasMove(update.view));
       newest = update.view;
-      setOnMove(newest.turn === newest.you);
+      setOnMove(hasMove(newest));
       alertHidden();
       queue.current.push(stamped(update));
       if (scene.ready) run();
@@ -460,6 +489,10 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     if (sceneRef.current?.ready) sceneRef.current.setSelected(picked);
   }, [picked]);
 
+  useEffect(() => {
+    if (!busy && view.turn === you && view.phase === 'play') sceneRef.current?.setLegal(aim ? null : view.legal);
+  }, [aim]);
+
   const toggleSound = () => {
     setMuted(!quiet);
     setQuiet(!quiet);
@@ -485,9 +518,14 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     prompt = t(waits[view.phase], { name: seats[view.turn].name });
   }
 
+  if (!busy && !paused && view.phase === 'pick' && view.offers.length === 0) prompt = t('Waiting for {name}', { name: seats[1 - you].name });
+  const choosing = !busy && !sent && !paused && view.phase === 'pick' && view.offers.length > 0;
+  const aiming = myTurn && aim;
+
   let playPrompt = view.trick.length > 0 ? t('Your turn. Beat it if you can') : t('Your turn. Lead a card');
   if (teams && view.trick.length > 0) playPrompt = t('Your turn');
-  if (view.hand[0] && !view.hand[0].rank) playPrompt = t('Fog! Pick a card blind');
+  const fogged = view.effects?.some((e) => e.id === 'fog');
+  if (fogged) playPrompt = t('Fog! Pick a card blind');
 
   const effectText = (e) => {
     if (e.t === 'hand') {
@@ -536,14 +574,12 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       {view.phase === 'draw' && <p className="hk-stock">{t('{n} left', { n: view.stock + 1 })}</p>}
 
       {view.abilities?.length > 0 && view.phase !== 'intro' && !view.result && (
-        <div className="hk-powers" role="group" aria-label={t('Abilities')}>
-          {view.abilities.map((a) => (
-            <button key={a.id} type="button" className={a.used ? 'hk-spent' : ''} disabled={!myTurn || !a.ready} title={t(ABILITY_NOTES[a.id])} onClick={() => spend(a.id)}>
-              <AbilityIcon id={a.id} />
-              <span>{t(ABILITY_NAMES[a.id])}</span>
-            </button>
-          ))}
-        </div>
+        <PowerButtons view={view} myTurn={myTurn} aim={aim} onPress={press} />
+      )}
+      {!view.result && <DoubleBadge double={view.double} />}
+      {fogged && <div className="hk-mist" aria-hidden="true" />}
+      {choosing && (
+        <PickPanel key={view.offers.join()} offers={view.offers} timer={<Timer deadline={deadline} budget={budget} mine />} onPick={pickModifiers} />
       )}
 
       <button
@@ -573,6 +609,9 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
 
       <div className="hk-actions">
         {prompt && <p className="hk-prompt" role="status">{prompt}</p>}
+        {aiming && (
+          <AimPanel aim={aim} thrown={view.thrown} picked={picked} onTake={(take) => setAim({ ...aim, take })} onUse={finishAim} onCancel={stopAiming} />
+        )}
         {myTurn && view.phase === 'keep' && (
           <>
             <p className="hk-prompt" role="status">{t('Tap 3 cards to keep')}</p>
@@ -591,25 +630,25 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
             </div>
           </>
         )}
-        {myTurn && view.phase === 'draw' && view.drawn && (
+        {myTurn && !aiming && view.phase === 'draw' && view.drawn && (
           <div className="hk-choice" role="group" aria-label={cardName(view.drawn, t)}>
             <button type="button" className="hk-btn" onClick={() => send({ type: 'draw', take: false })}>{t('Throw')}</button>
             <button type="button" className="hk-btn hk-btn-main" onClick={() => send({ type: 'draw', take: true })}>{t('Take')}</button>
           </div>
         )}
-        {myTurn && view.phase === 'play' && (
+        {myTurn && !aiming && view.phase === 'play' && (
           <p className="hk-prompt" role="status">{playPrompt}</p>
         )}
       </div>
 
-      {myTurn && (view.phase === 'keep' || view.phase === 'play') && (
+      {myTurn && (aiming || view.phase === 'keep' || view.phase === 'play') && (
         <div className="hk-hidden" role="group" aria-label={t('Your cards')}>
           {view.hand.map((card) => (
             <button
               key={card.id}
               type="button"
-              disabled={view.phase === 'play' && !view.legal.includes(card.id)}
-              aria-pressed={view.phase === 'keep' ? picked.includes(card.id) : undefined}
+              disabled={!aiming && view.phase === 'play' && !view.legal.includes(card.id)}
+              aria-pressed={aiming || view.phase === 'keep' ? picked.includes(card.id) : undefined}
               onClick={() => sceneRef.current?.handlers.onTap(card)}
             >
               {cardName(card, t)}
@@ -618,8 +657,9 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         </div>
       )}
 
+      {effect?.t === 'power' && <div key={`fx${effect.key}`} className={`hk-fx hk-fx-${effect.id} ${effect.p === you ? 'hk-fx-mine' : ''}`} aria-hidden="true" />}
       {effect && (effect.t !== 'hand' || effect.kot) && (
-        <div className={`hk-effect ${effect.kot ? 'hk-kot' : ''} ${effect.t === 'weak' ? 'hk-weak' : ''}`} key={effect.key} role="status">
+        <div className={`hk-effect ${effect.kot ? 'hk-kot' : ''} ${effect.t === 'weak' ? 'hk-weak' : ''} ${effect.t === 'power' ? `hk-cast ${effect.p === you ? '' : 'hk-cast-theirs'}` : ''}`} key={effect.key} role="status">
           {effect.t === 'trump' && <SuitIcon suit={effect.suit} />}
           <strong>
             {effect.t === 'power' && <AbilityIcon id={effect.id} />}

@@ -75,6 +75,46 @@ const SOUNDS = {
     tone(at, { freq: 220, to: 1240, length: 0.32, gain: 0.12, type: 'triangle' });
     chord(at + 0.22, [932, 1245], 0.07, { gain: 0.08, length: 0.3 });
   },
+  power_swap: (at) => {
+    swish(at, { freq: 900, length: 0.16, gain: 0.2, q: 0.6 });
+    swish(at + 0.14, { freq: 1900, length: 0.16, gain: 0.2, q: 0.6 });
+    chord(at + 0.26, [659, 554], 0.08, { gain: 0.09, length: 0.18, type: 'triangle' });
+  },
+  power_rescue: (at) => {
+    tone(at, { freq: 180, to: 720, length: 0.36, gain: 0.12, type: 'triangle' });
+    for (let i = 0; i < 6; i++) swish(at + i * 0.05, { freq: 900 + i * 320, length: 0.05, gain: 0.08 + i * 0.02 });
+    chord(at + 0.36, [784, 1175], 0.07, { gain: 0.09, length: 0.4 });
+  },
+  power_spy: (at) => chord(at, [880, 1109, 1319, 1760], 0.07, { gain: 0.07, length: 0.6 }),
+  power_fog: (at) => {
+    swish(at, { freq: 420, length: 0.48, gain: 0.36, q: 0.5 });
+    swish(at + 0.3, { freq: 300, length: 0.48, gain: 0.3, q: 0.5 });
+    tone(at, { freq: 146, to: 104, length: 1, gain: 0.08 });
+  },
+  power_hurry: (at) => {
+    for (let i = 0; i < 4; i++) tone(at + i * 0.21, { freq: i % 2 ? 940 : 1180, length: 0.05, gain: 0.1, type: 'square' });
+    chord(at + 0.84, [1175, 1175], 0.09, { gain: 0.09, length: 0.12, type: 'square' });
+  },
+  power_foresee: (at) => chord(at, [523, 784, 988, 1319, 1568], 0.09, { gain: 0.07, length: 0.8 }),
+  power_blind: (at) => {
+    tone(at, { freq: 330, to: 82, length: 0.55, gain: 0.18, type: 'triangle' });
+    swish(at + 0.12, { freq: 520, length: 0.3, gain: 0.26, q: 0.5 });
+  },
+  power_chain: (at) => {
+    for (let i = 0; i < 5; i++) {
+      swish(at + i * 0.09, { freq: 3400 + (i % 2) * 900, length: 0.05, gain: 0.2, q: 6 });
+      tone(at + i * 0.09, { freq: 1480 + (i % 3) * 230, length: 0.07, gain: 0.05, type: 'square' });
+    }
+    tone(at + 0.5, { freq: 190, to: 90, length: 0.2, gain: 0.28 });
+  },
+  power_reroll: (at) => {
+    for (let i = 0; i < 9; i++) swish(at + i * 0.055 + Math.random() * 0.02, { freq: 1500 + Math.random() * 1600, length: 0.03, gain: 0.22, q: 3 });
+    tone(at + 0.56, { freq: 240, to: 160, length: 0.09, gain: 0.2 });
+  },
+  power_double: (at) => {
+    for (const late of [0, 0.16]) chord(at + late, [1319, 1976], 0.05, { gain: 0.09, length: 0.34, type: 'triangle' });
+  },
+  coins: (at) => chord(at, [1319, 1976, 1319, 1976, 2637], 0.055, { gain: 0.07, length: 0.3, type: 'triangle' }),
   pop: (at) => tone(at, { freq: 420, to: 900, length: 0.09, gain: 0.12 }),
   win: (at) => chord(at, [523, 659, 784, 1047], 0.12, { gain: 0.14 }),
   lose: (at) => chord(at, [440, 392, 330], 0.16, { gain: 0.1 }),

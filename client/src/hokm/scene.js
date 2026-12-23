@@ -41,6 +41,14 @@ const jitter = (n) => {
   const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;
   return (x - Math.floor(x)) * 2 - 1;
 };
+const shuffled = (cards) => {
+  const list = [...cards];
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+};
 const turned = (angle) => new Quaternion().setFromAxisAngle(UP, angle);
 const sortCards = (a, b) => SUITS.indexOf(a.face.suit) - SUITS.indexOf(b.face.suit) || RANKS.indexOf(b.face.rank) - RANKS.indexOf(a.face.rank);
 
@@ -133,6 +141,7 @@ export class HokmScene {
     this.tweens = new Set();
     this.selected = new Set();
     this.legal = null;
+    this.locked = new Set();
     this.hovered = null;
     this.shake = 0;
     this.sparks = [];
@@ -141,7 +150,7 @@ export class HokmScene {
     this.spent = false;
     this.disposed = false;
     this.frame = this.frame.bind(this);
-    this.lists = { stock: [], discard: [], mine: [], theirs: [], right: [], left: [], peek: [], trick: [], wonMine: [], wonTheirs: [], shown: [] };
+    this.lists = { stock: [], discard: [], mine: [], theirs: [], right: [], left: [], peek: [], next: [], trick: [], wonMine: [], wonTheirs: [], shown: [] };
   }
 
   async init() {
@@ -220,7 +229,7 @@ export class HokmScene {
       return;
     }
     playSound('riffle');
-    const flips = ['stock', 'theirs', 'right', 'left', 'mine', 'peek', 'trick'].flatMap((list) => this.lists[list].map((card, i) => {
+    const flips = ['stock', 'theirs', 'right', 'left', 'mine', 'peek', 'next', 'trick'].flatMap((list) => this.lists[list].map((card, i) => {
       const pose = this.poseOf(list, i, card);
       card.flip -= Math.PI * 2;
       return this.move(card, pose, { ms: 620, delay: list === 'stock' ? 0 : i * 22, by: ease.inOut, arc: list === 'stock' ? 0 : 0.25 });
@@ -353,7 +362,8 @@ export class HokmScene {
     if (list === 'mine') return this.handPose(i, n, card);
     if (list === 'theirs') return this.theirPose(i, n);
     if (list === 'right' || list === 'left') return this.sidePose(i, n, list === 'right' ? 1 : -1);
-    if (list === 'peek') return this.peekPose(Boolean(card.face));
+    if (list === 'peek') return this.peekPose(Boolean(card.face), this.lists.next.length > 0 ? -1 : 0, Boolean(card.face) && !card.face.rank);
+    if (list === 'next') return this.peekPose(true, 1);
     if (list === 'trick') return this.trickPose(card.owner, i);
     if (list === 'wonMine' || list === 'wonTheirs') {
       const mine = list === 'wonMine';
@@ -422,12 +432,12 @@ export class HokmScene {
     return this.h < 620 ? 74 : 104;
   }
 
-  peekPose(mine) {
+  peekPose(mine, side = 0, dark = false) {
     if (mine) {
-      const width = Math.min(168, this.h * 0.2);
+      const width = Math.min(side ? 140 : 168, this.h * 0.2, side ? this.w * 0.36 : Infinity);
       const buttons = this.w < 700 ? 64 + Math.min(this.w * 0.46, this.h * 0.29) : 60 + Math.min(150, this.h * 0.24);
       const lowest = this.h - buttons - 66 - (width * CARD_H) / 2;
-      return this.onScreen(this.w / 2, Math.min(this.h * 0.44, lowest), width, { lift: 1.4 });
+      return this.onScreen(this.w / 2 + side * width * 0.54, Math.min(this.h * 0.44, lowest), width, { lift: 1.4 - side * 0.05, flip: dark ? FACE_DOWN : 0 });
     }
     return this.onScreen(this.w / 2, this.topGap() + 96, 62, { lift: 0.8, flip: FACE_DOWN });
   }
@@ -630,9 +640,14 @@ export class HokmScene {
   setLegal(ids) {
     this.legal = ids ? new Set(ids) : null;
     for (const card of this.cards || []) {
-      const dim = this.legal && this.lists.mine.includes(card) && !this.legal.has(card.face?.id) ? 1 : 0;
-      this.fade(card, 'uDim', dim);
+      const out = this.locked.has(card.face?.id) || (this.legal && !this.legal.has(card.face?.id));
+      this.fade(card, 'uDim', out && this.lists.mine.includes(card) ? 1 : 0);
     }
+  }
+
+  setLocked(ids) {
+    this.locked = new Set(ids);
+    this.setLegal(this.legal);
   }
 
   snapAll() {
@@ -654,9 +669,12 @@ export class HokmScene {
     const us = teamOf(view.you);
     const { lists } = this;
     const drawing = view.phase === 'draw';
+    const shown = view.next ? 1 : 0;
+    const piles = view.piles ?? view.tricks;
+    this.setLocked(view.locked ?? []);
     const wanted = {
-      stock: view.stock, discard: view.discards, mine: view.counts[view.you], theirs: 0, right: 0, left: 0,
-      peek: drawing ? 1 : 0, trick: view.trick.length, wonMine: view.tricks[us] * this.players, wonTheirs: view.tricks[1 - us] * this.players, shown: 0,
+      stock: view.stock - shown, next: shown, discard: view.discards, mine: view.counts[view.you], theirs: 0, right: 0, left: 0,
+      peek: drawing ? 1 : 0, trick: view.trick.length, wonMine: piles[us] * this.players, wonTheirs: piles[1 - us] * this.players, shown: 0,
     };
     view.counts.forEach((count, p) => { wanted[this.handOf(p)] = count; });
     const faces = (cards) => cards.map((c) => c.face?.id).join();
@@ -680,6 +698,7 @@ export class HokmScene {
       this.setFace(card, view.trick[i].card);
     });
     if (view.drawn) this.setFace(lists.peek[0], view.drawn);
+    if (view.next) this.setFace(lists.next[0], view.next);
     this.snapAll();
   }
 
@@ -846,14 +865,24 @@ export class HokmScene {
     const card = this.lists.stock.pop();
     if (!card) return;
     this.lists.peek = [card];
-    this.setFace(card, e.card || null);
-    await this.move(card, this.peekPose(Boolean(e.card)), { ms: 370, arc: 0.4, curl: -0.4, sound: 'flick', by: ease.out });
+    this.setFace(card, e.card || (e.dark && e.p === this.you ? { id: 'blind' } : null));
+    if (e.next) this.showNext(e.next);
+    await this.move(card, this.poseOf('peek', 0, card), { ms: 370, arc: 0.4, curl: -0.4, sound: 'flick', by: ease.out });
+  }
+
+  showNext(face) {
+    const card = this.lists.stock.pop();
+    if (!card) return null;
+    this.lists.next = [card];
+    this.setFace(card, face);
+    return this.move(card, this.poseOf('next', 0, card), { ms: 370, delay: 50, arc: 0.4, curl: -0.4, by: ease.out });
   }
 
   async on_draw(e) {
     const [first] = this.lists.peek;
     this.lists.peek = [];
-    const second = this.lists.stock.pop();
+    const ahead = this.lists.next.pop();
+    const second = ahead || this.lists.stock.pop();
     if (!first || !second) return;
     if (e.p !== this.you) {
       const [kept, thrown] = e.take ? [first, second] : [second, first];
@@ -869,7 +898,12 @@ export class HokmScene {
       playSound('flick');
       return this.layoutHand(330);
     };
+    if (e.first) this.setFace(first, e.first);
     this.setFace(second, e.next);
+    if (ahead) {
+      await Promise.all(e.take ? [intoHand(first), this.toDiscard(second)] : [this.toDiscard(first), intoHand(second)]);
+      return;
+    }
     const leaving = e.take ? intoHand(first) : this.toDiscard(first);
     await this.wait(130);
     await this.move(second, this.peekPose(true), { ms: 290, arc: 0.35, sound: 'flick' });
@@ -916,6 +950,11 @@ export class HokmScene {
     const cards = this.lists.trick;
     this.lists.trick = [];
     playSound('sweep');
+    if (e.worth > 1) {
+      playSound('coins');
+      this.burst(new Vector3(0, 0.4, 0.5), GOLD, 90, 3.8);
+      this.jolt(0.05);
+    }
     await Promise.all(cards.map((card, i) => {
       card.wonBy = this.seatFrom(e.winner);
       this.lists[pile].push(card);
@@ -948,7 +987,7 @@ export class HokmScene {
 
   announce(e) {
     this.handlers.onEffect?.({ t: 'power', id: e.t, p: e.p });
-    playSound('power');
+    playSound(`power_${e.t}`);
     buzz(30);
   }
 
@@ -964,21 +1003,27 @@ export class HokmScene {
       }));
       return;
     }
-    const at = Math.floor(Math.random() * this.lists.theirs.length);
-    const card = this.lists.theirs[at];
-    if (!card) return;
-    this.setFace(card, e.card);
-    this.fade(card, 'uGlow', 0.7, 300);
-    const hero = this.onScreen(this.w / 2, this.h * 0.43, Math.min(180, this.h * 0.22), { lift: 1.9 });
-    await this.move(card, hero, { ms: 460, by: ease.back, curl: -0.4, sound: 'flick' });
+    const cards = [...this.lists.theirs];
+    cards.forEach((card, i) => this.setFace(card, e.hand[i]));
+    await Promise.all(cards.map((card, i) => this.move(card, this.spreadPose(i, cards.length), { ms: 420, delay: i * 26, by: ease.back, curl: -0.3, sound: 'flick' })));
     await new Promise((done) => {
       const end = performance.now() + SPY_MS;
       this.tweens.add({ done, step: (now) => now >= end });
       this.wake();
     });
-    this.fade(card, 'uGlow', 0, 200);
-    await this.move(card, this.poseOf('theirs', at, card), { ms: 340, by: ease.inOut, sound: 'flick' });
-    this.setFace(card, null);
+    playSound('sweep');
+    await this.settleList('theirs', 380, { by: ease.inOut });
+    cards.forEach((card) => this.setFace(card, null));
+  }
+
+  spreadPose(i, n) {
+    const perRow = n > 7 && this.w < 700 ? Math.ceil(n / 2) : n;
+    const row = Math.floor(i / perRow);
+    const count = row === 0 ? perRow : n - perRow;
+    const width = Math.min(86, this.h * 0.12);
+    const step = Math.min(width * 0.86, (this.w - width - 24) / Math.max(1, count - 1));
+    const top = this.h < 500 ? 0.42 : 0.4;
+    return this.onScreen(this.w / 2 + ((i % perRow) - (count - 1) / 2) * step, this.h * top + row * width * 1.18, width, { lift: 1.6 + row * 0.12 + (i % perRow) * 0.02 });
   }
 
   async on_swap(e) {
@@ -1015,7 +1060,6 @@ export class HokmScene {
   async on_hurry(e) {
     this.announce(e);
     for (let i = 0; i < 4; i++) {
-      playSound('tick');
       this.jolt(0.03);
       await this.wait(210);
     }
@@ -1023,14 +1067,122 @@ export class HokmScene {
 
   async on_fog(e) {
     this.announce(e);
-    const list = e.p === this.you ? 'theirs' : 'mine';
-    const cards = this.lists[list];
+    await this.wait(200);
+    await this.blur(e.p === this.you ? 'theirs' : 'mine', 420);
+  }
+
+  async on_mist(e) {
+    playSound('riffle');
+    await this.blur(e.p === this.you ? 'mine' : 'theirs', 200);
+  }
+
+  async blur(list, ms) {
+    const cards = shuffled(this.lists[list]);
     const y = list === 'mine' ? this.h * 0.8 : this.topGap() + 40;
     const width = list === 'mine' ? 76 : 48;
-    await Promise.all(cards.map((card, i) => this.move(card, this.onScreen(this.w / 2, y, width, { lift: 0.3 + i * 0.02, flip: FACE_DOWN }), { ms: 420, delay: i * 14, by: ease.inOut })));
+    await Promise.all(cards.map((card, i) => this.move(card, this.onScreen(this.w / 2, y, width, { lift: 0.3 + i * 0.02, flip: FACE_DOWN }), { ms, delay: i * 10, by: ease.inOut })));
+    this.lists[list] = cards;
     if (list === 'mine') cards.forEach((card, i) => this.setFace(card, { id: `fog${i}` }));
     playSound('riffle');
-    await this.settleList(list, 460, { by: ease.back, spin: 0.8 });
+    await this.settleList(list, ms, { by: ease.back, spin: 0.8 });
+  }
+
+  tradePose(i, n, shown) {
+    const width = Math.min(120, this.h * 0.16);
+    return this.onScreen(this.w / 2 + (i - (n - 1) / 2) * width * 1.1, this.h * 0.43, width, { lift: 1.6 + i * 0.05, flip: shown ? 0 : FACE_DOWN });
+  }
+
+  async trade(e, lost, got) {
+    this.announce(e);
+    const { lists } = this;
+    const mine = e.p === this.you;
+    const list = mine ? 'mine' : 'theirs';
+    const out = mine ? lists.mine.filter((c) => lost.some((face) => face.id === c.face?.id)) : shuffled(lists.theirs).slice(0, e.t === 'reroll' ? 2 : 1);
+    const into = lists.discard.splice(-out.length);
+    if (into.length < out.length) return;
+    lists[list] = lists[list].filter((c) => !out.includes(c));
+    into.forEach((card, i) => {
+      this.setFace(card, got?.[i] || null);
+      this.fade(card, 'uGlow', 0.6, 250);
+    });
+    await Promise.all([
+      ...out.map((card, i) => this.toDiscard(card, { ms: 460, delay: i * 80, spin: e.t === 'reroll' ? Math.PI * 4 : 2.6 })),
+      ...into.map((card, i) => this.move(card, this.tradePose(i, into.length, mine), { ms: 480, delay: 160 + i * 90, by: ease.back, spin: e.t === 'reroll' ? Math.PI * 4 : -Math.PI, sound: 'flick' })),
+    ]);
+    await this.wait(mine ? 520 : 200);
+    into.forEach((card) => this.fade(card, 'uGlow', 0, 200));
+    lists[list].push(...into);
+    if (mine) lists.mine.sort(sortCards);
+    playSound('sweep');
+    await this.settleList(list, 360, { by: ease.inOut });
+  }
+
+  on_rescue(e) {
+    return this.trade(e, [e.lost], [e.got]);
+  }
+
+  on_reroll(e) {
+    return this.trade(e, e.lost, e.got);
+  }
+
+  async on_foresee(e) {
+    this.announce(e);
+    const top = this.lists.stock.slice(-6);
+    top.forEach((card) => this.fade(card, 'uGlow', 0.7, 200));
+    await Promise.all(top.map(async (card, i) => {
+      const pose = this.poseOf('stock', this.lists.stock.indexOf(card), card);
+      const up = { ...pose, pos: pose.pos.clone().add(new Vector3((i - 2.5) * 0.16, 0.12, 0.35)) };
+      await this.move(card, up, { ms: 260, delay: i * 30 });
+      await this.move(card, pose, { ms: 240, by: ease.inOut });
+    }));
+    top.forEach((card) => this.fade(card, 'uGlow', 0, 200));
+    if (!e.next) return;
+    const [peek] = this.lists.peek;
+    const shown = this.showNext(e.next);
+    playSound('flick');
+    await Promise.all([shown, peek && this.move(peek, this.poseOf('peek', 0, peek), { ms: 300 })]);
+  }
+
+  async on_blind(e) {
+    this.announce(e);
+    const deck = this.lists.stock;
+    deck.forEach((card) => this.fade(card, 'uDim', 1, 260));
+    await Promise.all(deck.map((card, i) => this.move(card, { ...this.poseOf('stock', i, card), base: turned(Math.PI + jitter(card.seed) * 0.012) }, { ms: 520, delay: (i % 8) * 12, by: ease.inOut, arc: 0.5 })));
+    this.jolt(0.04);
+    await this.wait(300);
+    deck.forEach((card, i) => {
+      this.fade(card, 'uDim', 0, 300);
+      card.base = this.poseOf('stock', i, card).base;
+    });
+  }
+
+  async on_chain(e) {
+    this.announce(e);
+    const mine = e.p !== this.you;
+    const list = mine ? 'mine' : 'theirs';
+    const known = new Set(e.cards?.map((c) => c.id));
+    const caught = known.size > 0 ? this.lists.mine.filter((c) => known.has(c.face?.id)) : shuffled(this.lists[list]).slice(0, 2);
+    await Promise.all(caught.map(async (card, i) => {
+      const pose = this.poseOf(list, this.lists[list].indexOf(card), card);
+      const up = { ...pose, pos: pose.pos.clone().add(new Vector3(0, mine ? 0.2 : -0.2, 0.05)) };
+      await this.move(card, up, { ms: 200, delay: i * 110 });
+      for (const side of [1, -1, 1]) await this.move(card, { ...up, base: up.base.clone().multiply(turned(side * 0.12)) }, { ms: 80 });
+      this.fade(card, 'uDim', 1, 160);
+      await this.move(card, pose, { ms: 200, by: ease.slam });
+      this.jolt(0.05);
+    }));
+    if (!mine) {
+      await this.wait(200);
+      caught.forEach((card) => this.fade(card, 'uDim', 0, 260));
+    }
+  }
+
+  async on_double(e) {
+    this.announce(e);
+    await this.wait(260);
+    this.burst(new Vector3(0, 0.4, 0.5), GOLD, 70, 3.2);
+    this.jolt(0.05);
+    await this.wait(750);
   }
 
   async on_clear(e) {

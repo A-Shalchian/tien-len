@@ -23,6 +23,14 @@ async function table(target = url, options = {}) {
   return { a, b, code, forA, forB };
 }
 
+async function pickBoth({ a, b, forA, forB }, wanted = null) {
+  const choose = ({ offers }) => (offers.includes(wanted) ? [wanted, ...offers.filter((id) => id !== wanted)] : offers).slice(0, 2);
+  const started = [a, b].map((s) => until(s, 'update', (u) => u.view.phase === 'trump'));
+  a.emit('pick', { ids: choose(forA.view) });
+  b.emit('pick', { ids: choose(forB.view) });
+  return Promise.all(started);
+}
+
 before(async () => {
   ({ url } = await listen());
 });
@@ -129,7 +137,7 @@ test('junk payloads never throw', async () => {
   const { a } = await table();
   const junk = [undefined, { id: 'spy' }, { id: {} }, { deck: '__proto__' }, { deck: {} }, null, 1, 'x', [], [null], {}, { type: '__proto__' }, { type: 'constructor' }, { type: 'keep', ids: 5 },
     { type: 'keep', ids: [null, {}, 3] }, { type: 'trump', suit: {} }, { type: 'draw', take: 'yes' }, { type: 'play', id: {} }, { code: {} }, { target: 'x' }];
-  for (const event of ['act', 'ready', 'rejoin', 'join', 'ability', 'deck', 'emote', 'pause', 'resume']) for (const data of junk) a.emit(event, data);
+  for (const event of ['act', 'ready', 'rejoin', 'join', 'ability', 'pick', 'deck', 'emote', 'pause', 'resume']) for (const data of junk) a.emit(event, data);
   const probe = await client();
   probe.emit('create', { nickname: { a: 1 }, target: 99 });
   assert.equal((await until(probe, 'waiting')).target, 7);
@@ -214,18 +222,20 @@ test('a new deck or emote reaches both players and bad ones are ignored', async 
   assert.deepEqual(await Promise.all(emotes), [{ p: 0, id: '🔥' }, { p: 0, id: '🔥' }]);
 });
 
-test('hurry up cuts the next move to 3 seconds and spends the ability', async () => {
+test('hurry up cuts the next moves to 3 seconds and spends the modifier', async () => {
   const { url: target } = await listen({ turnMs: 60000, hurryMs: 3000 });
   for (let tries = 0; tries < 40; tries++) {
-    const { a, b, forA, forB } = await table(target, { chaos: true });
-    assert.equal(forA.view.chaos, true);
+    const dealt = await table(target, { chaos: true });
+    const { a, b } = dealt;
+    assert.equal(dealt.forA.view.chaos, true);
     const seats = [a, b];
-    const mine = [forA, forB].findIndex((u) => u.view.hakem === u.view.you && u.view.abilities.some((x) => x.id === 'hurry'));
-    if (mine < 0) {
+    const mine = dealt.forA.view.hakem;
+    if (![dealt.forA, dealt.forB][mine].view.offers.includes('hurry')) {
       a.emit('leave');
       b.emit('leave');
       continue;
     }
+    const hands = await pickBoth(dealt, 'hurry');
     const me = seats[mine];
     const them = seats[1 - mine];
     const early = until(me, 'rejected');
@@ -233,7 +243,7 @@ test('hurry up cuts the next move to 3 seconds and spends the ability', async ()
     await early;
     const theirs = until(them, 'update', (u) => u.view.phase === 'keep' && u.view.turn === 1 - mine);
     me.emit('act', { type: 'trump', suit: 'S' });
-    me.emit('act', { type: 'keep', ids: (mine === 0 ? forA : forB).view.hand.slice(0, 3).map((c) => c.id) });
+    me.emit('act', { type: 'keep', ids: hands[mine].view.hand.slice(0, 3).map((c) => c.id) });
     const { view } = await theirs;
     const draw = until(me, 'update', (u) => u.view.phase === 'draw');
     them.emit('act', { type: 'keep', ids: view.hand.slice(0, 3).map((c) => c.id) });
@@ -249,9 +259,129 @@ test('hurry up cuts the next move to 3 seconds and spends the ability', async ()
     const next = await rushed;
     assert.equal(next.budget, 3000);
     assert.ok(next.msLeft <= 3000);
+    assert.deepEqual(next.view.effects, [{ id: 'hurry', left: 3 }]);
     return;
   }
-  assert.fail('hurry was never dealt to hakem');
+  assert.fail('hurry was never offered to hakem');
+});
+
+test('both players pick modifiers at once and neither sees what the other was offered or took', async () => {
+  const { a, b, forA, forB } = await table(url, { chaos: true });
+  assert.equal(forA.view.phase, 'pick');
+  assert.equal(forA.budget, 15000);
+  assert.equal(forA.view.offers.length, 4);
+  assert.ok(!JSON.stringify(forB).includes('abilities":[{'));
+  for (const junk of [undefined, null, 7, 'swap', [], {}, { ids: 'swap' }, { ids: [1, 2] }, { ids: ['nothing', 'swap'] }, { ids: [{}, []] }]) a.emit('pick', junk);
+  await until(a, 'rejected');
+  const told = until(b, 'seats', (d) => d.seats[0].picked);
+  const mine = until(a, 'update', (u) => u.view.abilities.length === 2);
+  a.emit('pick', { ids: forA.view.offers.slice(0, 2) });
+  assert.deepEqual((await told).seats.map((s) => s.picked), [true, false]);
+  assert.equal((await mine).view.phase, 'pick');
+  const early = until(a, 'rejected', (u) => /late/.test(u.error));
+  a.emit('pick', { ids: forA.view.offers.slice(2) });
+  await early;
+  const both = [a, b].map((s) => until(s, 'update', (u) => u.view.phase === 'trump'));
+  b.emit('pick', { ids: forB.view.offers.slice(1, 3) });
+  const [goA, goB] = await Promise.all(both);
+  assert.deepEqual(goA.view.abilities.map((x) => x.id), forA.view.offers.slice(0, 2));
+  assert.deepEqual(goB.view.abilities.map((x) => x.id), forB.view.offers.slice(1, 3));
+  assert.equal(goA.view.theirAbilities, 2);
+  assert.deepEqual(goA.view.hand, forA.view.hand);
+  assert.ok(goA.msLeft > 59000);
+  assert.deepEqual(errors, []);
+});
+
+test('picks are made for players who run out of time, and at once when nobody else is left to pick', async () => {
+  const { url: target } = await listen({ pickMs: 150 });
+  const slow = await table(target, { chaos: true });
+  slow.a.emit('pick', { ids: slow.forA.view.offers.slice(0, 2) });
+  const { view } = await until(slow.b, 'update', (u) => u.view.phase === 'trump');
+  assert.ok(view.abilities.length === 2 && view.abilities.every((x) => slow.forB.view.offers.includes(x.id)));
+
+  const solo = await client();
+  const first = until(solo, 'update');
+  solo.emit('create', { nickname: 'Solo', bot: true, chaos: true });
+  const { view: dealt } = await first;
+  const started = until(solo, 'update', (u) => u.view.phase === 'trump', 1000);
+  solo.emit('pick', { ids: dealt.offers.slice(0, 2) });
+  await started;
+
+  const left = await table(url, { chaos: true });
+  left.a.emit('pick', { ids: left.forA.view.offers.slice(0, 2) });
+  const goesOn = until(left.a, 'update', (u) => u.view.phase === 'trump', 1000);
+  left.b.emit('leave');
+  await goesOn;
+  assert.deepEqual(errors, []);
+});
+
+test('a pause or a refused reset stops the pick clock, an agreed reset gives new offers', async () => {
+  const { url: target } = await listen({ pickMs: 400, resumeMs: 0, askAgainMs: 0 });
+  const { a, b, forA } = await table(target, { chaos: true });
+  for (const [ask, answer] of [['pause', 'resume'], ['reset', 'resume']]) {
+    const stopped = until(b, 'paused');
+    a.emit(ask);
+    await stopped;
+    const refused = until(a, 'rejected');
+    a.emit('pick', { ids: forA.view.offers.slice(0, 2) });
+    assert.equal((await refused).view.phase, 'pick');
+    await wait(500);
+    const resumed = until(a, 'resumed');
+    b.emit(answer);
+    const { msLeft } = await resumed;
+    assert.ok(msLeft > 0 && msLeft <= 400);
+  }
+  const asked = until(b, 'paused');
+  a.emit('reset');
+  await asked;
+  const again = until(a, 'update', (u) => u.events[0]?.reset);
+  b.emit('reset', { agree: true });
+  const { view } = await again;
+  assert.equal(view.phase, 'pick');
+  assert.equal(view.offers.length, 4);
+  await until(a, 'update', (u) => u.view.phase === 'trump');
+  assert.deepEqual(errors, []);
+});
+
+test('coming back during the pick shows your own offers, or the picks you already made', async () => {
+  const { a, b, forA, forB } = await table(url, { chaos: true });
+  const saved = until(a, 'update');
+  a.emit('pick', { ids: forA.view.offers.slice(0, 2) });
+  await saved;
+  a.disconnect();
+  b.disconnect();
+  const [againA, againB] = await Promise.all([client(url, a.auth.key), client(url, b.auth.key)]);
+  const states = [until(againA, 'update'), until(againB, 'update')];
+  againA.emit('rejoin', { playing: true });
+  againB.emit('rejoin', { playing: true });
+  const [stateA, stateB] = await Promise.all(states);
+  assert.deepEqual(stateA.view.offers, []);
+  assert.deepEqual(stateA.view.abilities.map((x) => x.id), forA.view.offers.slice(0, 2));
+  assert.deepEqual(stateB.view.offers, forB.view.offers);
+  assert.equal(stateB.seats[0].picked, true);
+});
+
+test('an update in the middle of the pick keeps the offers, the pick made and the clock', async () => {
+  const store = memoryStore();
+  const old = await listen({ store, claimEveryMs: 20 });
+  const { a, b, forA, forB } = await table(old.url, { chaos: true });
+  const saved = until(a, 'update');
+  a.emit('pick', { ids: forA.view.offers.slice(0, 2) });
+  await saved;
+  const fresh = await listen({ store, claimEveryMs: 20, resumeMs: 0 });
+  await old.hokm.handOff(1000);
+  const [againA, againB] = await Promise.all([client(fresh.url, a.auth.key), client(fresh.url, b.auth.key)]);
+  const state = until(againB, 'update');
+  const going = until(againB, 'resumed');
+  againA.emit('rejoin', { playing: true });
+  againB.emit('rejoin', { playing: true });
+  assert.deepEqual((await state).view.offers, forB.view.offers);
+  const { msLeft } = await going;
+  assert.ok(msLeft > 10000 && msLeft <= 15000);
+  const started = until(againA, 'update', (u) => u.view.phase === 'trump');
+  againB.emit('pick', { ids: forB.view.offers.slice(0, 2) });
+  assert.deepEqual((await started).view.abilities.map((x) => x.id), forA.view.offers.slice(0, 2));
+  assert.deepEqual(errors, []);
 });
 
 test('pages from before an update are told to refresh', async () => {
@@ -283,7 +413,9 @@ test('the page version is the script the built page loads', () => {
 test('an update moves a running game to the new server with the same cards', async () => {
   const store = memoryStore();
   const old = await listen({ store, claimEveryMs: 20 });
-  const { a, b, code, forA, forB } = await table(old.url, { chaos: true, deck: 'neon' });
+  const dealt = await table(old.url, { chaos: true, deck: 'neon' });
+  const { a, b, code } = dealt;
+  const [forA, forB] = await pickBoth(dealt);
   const hakem = forA.view.turn === 0 ? a : b;
   const named = [until(a, 'update'), until(b, 'update')];
   hakem.emit('act', { type: 'trump', suit: 'H' });
@@ -325,7 +457,7 @@ test('an update moves a running game to the new server with the same cards', asy
 
 test('games moved again and again still play to the end', async () => {
   const store = memoryStore();
-  const options = { store, claimEveryMs: 5, resumeMs: 0, turnMs: 20, holdMs: 20 };
+  const options = { store, claimEveryMs: 5, resumeMs: 0, turnMs: 20, pickMs: 20, holdMs: 20 };
   let server = await listen(options);
   let { a, b } = await table(server.url, { chaos: true });
   let over = null;
@@ -546,12 +678,15 @@ test('the hand is dealt again only when both players agree, and the score stays'
   assert.equal(again.events[0].reset, true);
   assert.deepEqual(again.events.slice(0, 2).map((e) => e.t), ['shuffle', 'deal']);
   assert.equal(again.paused, null);
-  assert.equal(again.view.phase, 'trump');
+  assert.equal(again.view.phase, 'pick');
   assert.equal(again.view.hakem, forA.view.hakem);
   assert.deepEqual(again.view.scores, forA.view.scores);
   assert.notDeepEqual(again.view.hand, forA.view.hand);
-  assert.ok(again.view.abilities.length === 2 && again.view.abilities.every((x) => !x.used));
-  assert.ok(again.msLeft > 59000);
+  assert.equal(again.view.offers.length, 4);
+  assert.deepEqual(again.view.abilities, []);
+  assert.ok(again.msLeft > 14000);
+  const [, ownDeal] = await Promise.all(dealt);
+  await pickBoth({ a, b, forA: again, forB: ownDeal });
   const next = until(a, 'update', (u) => u.view.phase === 'keep');
   [a, b][again.view.hakem].emit('act', { type: 'trump', suit: 'H' });
   await next;

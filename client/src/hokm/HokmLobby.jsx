@@ -210,7 +210,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
         </fieldset>
         {!teams && (
           <button type="button" className="hk-switch" role="switch" aria-checked={chaos} onClick={toggleChaos}>
-            <span><b>{t('Chaos mode')}</b><small>{t('2 random abilities each, every hand')}</small></span>
+            <span><b>{t('Chaos mode')}</b><small>{t('Pick 2 modifiers before every hand')}</small></span>
             <i aria-hidden="true" />
           </button>
         )}
@@ -254,7 +254,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
         <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
         <h2>{t('2 vs 2')}</h2>
         <ol>{TEAM_HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
-        <p>{t('Chaos mode: use each ability once, on your turn, before you move.')}</p>
+        <p>{t('Chaos mode: before hokm is named, you get 4 random modifiers and pick 2. Use each one once, on your turn, before you move.')}</p>
         <ul>
           {Object.keys(ABILITY_NAMES).map((id) => (
             <li key={id}><AbilityIcon id={id} /><span><b>{t(ABILITY_NAMES[id])}.</b> {t(ABILITY_NOTES[id])}</span></li>

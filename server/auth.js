@@ -1,9 +1,8 @@
 import { betterAuth } from 'better-auth';
 import { fromNodeHeaders } from 'better-auth/node';
 import { pool } from './db.js';
+import { giveStartingChips } from './former-accounts.js';
 export { cleanImage, cleanName, publicName } from './names.js';
-
-export const STARTING_CHIPS = 1000;
 
 const env = (name) => process.env[name]?.trim();
 const baseURL = env('BETTER_AUTH_URL');
@@ -38,14 +37,9 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24,
   },
   databaseHooks: {
-    user: {
+    account: {
       create: {
-        after: async (user) => {
-          await pool.query(
-            `insert into chip_ledger (user_id, amount, reason) values ($1, $2, 'signup')`,
-            [user.id, STARTING_CHIPS],
-          );
-        },
+        after: (account) => giveStartingChips(account),
       },
     },
   },

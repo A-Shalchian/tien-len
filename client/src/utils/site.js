@@ -6,5 +6,5 @@ export const AUTHOR = {
   github: 'https://github.com/A-Shalchian',
   linkedin: 'https://www.linkedin.com/in/a-shalchian',
 };
-export const LEGAL_UPDATED = '2026-09-28';
+export const LEGAL_UPDATED = '2026-12-23';
 export const MIN_AGE = 13;

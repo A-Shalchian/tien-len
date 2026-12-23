@@ -22,6 +22,7 @@ function playOut(game) {
 test('a dropped player keeps their seat until the hand ends, then the room closes', () => {
   const code = createRoom({ socketId: 'sock-1', key: 'key-1', nickname: 'Linh' }, 10, 4, true, false);
   const { room } = startManually('sock-1');
+  while (room.game.handOver) dealHand(room.game);
   const seat = room.players.find((p) => !p.isBot);
 
   const out = leaveSeat('sock-1', { left: false });

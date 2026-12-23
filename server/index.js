@@ -4,7 +4,7 @@ import { Server } from 'socket.io';
 import cors from 'cors';
 import { toNodeHandler } from 'better-auth/node';
 import scoresRouter from './scores.js';
-import profileRouter, { loadProfile } from './profile.js';
+import profileRouter, { deleteAccount, loadProfile } from './profile.js';
 import { createAdminRouter } from './admin.js';
 import { auth, getUserFromHeaders, publicName } from './auth.js';
 import { getBalance, recordOnlineHand } from './chips.js';
@@ -13,6 +13,7 @@ import { createHokmServer } from './hokm/server.js';
 import { pageVersion } from './hokm/version.js';
 import { createTableStore } from './table-store.js';
 import { createEmoteStore } from './emotes.js';
+import { eraseOldFormerAccounts } from './former-accounts.js';
 import { pool } from './db.js';
 import {
   securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, authLimiter, inviteLimiter, apiLimiter,
@@ -68,6 +69,10 @@ app.use('/api/admin', createAdminRouter({
   emotes,
 }));
 app.get('/api/emotes', (req, res) => res.json({ enabled: emotes.enabledIds(), hokm: emotes.hokmIds() }));
+app.delete('/api/me', express.json(), deleteAccount({
+  closeAccount: (id) => game.closeAccount(id),
+  reopenAccount: (id) => game.reopenAccount(id),
+}));
 app.use('/api', profileRouter);
 app.use('/api', scoresRouter);
 
@@ -78,6 +83,10 @@ app.get('*', (req, res) => {
 const PORT = process.env.PORT || 3001;
 await migrate();
 await emotes.load();
+await eraseOldFormerAccounts();
+setInterval(() => {
+  eraseOldFormerAccounts().catch((err) => console.error('Could not erase old former accounts', err));
+}, 3600000).unref();
 const site = process.env.RENDER_SERVICE_ID || 'local';
 game = createGameServer(io, {
   getUser: getUserFromHeaders,

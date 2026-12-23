@@ -67,6 +67,8 @@ export default {
   'Delete account': 'Xóa tài khoản',
   "This erases your account, sign-ins, settings and chips right away. Sessions you lead pass to another linked player, or are deleted if nobody else is linked. Games you played stay in other people's sessions under your player name, with no link to you. This can't be undone.":
     'Thao tác này xóa ngay tài khoản, lượt đăng nhập, cài đặt và chip của bạn. Các phiên bạn làm chủ sẽ chuyển cho một người chơi khác đã liên kết, hoặc bị xóa nếu không còn ai liên kết. Các ván bạn đã chơi vẫn nằm trong phiên của người khác dưới tên người chơi của bạn, nhưng không còn liên kết với bạn. Không thể hoàn tác.',
+  'If you sign up again within 30 days, you continue with the chips you had, up to 1,000. If you delete during a Quick Match hand, you continue with 0.':
+    'Nếu đăng ký lại trong vòng 30 ngày, bạn chơi tiếp với số chip đã có, tối đa 1.000. Nếu xóa khi đang chơi một ván Ghép trận nhanh, bạn chơi tiếp với 0 chip.',
   'Type DELETE to confirm': 'Nhập DELETE để xác nhận',
   'Delete my account': 'Xóa tài khoản của tôi',
   'Profile sections': 'Các mục hồ sơ',

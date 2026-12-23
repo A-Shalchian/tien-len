@@ -476,6 +476,7 @@ function Settings({ me, onSaved }) {
         <p className="st-small st-muted">
           {t("This erases your account, sign-ins, settings and chips right away. Sessions you lead pass to another linked player, or are deleted if nobody else is linked. Games you played stay in other people's sessions under your player name, with no link to you. This can't be undone.")}
         </p>
+        <p className="st-small st-muted">{t('If you sign up again within 30 days, you continue with the chips you had, up to 1,000. If you delete during a Quick Match hand, you continue with 0.')}</p>
         <label className="st-label">
           {t('Type DELETE to confirm')}
           <input className="st-input" value={confirm} onChange={(e) => setConfirm(e.target.value)} />

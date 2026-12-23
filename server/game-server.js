@@ -75,6 +75,7 @@ export function createGameServer(io, deps) {
   const { getUser, loadPlayer, getBalance, recordOnlineHand } = deps;
   const onError = deps.onError || ((err, where) => console.error(`Socket handler ${where} failed`, err));
   const savingHands = new Set();
+  const closedAccounts = new Set();
   const limits = { ...DEFAULT_LIMITS, ...deps.limits };
   const turnMs = deps.turnMs ?? TURN_MS;
   const nextHandMs = deps.nextHandMs ?? NEXT_HAND_MS;
@@ -778,7 +779,7 @@ export function createGameServer(io, deps) {
       }
 
       if (!socket.connected || handedOff) return;
-      if (!player) {
+      if (!player || closedAccounts.has(player.userId)) {
         socket.data.player = null;
         socket.emit('match-error', { error: 'Sign in with Google to play Quick Match.', needsLogin: true });
         return;
@@ -834,6 +835,29 @@ export function createGameServer(io, deps) {
       handleLeave(socket, false);
     });
   });
+
+  function closeAccount(userId) {
+    closedAccounts.add(userId);
+    let playing = savingHands.has(userId);
+    for (const room of [...rooms.values()]) {
+      const seat = room.ranked && room.players.find((p) => p.userId === userId);
+      if (!seat) continue;
+      if (room.game && !room.game.handOver) playing = true;
+      const socket = !seat.away && io.sockets.sockets.get(seat.socketId);
+      if (socket) {
+        handleLeave(socket, true);
+        socket.emit('room-closed', { reason: TABLE_GONE });
+      } else {
+        seat.left = true;
+      }
+    }
+    for (const socket of io.sockets.sockets.values()) {
+      if (socket.data.player?.userId !== userId) continue;
+      socket.data.player = null;
+      if (leaveMatchmaking(socket.id)) socket.emit('match-cancelled');
+    }
+    return playing;
+  }
 
   function liveHands() {
     return [...rooms.values()].filter((room) => room.game && !room.game.handOver);
@@ -893,6 +917,8 @@ export function createGameServer(io, deps) {
     drain,
     handOff,
     closeRoomFor,
+    closeAccount,
+    reopenAccount: (userId) => closedAccounts.delete(userId),
     live: () => ({ ...liveSnapshot(), connections: io.engine.clientsCount }),
   };
 }

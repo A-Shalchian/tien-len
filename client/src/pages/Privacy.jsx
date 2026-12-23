@@ -110,6 +110,9 @@ export default function Privacy() {
       <p className="lp-text">
         {t("We keep your account data until you delete your account. Sign-in records expire after 60 days. When you delete your account, we erase your account, settings, sign-ins and chip history right away. Games you played stay in other people's sessions under the player name used there, with no link to your account, so their score history stays correct. Our database provider may keep backups for a short time after that before they are overwritten.")}
       </p>
+      <p className="lp-text">
+        {t("If you delete your account, we keep a small record for 30 days so nobody can delete an account and sign up again to get free chips. It holds a scrambled ID made from your Google account ID, up to 1,000 of your chips (0 if you delete during a Quick Match hand), and when you last claimed daily chips and a refill. It does not hold your name, email or photo. If you sign up again within 30 days, you continue with those chips and we erase the record. If you don't, we erase it after 30 days.")}
+      </p>
 
       <h2 className="lp-h3">{t('Your choices and rights')}</h2>
       <ul className="lp-list">

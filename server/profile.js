@@ -2,6 +2,7 @@ import express from 'express';
 import { pool, transaction } from './db.js';
 import { getUser, isAdmin, cleanImage, cleanName, publicName } from './auth.js';
 import { stripControls } from './names.js';
+import { rememberFormerAccount } from './former-accounts.js';
 import { getBalance, chipClaims, claimDaily, claimRefill } from './chips.js';
 import { gameChips } from './game/payout.js';
 import {
@@ -335,43 +336,53 @@ router.get('/me/export', handle(async (req, res) => {
   res.json(data);
 }));
 
-router.delete('/me', handle(async (req, res) => {
+export async function eraseAccount(db, userId, playing = false) {
+  await db.query('select id from "user" where id = $1 for update', [userId]);
+  await rememberFormerAccount(db, userId, playing ? 0 : undefined);
+  const { rows: led } = await db.query('select id from tracker_sessions where leader_id = $1', [userId]);
+  for (const { id } of led) {
+    const { rows: heirs } = await db.query(
+      `select user_id from (
+         select user_id, 0 as rank, position as ord from session_players where session_id = $1 and user_id is not null and user_id <> $2
+         union all
+         select user_id, 1 as rank, 0 as ord from session_members where session_id = $1 and user_id <> $2
+       ) c order by rank, ord limit 1`,
+      [id, userId],
+    );
+    if (heirs[0]) {
+      await db.query('update tracker_sessions set leader_id = $2 where id = $1', [id, heirs[0].user_id]);
+    } else {
+      await db.query('delete from tracker_sessions where id = $1', [id]);
+    }
+  }
+  await db.query('update session_players set user_id = null where user_id = $1', [userId]);
+  await db.query('delete from session_members where user_id = $1', [userId]);
+  await db.query('delete from chip_ledger where user_id = $1', [userId]);
+  await db.query('update games set recorded_by = null where recorded_by = $1', [userId]);
+  await db.query('update games set undone_by = null where undone_by = $1', [userId]);
+  await db.query('delete from profiles where user_id = $1', [userId]);
+  await db.query('delete from "session" where "userId" = $1', [userId]);
+  await db.query('delete from "account" where "userId" = $1', [userId]);
+  await db.query('delete from "user" where id = $1', [userId]);
+}
+
+export const deleteAccount = ({ closeAccount, reopenAccount }) => handle(async (req, res) => {
   const user = await getUser(req);
   if (!user) return res.status(401).json({ error: 'Sign in with Google to continue.' });
   if (req.body?.confirm !== 'DELETE') {
     return res.status(400).json({ error: 'Type DELETE to confirm.' });
   }
-  await transaction(async (db) => {
-    const { rows: led } = await db.query('select id from tracker_sessions where leader_id = $1', [user.id]);
-    for (const { id } of led) {
-      const { rows: heirs } = await db.query(
-        `select user_id from (
-           select user_id, 0 as rank, position as ord from session_players where session_id = $1 and user_id is not null and user_id <> $2
-           union all
-           select user_id, 1 as rank, 0 as ord from session_members where session_id = $1 and user_id <> $2
-         ) c order by rank, ord limit 1`,
-        [id, user.id],
-      );
-      if (heirs[0]) {
-        await db.query('update tracker_sessions set leader_id = $2 where id = $1', [id, heirs[0].user_id]);
-      } else {
-        await db.query('delete from tracker_sessions where id = $1', [id]);
-      }
-    }
-    await db.query('update session_players set user_id = null where user_id = $1', [user.id]);
-    await db.query('delete from session_members where user_id = $1', [user.id]);
-    await db.query('delete from chip_ledger where user_id = $1', [user.id]);
-    await db.query('update games set recorded_by = null where recorded_by = $1', [user.id]);
-    await db.query('update games set undone_by = null where undone_by = $1', [user.id]);
-    await db.query('delete from profiles where user_id = $1', [user.id]);
-    await db.query('delete from "session" where "userId" = $1', [user.id]);
-    await db.query('delete from "account" where "userId" = $1', [user.id]);
-    await db.query('delete from "user" where id = $1', [user.id]);
-  });
+  const playing = closeAccount(user.id);
+  try {
+    await transaction((db) => eraseAccount(db, user.id, playing));
+  } catch (err) {
+    reopenAccount(user.id);
+    throw err;
+  }
   res.clearCookie('better-auth.session_token');
   leaderboard.rows = null;
   res.status(204).end();
-}));
+});
 
 router.get('/users/:id', handle(async (req, res) => {
   const viewer = await getUser(req);
@@ -397,7 +408,7 @@ router.get('/users/:id', handle(async (req, res) => {
     onlineHistory(profile.id),
     pool.query(
       `select amount, reason, created_at from chip_ledger
-       where user_id = $1 order by created_at desc limit 300`,
+       where user_id = $1 and amount <> 0 order by created_at desc limit 300`,
       [profile.id],
     ),
   ]);

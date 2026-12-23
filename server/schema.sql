@@ -127,6 +127,14 @@ create table if not exists tienlen_tables (
   primary key (site, code)
 );
 
+create table if not exists former_accounts (
+  scrambled_id text primary key,
+  chips integer not null,
+  daily_at timestamptz,
+  refill_at timestamptz,
+  deleted_at timestamptz not null default now()
+);
+
 create table if not exists hokm_tables (
   site text not null,
   code text not null,

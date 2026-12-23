@@ -4,6 +4,7 @@ import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
 import { createGameServer, UPDATING } from './game-server.js';
+import { rooms } from './rooms.js';
 
 const errors = [];
 const sockets = [];
@@ -54,12 +55,16 @@ test('a deploy lets the running hand finish, closes other tables and refuses new
   const waiter = await client(url);
   const newcomer = await client(url);
 
-  player.emit('create-room', { nickname: 'P', fillWithBots: true });
-  await nextEvent(player, 'room-created');
-  player.emit('start-game');
-  await nextEvent(player, 'game-start');
   waiter.emit('create-room', { nickname: 'W' });
   await nextEvent(waiter, 'room-created');
+  player.emit('create-room', { nickname: 'P', fillWithBots: true });
+  const { roomCode } = await nextEvent(player, 'room-created');
+  player.emit('start-game');
+  await nextEvent(player, 'game-start');
+  while (rooms.get(roomCode).game.handOver) {
+    player.emit('new-hand');
+    await nextEvent(player, 'game-start');
+  }
 
   const notice = nextEvent(player, 'server-update');
   const waiterClosed = nextEvent(waiter, 'room-closed');

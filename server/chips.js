@@ -34,15 +34,15 @@ export async function chipClaims(userId) {
   };
 }
 
-async function claim(userId, sql, params) {
-  return transaction(async (db) => {
+async function claim(userId, sql, params, run) {
+  return run(async (db) => {
     await db.query('select id from "user" where id = $1 for update', [userId]);
     const { rowCount } = await db.query(sql, [userId, ...params]);
     return rowCount > 0;
   });
 }
 
-export function claimDaily(userId) {
+export function claimDaily(userId, run = transaction) {
   return claim(
     userId,
     `insert into chip_ledger (user_id, amount, reason, day)
@@ -52,10 +52,11 @@ export function claimDaily(userId) {
        where user_id = $1 and reason = 'daily' and created_at > now() - interval '24 hours'
      )`,
     [DAILY_CHIPS],
+    run,
   );
 }
 
-export function claimRefill(userId) {
+export function claimRefill(userId, run = transaction) {
   return claim(
     userId,
     `insert into chip_ledger (user_id, amount, reason)
@@ -66,6 +67,7 @@ export function claimRefill(userId) {
          where user_id = $1 and reason = 'refill' and created_at > now() - interval '7 days'
        )`,
     [REFILL_CHIPS, REFILL_BELOW],
+    run,
   );
 }
 

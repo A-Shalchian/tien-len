@@ -678,6 +678,8 @@ export function createHokmServer(io, deps = {}) {
     }
     rooms.clear();
     roomOfSocket.clear();
+    nsp.emit('server-moved');
+    await new Promise((resolve) => { setTimeout(resolve, 300); });
     for (const socket of [...nsp.sockets.values()]) socket.conn.close();
     return { unfinished: 0, handedOver: open.length };
   }

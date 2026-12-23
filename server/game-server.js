@@ -874,6 +874,8 @@ export function createGameServer(io, deps) {
     }
     drainMatchmaking();
     for (const room of open) closeRoom(room.code);
+    io.emit('server-moved');
+    await new Promise((resolve) => { setTimeout(resolve, 300); });
     for (const socket of [...io.sockets.sockets.values()]) socket.conn.close();
     await Promise.allSettled([...savesInFlight]);
     return { unfinished: 0, handedOver: open.length };

@@ -1,26 +1,33 @@
 import { readFileSync, statSync } from 'fs';
 import path from 'path';
+import { AUTHOR } from '../client/src/utils/site.js';
 
 const SITE = 'Tiến Lên';
+const HOKM = 'Hokm';
 const IMAGE = '/og-image.png';
+const HOKM_IMAGE = '/og-hokm.png';
+const HOKM_IMAGE_ALT = 'Hokm title next to a fanned hand of four aces';
+const PERSON_ID = `${AUTHOR.url}#person`;
 const ZOOMABLE_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
 const GAME_THEME = '#1a1a1a';
 const ASSET_CACHE = 'public, max-age=31536000, immutable';
 
 const HOME_DESCRIPTION = 'Play Tiến Lên (Tien Len), the Vietnamese card game also called Thirteen. Free in your browser for 2 to 4 players, with bots and a score tracker for the table.';
+const HOKM_DESCRIPTION = 'Play Hokm (حکم), the Persian trump card game also called Court Piece or Rang, one on one. Send a link to a friend or play the bot. Free, no download.';
+const HOKM_DESCRIPTION_VI = 'Chơi Hokm (حکم), game bài Ba Tư có chất chủ, một chọi một. Gửi link cho bạn hoặc chơi với máy. Miễn phí, không cần tải về.';
 const HOME_DESCRIPTION_VI = 'Chơi tiến lên miền Nam online miễn phí ngay trên trình duyệt, cho 2 đến 4 người, có máy chơi cùng khi thiếu người. Kèm công cụ ghi điểm khi ngồi chơi ngoài đời.';
 
 const PUBLIC_PAGES = {
   '/': {
-    home: true,
-    en: { title: `${SITE} (Tien Len) | Play the Vietnamese card game online`, description: HOME_DESCRIPTION },
+    data: (origin, lang) => [organization(origin), website(origin), tienLenGame(origin, lang), hokmGame(origin, lang)],
+    en: { title: `${SITE} (Tien Len) online | Play Thirteen, the Vietnamese card game`, description: HOME_DESCRIPTION },
     vi: { title: `${SITE} miền Nam online | Đánh bài tiến lên miễn phí`, description: HOME_DESCRIPTION_VI },
   },
   '/play': {
     game: true,
     en: {
       name: 'Play online',
-      title: `Play ${SITE} online | Free card game for 2 to 4 players`,
+      title: `Play Tien Len online free | ${SITE} for 2 to 4 players`,
       description: `Start a ${SITE} room and send the link to friends, or join Quick Match. Free online card game for 2 to 4 players, with bots for empty seats. No download.`,
     },
     vi: {
@@ -44,13 +51,42 @@ const PUBLIC_PAGES = {
   '/rules': {
     en: {
       name: 'Rules',
-      title: `How to play ${SITE} | Rules, chops and glossary`,
+      title: `Tien Len rules | How to play ${SITE} (Thirteen)`,
       description: `${SITE} rules in plain English: card ranks, every play you can make, chopping 2s with bombs, instant wins and a glossary of terms like heo, chặt and cóng.`,
     },
     vi: {
       name: 'Luật chơi',
       title: `Luật chơi ${SITE} miền Nam | Cách chơi và thuật ngữ`,
       description: 'Luật tiến lên miền Nam đầy đủ: thứ tự lá bài, các bộ được đánh, chặt heo, tới trắng, thối heo, cóng và giải thích các thuật ngữ thường gặp.',
+    },
+  },
+  '/hokm': {
+    game: true,
+    hokm: true,
+    data: (origin, lang) => [website(origin), hokmGame(origin, lang)],
+    en: {
+      name: HOKM,
+      title: 'Play Hokm online (حکم) | Free two-player card game',
+      description: HOKM_DESCRIPTION,
+    },
+    vi: {
+      name: HOKM,
+      title: 'Chơi Hokm online (حکم) | Game bài Ba Tư cho 2 người',
+      description: HOKM_DESCRIPTION_VI,
+    },
+  },
+  '/hokm/rules': {
+    hokm: true,
+    parent: '/hokm',
+    en: {
+      name: 'Hokm rules',
+      title: 'Hokm rules | How to play two-player Hokm (حکم)',
+      description: 'Hokm rules for two players: who is hakem, how to draw 13 cards, how tricks and trumps work, and what a kot is. Also called Court Piece or Rang.',
+    },
+    vi: {
+      name: 'Luật Hokm',
+      title: 'Luật chơi Hokm (حکم) | Cách chơi Hokm 2 người',
+      description: 'Luật Hokm cho hai người: ai là hakem, cách rút đủ 13 lá, cách ăn lượt, chất chủ và kot. Còn gọi là Court Piece hoặc Rang.',
     },
   },
   '/privacy': {
@@ -79,15 +115,13 @@ const PUBLIC_PAGES = {
   },
 };
 
-const HOKM_DESCRIPTION = 'Play Hokm, the Persian trump card game, one on one in your browser. Send a link to a friend or play the bot. No download.';
-
 const PRIVATE_PAGES = [
-  { match: /^\/hokm$/, title: 'Hokm 1v1 | Play the Persian card game online', description: HOKM_DESCRIPTION, game: true },
   {
     match: /^\/hokm\/([A-Z0-9]{4})$/i,
     title: (code) => `Join Hokm table ${code.toUpperCase()}`,
     description: "You're invited to a game of Hokm, one on one. Open the link to take a seat. Free in your browser.",
     game: true,
+    hokm: true,
   },
   {
     match: /^\/room\/([A-Z0-9]{4})$/i,
@@ -117,6 +151,7 @@ const PRIVATE_PATHS = [
   /^\/admin(\/|$)/,
   /^\/u\//,
   /^\/room\//,
+  /^\/hokm\/[A-Z0-9]{4}$/i,
   /^\/scores\/./,
   /^\/api(\/|$)/,
 ];
@@ -168,59 +203,98 @@ function notFoundPage(pathname) {
   return { ...NOT_FOUND[lang], lang, noindex: true };
 }
 
-function structuredData(origin, lang) {
-  const url = `${origin}/`;
+function person() {
   return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Organization',
-        '@id': `${url}#organization`,
-        name: SITE,
-        url,
-        logo: { '@type': 'ImageObject', url: `${origin}/icon-512.png`, width: 512, height: 512 },
-      },
-      {
-        '@type': 'WebSite',
-        '@id': `${url}#website`,
-        name: SITE,
-        alternateName: ['Tien Len', 'Thirteen'],
-        url,
-        inLanguage: ['en', 'vi'],
-        publisher: { '@id': `${url}#organization` },
-      },
-      {
-        '@type': 'VideoGame',
-        '@id': `${url}#game`,
-        name: SITE,
-        alternateName: ['Tien Len', 'Thirteen', 'Tiến lên miền Nam'],
-        url,
-        description: lang === 'vi' ? HOME_DESCRIPTION_VI : HOME_DESCRIPTION,
-        image: `${origin}${IMAGE}`,
-        genre: 'Card game',
-        gamePlatform: 'Web browser',
-        applicationCategory: 'GameApplication',
-        operatingSystem: 'Any',
-        playMode: 'MultiPlayer',
-        numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 4 },
-        inLanguage: ['en', 'vi'],
-        isAccessibleForFree: true,
-        offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
-        publisher: { '@id': `${url}#organization` },
-      },
-    ],
+    '@type': 'Person',
+    '@id': PERSON_ID,
+    name: AUTHOR.name,
+    jobTitle: AUTHOR.jobTitle,
+    url: AUTHOR.url,
+    sameAs: [AUTHOR.url, AUTHOR.github, AUTHOR.linkedin],
   };
 }
 
-function breadcrumbs(page, origin, url) {
-  const home = page.lang === 'vi' ? `${origin}/vi` : `${origin}/`;
+function organization(origin) {
+  return {
+    '@type': 'Organization',
+    '@id': `${origin}/#organization`,
+    name: SITE,
+    url: `${origin}/`,
+    logo: { '@type': 'ImageObject', url: `${origin}/icon-512.png`, width: 512, height: 512 },
+    founder: { '@id': PERSON_ID },
+  };
+}
+
+function website(origin) {
+  return {
+    '@type': 'WebSite',
+    '@id': `${origin}/#website`,
+    name: SITE,
+    alternateName: ['Tien Len', 'Thirteen'],
+    url: `${origin}/`,
+    inLanguage: ['en', 'vi'],
+    author: { '@id': PERSON_ID },
+    publisher: { '@id': PERSON_ID },
+  };
+}
+
+function cardGame(origin, details) {
+  return {
+    '@type': 'VideoGame',
+    genre: 'Card game',
+    gamePlatform: 'Web browser',
+    applicationCategory: 'GameApplication',
+    operatingSystem: 'Any',
+    playMode: 'MultiPlayer',
+    inLanguage: ['en', 'vi'],
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+    isPartOf: { '@id': `${origin}/#website` },
+    author: { '@id': PERSON_ID },
+    publisher: { '@id': PERSON_ID },
+    ...details,
+  };
+}
+
+function tienLenGame(origin, lang) {
+  return cardGame(origin, {
+    '@id': `${origin}/#game`,
+    name: SITE,
+    alternateName: ['Tien Len', 'Thirteen', 'Vietnamese poker', 'Tiến lên miền Nam'],
+    url: `${origin}/`,
+    description: lang === 'vi' ? HOME_DESCRIPTION_VI : HOME_DESCRIPTION,
+    image: `${origin}${IMAGE}`,
+    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 4 },
+  });
+}
+
+function hokmGame(origin, lang) {
+  return cardGame(origin, {
+    '@id': `${origin}/hokm#game`,
+    name: HOKM,
+    alternateName: ['حکم', 'Court Piece', 'Rang', 'Rung'],
+    url: `${origin}/hokm`,
+    description: lang === 'vi' ? HOKM_DESCRIPTION_VI : HOKM_DESCRIPTION,
+    image: `${origin}${HOKM_IMAGE}`,
+    numberOfPlayers: { '@type': 'QuantitativeValue', value: 2 },
+  });
+}
+
+function structuredData(page, origin) {
+  return { '@context': 'https://schema.org', '@graph': [person(), ...page.data(origin, page.lang)] };
+}
+
+function breadcrumbs(page, origin) {
+  const localUrl = (base) => origin + (page.lang === 'vi' ? viPath(base) : base);
+  const trail = [
+    [SITE, '/'],
+    ...(page.parent ? [[PUBLIC_PAGES[page.parent][page.lang].name, page.parent]] : []),
+    [page.name, page.base],
+  ];
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: SITE, item: home },
-      { '@type': 'ListItem', position: 2, name: page.name, item: url },
-    ],
+    itemListElement: trail.map(([name, base], i) => ({ '@type': 'ListItem', position: i + 1, name, item: localUrl(base) })),
   };
 }
 
@@ -230,13 +304,14 @@ function jsonLd(data) {
 
 function headTags(page, origin, pathname) {
   const url = `${origin}${pathname}`;
+  const image = escapeHtml(origin + (page.hokm ? HOKM_IMAGE : IMAGE));
   const description = page.description || HOME_DESCRIPTION;
   const tags = [
     `<title>${escapeHtml(page.title)}</title>`,
     `<meta name="description" content="${escapeHtml(description)}" />`,
     page.noindex
       ? '<meta name="robots" content="noindex" />'
-      : `<link rel="canonical" href="${escapeHtml(url)}" />`,
+      : `<link rel="canonical" href="${escapeHtml(url)}" />\n  <meta name="robots" content="max-image-preview:large" />`,
   ];
   if (page.base) {
     const en = escapeHtml(origin + page.base);
@@ -251,11 +326,11 @@ function headTags(page, origin, pathname) {
     `<meta property="og:title" content="${escapeHtml(page.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(description)}" />`,
     `<meta property="og:url" content="${escapeHtml(url)}" />`,
-    `<meta property="og:image" content="${escapeHtml(origin + IMAGE)}" />`,
-    `<meta name="twitter:image" content="${escapeHtml(origin + IMAGE)}" />`,
+    `<meta property="og:image" content="${image}" />`,
+    `<meta name="twitter:image" content="${image}" />`,
   );
-  if (page.home) tags.push(jsonLd(structuredData(origin, page.lang)));
-  else if (page.name) tags.push(jsonLd(breadcrumbs(page, origin, url)));
+  if (page.name) tags.push(jsonLd(breadcrumbs(page, origin)));
+  if (page.data) tags.push(jsonLd(structuredData(page, origin)));
   return tags.join('\n  ');
 }
 
@@ -267,6 +342,11 @@ function renderPage(template, page, origin, pathname) {
     html = html.replace(/<meta name="theme-color" content="[^"]*"/, `<meta name="theme-color" content="${GAME_THEME}"`);
   } else {
     html = html.replace(/<meta name="viewport" content="[^"]*"/, `<meta name="viewport" content="${ZOOMABLE_VIEWPORT}"`);
+  }
+  if (page.hokm) {
+    html = html
+      .replace(/<meta property="og:site_name" content="[^"]*"/, `<meta property="og:site_name" content="${HOKM}"`)
+      .replace(/<meta property="og:image:alt" content="[^"]*"/, `<meta property="og:image:alt" content="${HOKM_IMAGE_ALT}"`);
   }
   if (page.lang === 'vi') {
     html = html
@@ -292,13 +372,17 @@ function llmsTxt(origin) {
   return [
     `# ${SITE}`,
     '',
-    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has a score tracker for games played in person. The site is in English and Vietnamese.`,
+    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has two-player ${HOKM} (حکم, Court Piece, Rang) and a score tracker for games played in person. The site is in English and Vietnamese.`,
+    '',
+    `Made by [${AUTHOR.name}](${AUTHOR.url}). [GitHub](${AUTHOR.github}), [LinkedIn](${AUTHOR.linkedin}).`,
     '',
     '## Pages',
     '',
     link('Home', '/', 'what the game is, a short how-to-play, our house scoring rules and the chip leaderboard'),
     link('Rules', '/rules', 'full rules of tiến lên miền Nam with a glossary of Vietnamese terms'),
     link('Play online', '/play', 'create or join a room, play Quick Match, or play against bots'),
+    link('Play Hokm', '/hokm', 'the Persian trump card game, one on one against a friend or the bot'),
+    link('Hokm rules', '/hokm/rules', 'rules for two-player Hokm with a glossary of Persian terms'),
     link('Score tracker', '/scores', 'keep score for games played at the table'),
     link('Privacy policy', '/privacy'),
     link('Terms of use', '/terms'),
@@ -308,6 +392,8 @@ function llmsTxt(origin) {
     link('Trang chủ', '/vi'),
     link('Luật chơi', '/vi/rules'),
     link('Chơi online', '/vi/play'),
+    link('Chơi Hokm', '/vi/hokm'),
+    link('Luật Hokm', '/vi/hokm/rules'),
     link('Ghi điểm', '/vi/scores'),
     '',
   ].join('\n');

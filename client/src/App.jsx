@@ -10,6 +10,7 @@ const ScoreTracker = lazy(() => import('./pages/ScoreTracker.jsx'));
 const Privacy = lazy(() => import('./pages/Privacy.jsx'));
 const Terms = lazy(() => import('./pages/Terms.jsx'));
 const Rules = lazy(() => import('./pages/Rules.jsx'));
+const HokmRules = lazy(() => import('./pages/HokmRules.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const EmoteReview = lazy(() => import('./pages/EmoteReview.jsx'));
@@ -24,6 +25,7 @@ function Page({ path }) {
   if (path === '/privacy') return <Privacy />;
   if (path === '/terms') return <Terms />;
   if (path === '/rules') return <Rules />;
+  if (path === '/hokm/rules') return <HokmRules />;
   if (SCORES_PATH.test(path)) return <ScoreTracker />;
   if (path === '/profile') return <Profile />;
   if (path === '/admin') return <Admin />;
@@ -35,7 +37,7 @@ function Page({ path }) {
   return <NotFound />;
 }
 
-const DARK_PAGES = ['/play'];
+const DARK_PAGES = ['/play', '/hokm/rules'];
 
 export default function App({ pathname = window.location.pathname }) {
   const { prefixed, path } = splitPath(pathname);

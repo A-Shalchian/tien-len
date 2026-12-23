@@ -1,4 +1,5 @@
 import { useLang } from '../i18n/index.jsx';
+import SiteFooter from '../components/SiteFooter.jsx';
 import { MiniHand } from './Landing.jsx';
 import './landing.css';
 import './rules.css';
@@ -28,7 +29,7 @@ const GLOSSARY = [
   ['Bích, chuồn, rô, cơ', 'Spades, clubs, diamonds and hearts, from low to high.'],
 ];
 
-function Section({ title, children }) {
+export function Section({ title, children }) {
   return (
     <section>
       <h2 className="lp-h3">{title}</h2>
@@ -37,7 +38,7 @@ function Section({ title, children }) {
   );
 }
 
-function List({ items }) {
+export function List({ items }) {
   const { t } = useLang();
   return (
     <ul className="lp-list">
@@ -53,7 +54,7 @@ export default function Rules() {
       <article className="lp-page">
         <h1 className="lp-h2 lp-legal-title">{t('How to play Tiến Lên')}</h1>
         <p className="lp-lead">
-          {t('The full rules of tiến lên miền Nam, the southern version this site plays. Also known as Tien Len or Thirteen.')}
+          {t('The full rules of tiến lên miền Nam, the southern version this site plays. Also known as Tien Len, Thirteen or Vietnamese poker.')}
         </p>
 
         <Section title={t('How many players and cards?')}>
@@ -147,6 +148,7 @@ export default function Rules() {
           <a className="lp-btn lp-btn-gold" href={href('/play')}>{t('Play online')}</a>
         </p>
       </article>
+      <SiteFooter />
     </div>
   );
 }

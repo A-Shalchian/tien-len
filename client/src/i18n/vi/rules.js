@@ -1,6 +1,6 @@
 export default {
   'How to play Tiến Lên': 'Luật chơi Tiến Lên',
-  'The full rules of tiến lên miền Nam, the southern version this site plays. Also known as Tien Len or Thirteen.':
+  'The full rules of tiến lên miền Nam, the southern version this site plays. Also known as Tien Len, Thirteen or Vietnamese poker.':
     'Luật đầy đủ của tiến lên miền Nam, kiểu chơi mà trang này dùng.',
 
   'How many players and cards?': 'Mấy người chơi, mỗi người mấy lá?',

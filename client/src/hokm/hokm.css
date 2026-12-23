@@ -253,6 +253,14 @@
 
 .hk-how li { margin-bottom: 8px; }
 
+.hk-rules-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--hk-gold);
+  text-underline-offset: 3px;
+}
+
 .hk-table {
   position: fixed;
   inset: 0;

@@ -8,7 +8,10 @@ const out = path.join(root, 'dist-ssr', 'pages');
 
 const PAGES = {
   '/': null,
+  '/play': 'src/GameApp.jsx',
   '/rules': 'src/pages/Rules.jsx',
+  '/hokm': 'src/hokm/HokmApp.jsx',
+  '/hokm/rules': 'src/pages/HokmRules.jsx',
   '/privacy': 'src/pages/Privacy.jsx',
   '/terms': 'src/pages/Terms.jsx',
 };

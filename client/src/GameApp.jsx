@@ -5,7 +5,7 @@ import Game from './components/Game.jsx';
 import { useLang } from './i18n/index.jsx';
 
 function getRoomCodeFromURL() {
-  const match = window.location.pathname.match(/^\/room\/([A-Z0-9]{4})$/i);
+  const match = globalThis.location?.pathname.match(/^\/room\/([A-Z0-9]{4})$/i);
   return match ? match[1].toUpperCase() : null;
 }
 

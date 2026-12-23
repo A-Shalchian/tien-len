@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_PLACE_POINTS, DEFAULT_PENALTIES } from '../utils/scoring.js';
 import { api } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
+import SiteFooter from '../components/SiteFooter.jsx';
 import './landing.css';
 
 const SEATS = [
@@ -256,7 +257,7 @@ function HowToPlay() {
         {t('Tiến Lên is a Vietnamese card game for 2 to 4 players. Everyone gets 13 cards, and the first player to play them all wins.')}
       </p>
       <p className="lp-text">
-        {t('This site uses tiến lên miền Nam, the southern rules. In English the game is often called Thirteen, or written Tien Len without the accents.')}
+        {t('This site uses tiến lên miền Nam, the southern rules. In English the game is often called Thirteen or Vietnamese poker, or written Tien Len without the accents.')}
       </p>
 
       <div className="lp-ladder" role="img" aria-label={t('Card ranks from lowest to highest: {list}', { list: RANKS.join(', ') })}>
@@ -334,6 +335,20 @@ function HouseRules() {
   );
 }
 
+function OtherGame() {
+  const { t, href } = useLang();
+  return (
+    <section className="lp-section" id="hokm">
+      <h2 className="lp-h2">Hokm <span lang="fa" dir="rtl">حکم</span></h2>
+      <p className="lp-lead">{t('A Persian trump card game for two. Play a friend or the bot.')}</p>
+      <nav className="lp-ctas">
+        <a className="lp-btn" href={href('/hokm')}>{t('Play Hokm')}</a>
+        <a className="lp-btn lp-btn-quiet" href={href('/hokm/rules')}>{t('Hokm rules')}</a>
+      </nav>
+    </section>
+  );
+}
+
 function Leaderboard() {
   const { t, locale, href } = useLang();
   const [rows, setRows] = useState(null);
@@ -394,14 +409,11 @@ export default function Landing() {
       <div className="lp-body">
         <HowToPlay />
         <HouseRules />
+        <OtherGame />
         <Leaderboard />
       </div>
 
-      <footer className="lp-footer">
-        {t('Made for our games with Vy and Thư.')} <a className="lp-inline-link" href={href('/rules')}>{t('Rules')}</a>{' '}
-        <a className="lp-inline-link" href={href('/privacy')}>{t('Privacy')}</a>{' '}
-        <a className="lp-inline-link" href={href('/terms')}>{t('Terms')}</a>
-      </footer>
+      <SiteFooter>{t('Made for our games with Vy and Thư.')}</SiteFooter>
     </div>
   );
 }

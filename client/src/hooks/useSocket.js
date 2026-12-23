@@ -17,7 +17,7 @@ function stored(storage, name) {
   }
 }
 
-const socket = io(SERVER_URL || window.location.origin, {
+const socket = import.meta.env.SSR ? null : io(SERVER_URL || window.location.origin, {
   auth: { key: stored('localStorage', KEY_NAME), tab: stored('sessionStorage', 'tienlen-tab') },
   autoConnect: true,
   reconnection: true,

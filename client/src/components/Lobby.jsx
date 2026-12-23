@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { getMe, signIn } from '../utils/api.js';
 import ConsentGate from '../pages/ConsentGate.jsx';
 import MoneyDisplay from './MoneyDisplay.jsx';
+import SiteFooter from './SiteFooter.jsx';
 import { useLang } from '../i18n/index.jsx';
 
 const STAKE_OPTIONS = [5, 10, 25, 50, 100, 250];
@@ -501,6 +502,7 @@ export default function Lobby({ socket, roomCode, urlRoomCode, onRoomCreated, on
 
         {error && <div className="error-msg">{t(error)}</div>}
       </div>
+      {browsing && <SiteFooter />}
     </div>
   );
 }

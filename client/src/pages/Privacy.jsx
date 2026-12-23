@@ -1,5 +1,6 @@
 import { CONTACT_EMAIL, LEGAL_UPDATED, MIN_AGE } from '../utils/site.js';
 import { useLang } from '../i18n/index.jsx';
+import SiteFooter from '../components/SiteFooter.jsx';
 import './landing.css';
 
 export function LegalPage({ title, lead, children }) {
@@ -17,6 +18,7 @@ export function LegalPage({ title, lead, children }) {
         {children}
         <p className="lp-text lp-muted">{t('Last updated {date}.', { date: updated })}</p>
       </div>
+      <SiteFooter />
     </div>
   );
 }

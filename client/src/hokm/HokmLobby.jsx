@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getMe } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
+import SiteFooter from '../components/SiteFooter.jsx';
 import SuitIcon from './SuitIcon.jsx';
 import { unlockSound } from './sound.js';
 import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
@@ -74,14 +75,16 @@ function Waiting({ waiting, onLeave }) {
 }
 
 export default function HokmLobby({ socket, online, invite, waiting, error, onLeave, onError }) {
-  const { t } = useLang();
-  const [name, setName] = useState(savedName);
+  const { t, href } = useLang();
+  const [name, setName] = useState('');
   const [account, setAccount] = useState(null);
   const [target, setTarget] = useState(7);
-  const [chaos, setChaos] = useState(savedChaos);
+  const [chaos, setChaos] = useState(false);
   const [code, setCode] = useState('');
 
   useEffect(() => {
+    setName((typed) => typed || savedName());
+    setChaos(savedChaos());
     getMe().then((me) => setAccount(me.user ? me.profile?.name || me.user.name : null)).catch(() => {});
   }, []);
 
@@ -121,7 +124,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
         <p className="hk-invite">{t("You're invited to table {code}", { code: invite })}</p>
         {nameField}
         <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => send('join', { code: invite })}>{t('Sit down')}</button>
-        <a className="hk-btn hk-btn-quiet" href="/hokm">{t('Start my own table')}</a>
+        <a className="hk-btn hk-btn-quiet" href={href('/hokm')}>{t('Start my own table')}</a>
       </div>
     );
   } else {
@@ -167,6 +170,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
       <header className="hk-title">
         <Fan />
         <h1>Hokm <span lang="fa" dir="rtl">حکم</span></h1>
+        <p className="hk-note">{t('The Persian trump card game, one on one. Also called Court Piece or Rang.')}</p>
       </header>
       {error && <p className="hk-error" role="alert">{error}</p>}
       {!online && <p className="hk-note" role="status">{t('Connecting...')}</p>}
@@ -181,6 +185,8 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
           ))}
         </ul>
       </details>
+      {!waiting && <a className="hk-rules-link" href={href('/hokm/rules')}>{t('Full Hokm rules')}</a>}
+      {!waiting && <SiteFooter />}
     </div>
   );
 }

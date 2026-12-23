@@ -3,21 +3,17 @@ import { useLang } from '../i18n/index.jsx';
 import { connectHokm, reloadOnce } from './socket.js';
 import { useChat } from './useChat.js';
 import HokmLobby from './HokmLobby.jsx';
-import HokmTable from './HokmTable.jsx';
 import './hokm.css';
 
 function codeFromUrl() {
-  return window.location.pathname.match(/^\/hokm\/([A-Z0-9]{4})$/i)?.[1].toUpperCase() || null;
-}
-
-function showCode(code) {
-  if (codeFromUrl() !== code) history.pushState({}, '', code ? `/hokm/${code}` : '/hokm');
+  return globalThis.location?.pathname.match(/^\/hokm\/([A-Z0-9]{4})$/i)?.[1].toUpperCase() || null;
 }
 
 const REFRESH_AFTER_HAND_MS = 4500;
 
 export default function HokmApp() {
-  const { t } = useLang();
+  const { t, href } = useLang();
+  const [Table, setTable] = useState(null);
   const [socket, setSocket] = useState(null);
   const [online, setOnline] = useState(false);
   const [invite, setInvite] = useState(codeFromUrl);
@@ -27,6 +23,12 @@ export default function HokmApp() {
   const chat = useChat(socket);
   const playing = useRef(false);
   const stale = useRef(false);
+  const home = useRef('/hokm');
+  home.current = href('/hokm');
+
+  const showCode = useCallback((code) => {
+    if (codeFromUrl() !== code) history.pushState({}, '', code ? `/hokm/${code}` : home.current);
+  }, []);
 
   const reset = useCallback(() => {
     playing.current = false;
@@ -37,6 +39,19 @@ export default function HokmApp() {
   }, []);
 
   useEffect(() => {
+    let unmounted = false;
+    import('./HokmTable.jsx').then((module) => {
+      if (!unmounted) setTable(() => module.default);
+    }).catch((err) => {
+      if (!unmounted) setTable(() => { throw err; });
+    });
+    return () => {
+      unmounted = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!Table) return undefined;
     const s = connectHokm();
     s.on('connect', () => {
       setOnline(true);
@@ -87,15 +102,15 @@ export default function HokmApp() {
       window.removeEventListener('popstate', onBack);
       s.disconnect();
     };
-  }, [reset]);
+  }, [Table, reset, showCode]);
 
   const leave = useCallback(() => {
     socket.emit('leave');
     reset();
     showCode(null);
-  }, [socket, reset]);
+  }, [socket, reset, showCode]);
 
-  if (first) return <HokmTable key={first.code} socket={socket} first={first} chat={chat} online={online} onLeave={leave} />;
+  if (first) return <Table key={first.code} socket={socket} first={first} chat={chat} online={online} onLeave={leave} />;
   return (
     <HokmLobby
       socket={socket}

@@ -13,8 +13,10 @@ const TEMPLATE = `<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, user-scalable=no" />
   <title>Default</title>
   <meta name="description" content="Default description" />
+  <meta property="og:site_name" content="Tiến Lên" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="vi_VN" />
+  <meta property="og:image:alt" content="Default alt" />
   <meta name="theme-color" content="#2a0907" />
 </head>
 <body><div id="root"></div></body>
@@ -49,6 +51,8 @@ after(() => {
 });
 
 const get = (p) => fetch(base + p, { redirect: 'manual' });
+const ld = (html) => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+const PERSON = 'https://itsarash.dev/#person';
 
 test('home page gets its own title, canonical, social tags and JSON-LD', async () => {
   const res = await get('/');
@@ -56,18 +60,18 @@ test('home page gets its own title, canonical, social tags and JSON-LD', async (
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('x-robots-tag'), null);
   assert.equal(res.headers.get('cache-control'), 'no-cache');
-  assert.match(html, /<title>Tiến Lên \(Tien Len\) \| Play the Vietnamese card game online<\/title>/);
+  assert.match(html, /<title>Tiến Lên \(Tien Len\) online \| Play Thirteen, the Vietnamese card game<\/title>/);
   assert.match(html, /<link rel="canonical" href="https:\/\/tienlen\.example\/" \/>/);
   assert.match(html, /<meta property="og:image" content="https:\/\/tienlen\.example\/og-image\.png" \/>/);
   assert.match(html, /<script type="application\/ld\+json">/);
   assert.equal(html.match(/name="description"/g).length, 1);
-  assert.doesNotMatch(html, /Default/);
+  assert.doesNotMatch(html, /Default (description|<)/);
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/);
 });
 
 test('each public page has a unique title and a self canonical', async () => {
   const titles = new Set();
-  for (const p of ['/play', '/scores', '/rules', '/privacy', '/terms']) {
+  for (const p of ['/play', '/scores', '/rules', '/hokm/rules', '/privacy', '/terms']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -76,7 +80,7 @@ test('each public page has a unique title and a self canonical', async () => {
     assert.doesNotMatch(html, /VideoGame/, p);
     titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
   }
-  assert.equal(titles.size, 5);
+  assert.equal(titles.size, 6);
 });
 
 test('game pages keep zoom locked and use the dark theme color', async () => {
@@ -86,7 +90,7 @@ test('game pages keep zoom locked and use the dark theme color', async () => {
 });
 
 test('private pages are noindex with no canonical', async () => {
-  for (const p of ['/profile', '/u/abc_123', '/scores/abc123', '/scores/join/abc123', '/room/ABCD', '/admin', '/admin/emotes']) {
+  for (const p of ['/profile', '/u/abc_123', '/scores/abc123', '/scores/join/abc123', '/room/ABCD', '/hokm/ABCD', '/hokm/abcd', '/admin', '/admin/emotes']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -163,12 +167,12 @@ test('robots.txt and sitemap.xml use the configured origin', async () => {
   const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [
     '/', '/vi', '/play', '/vi/play', '/scores', '/vi/scores', '/rules', '/vi/rules',
-    '/privacy', '/vi/privacy', '/terms', '/vi/terms',
+    '/hokm', '/vi/hokm', '/hokm/rules', '/vi/hokm/rules', '/privacy', '/vi/privacy', '/terms', '/vi/terms',
   ].map((p) => ORIGIN + p));
 });
 
 test('vietnamese pages have their own URL, title, language and canonical', async () => {
-  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/privacy', '/vi/terms']) {
+  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/privacy', '/vi/terms']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -184,7 +188,7 @@ test('vietnamese pages have their own URL, title, language and canonical', async
 });
 
 test('public pages link both languages with hreflang and x-default', async () => {
-  const cases = [['/', '/vi'], ['/vi', '/vi'], ['/play', '/vi/play'], ['/vi/terms', '/vi/terms']];
+  const cases = [['/', '/vi'], ['/vi', '/vi'], ['/play', '/vi/play'], ['/hokm', '/vi/hokm'], ['/vi/hokm/rules', '/vi/hokm/rules'], ['/vi/terms', '/vi/terms']];
   for (const [p, vi] of cases) {
     const html = await (await get(p)).text();
     const en = vi === '/vi' ? '/' : vi.replace(/^\/vi/, '');
@@ -196,7 +200,7 @@ test('public pages link both languages with hreflang and x-default', async () =>
 });
 
 test('vietnamese prefixes only exist for public pages', async () => {
-  for (const p of ['/vi/room/ABCD', '/vi/profile', '/vi/u/abc', '/vi/nope', '/vietnam']) {
+  for (const p of ['/vi/room/ABCD', '/vi/hokm/ABCD', '/vi/profile', '/vi/u/abc', '/vi/nope', '/vietnam']) {
     const res = await get(p);
     assert.equal(res.status, 404, p);
   }
@@ -213,25 +217,67 @@ test('llms.txt lists the main pages in both languages', async () => {
   assert.match(res.headers.get('content-type'), /text\/plain/);
   assert.match(text, /^# Tiến Lên$/m);
   assert.match(text, /^> /m);
-  for (const p of ['/', '/rules', '/play', '/scores', '/vi', '/vi/rules']) {
+  for (const p of ['/', '/rules', '/play', '/hokm', '/hokm/rules', '/scores', '/vi', '/vi/rules', '/vi/hokm/rules']) {
     assert.ok(text.includes(`](${ORIGIN}${p})`), p);
   }
 });
 
-test('subpages carry breadcrumbs and the home page names an organization as publisher', async () => {
-  const ld = (html) => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+test('hokm pages are indexable with their own preview image', async () => {
+  for (const p of ['/hokm', '/vi/hokm', '/hokm/rules']) {
+    const res = await get(p);
+    const html = await res.text();
+    assert.equal(res.status, 200, p);
+    assert.equal(res.headers.get('x-robots-tag'), null, p);
+    assert.doesNotMatch(html, /noindex/, p);
+    assert.match(html, /حکم/, p);
+    assert.ok(html.includes(`<meta property="og:image" content="${ORIGIN}/og-hokm.png" />`), p);
+    assert.match(html, /<meta property="og:site_name" content="Hokm" \/>/, p);
+  }
+  assert.match(await (await get('/hokm')).text(), /user-scalable=no/);
+  assert.doesNotMatch(await (await get('/hokm/rules')).text(), /user-scalable=no/);
+});
+
+test('hokm table links get a preview that names the table', async () => {
+  const html = await (await get('/hokm/abcd')).text();
+  assert.match(html, /<title>Join Hokm table ABCD<\/title>/);
+  assert.ok(html.includes(`<meta property="og:image" content="${ORIGIN}/og-hokm.png" />`));
+  assert.match(html, /<meta property="og:image:alt" content="Hokm title/);
+  assert.equal(ld(html).length, 0);
+});
+
+test('one person is the author of the site and both games', async () => {
+  const [home] = ld(await (await get('/')).text());
+  const people = home['@graph'].filter((node) => node['@type'] === 'Person');
+  assert.equal(people.length, 1);
+  assert.equal(people[0]['@id'], PERSON);
+  assert.equal(people[0].name, 'Arash Shalchian');
+  assert.deepEqual(people[0].sameAs, [
+    'https://itsarash.dev/', 'https://github.com/A-Shalchian', 'https://www.linkedin.com/in/a-shalchian',
+  ]);
+  const authored = home['@graph'].filter((node) => ['WebSite', 'VideoGame'].includes(node['@type']));
+  assert.deepEqual(authored.map((node) => node['@id']), [`${ORIGIN}/#website`, `${ORIGIN}/#game`, `${ORIGIN}/hokm#game`]);
+  for (const node of authored) assert.deepEqual(node.author, { '@id': PERSON }, node['@id']);
+
+  const [crumbs, hokm] = ld(await (await get('/hokm')).text());
+  assert.equal(crumbs['@type'], 'BreadcrumbList');
+  assert.deepEqual(hokm['@graph'].map((node) => node['@type']), ['Person', 'WebSite', 'VideoGame']);
+  assert.ok(hokm['@graph'][2].alternateName.includes('Court Piece'));
+});
+
+test('subpages carry breadcrumbs and the home page names an organization', async () => {
   const [crumbs] = ld(await (await get('/vi/terms')).text());
   assert.equal(crumbs['@type'], 'BreadcrumbList');
   assert.deepEqual(crumbs.itemListElement.map((i) => [i.name, i.item]), [
     ['Tiến Lên', `${ORIGIN}/vi`],
     ['Điều khoản sử dụng', `${ORIGIN}/vi/terms`],
   ]);
+  const [nested] = ld(await (await get('/hokm/rules')).text());
+  assert.deepEqual(nested.itemListElement.map((i) => i.item), [`${ORIGIN}/`, `${ORIGIN}/hokm`, `${ORIGIN}/hokm/rules`]);
   const [home] = ld(await (await get('/')).text());
   const byType = Object.fromEntries(home['@graph'].map((node) => [node['@type'], node]));
   assert.equal(byType.Organization['@id'], `${ORIGIN}/#organization`);
   assert.equal(byType.Organization.logo.url, `${ORIGIN}/icon-512.png`);
-  assert.deepEqual(byType.WebSite.publisher, { '@id': `${ORIGIN}/#organization` });
-  assert.deepEqual(byType.VideoGame.publisher, { '@id': `${ORIGIN}/#organization` });
+  assert.deepEqual(byType.Organization.founder, { '@id': PERSON });
   assert.equal(ld(await (await get('/room/ABCD')).text()).length, 0);
 });
 

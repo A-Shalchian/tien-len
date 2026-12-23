@@ -10,8 +10,8 @@ export default {
 
   'Tiến Lên is a Vietnamese card game for 2 to 4 players. Everyone gets 13 cards, and the first player to play them all wins.':
     'Tiến Lên là game bài của người Việt cho 2 đến 4 người. Mỗi người 13 lá, ai đánh hết bài trước là thắng.',
-  'This site uses tiến lên miền Nam, the southern rules. In English the game is often called Thirteen, or written Tien Len without the accents.':
-    'Trang này chơi theo luật tiến lên miền Nam. Tiếng Anh thường gọi là Thirteen, hoặc viết không dấu là Tien Len.',
+  'This site uses tiến lên miền Nam, the southern rules. In English the game is often called Thirteen or Vietnamese poker, or written Tien Len without the accents.':
+    'Trang này chơi theo luật tiến lên miền Nam. Tiếng Anh thường gọi là Thirteen hoặc Vietnamese poker, hoặc viết không dấu là Tien Len.',
   'Card ranks from lowest to highest: {list}': 'Thứ tự lá bài từ nhỏ đến lớn: {list}',
   '3 is the lowest': '3 nhỏ nhất',
   '2 is the highest': 'Heo (2) lớn nhất',
@@ -45,6 +45,9 @@ export default {
   'Instant win': 'Tới trắng',
   'You can change every value when you start a session in the score tracker.':
     'Bạn có thể đổi mọi mức điểm khi tạo phiên trong Ghi điểm.',
+
+  'A Persian trump card game for two. Play a friend or the bot.': 'Game bài Ba Tư có chất chủ, dành cho hai người. Chơi với bạn hoặc với máy.',
+  'Play Hokm': 'Chơi Hokm',
 
   'Chip leaders': 'Bảng xếp hạng chip',
   "Everyone starts with {n} chips. Online Quick Match games move them. Score tracker sessions are private and don't count.":

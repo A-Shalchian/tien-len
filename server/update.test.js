@@ -108,6 +108,7 @@ test('an update keeps a running hand: same cards, table, turn and time left', as
   seats[first].emit('play-cards', { cardIds: [low] });
   const before = await Promise.all(played);
   const dropped = seats.map((s) => until(s, 'disconnect'));
+  await wait(100);
   assert.deepEqual(await old.game.handOff(1000), { unfinished: 0, handedOver: 1 });
   assert.deepEqual(await Promise.all(dropped), ['transport close', 'transport close']);
 
@@ -124,7 +125,7 @@ test('an update keeps a running hand: same cards, table, turn and time left', as
   const b = await comeBack(fresh.url, who[1]);
   assert.deepEqual(b.state.state.hand, before[1].hand);
   const clock = await going;
-  assert.ok(clock.turnMsLeft > 19000 && clock.turnMsLeft <= 23000);
+  assert.ok(clock.turnMsLeft > 20000 && clock.turnMsLeft < 22950, `${clock.turnMsLeft} ms left`);
   assert.deepEqual(clock.away, []);
 
   const next = [a.socket, b.socket][1 - first];
@@ -196,6 +197,47 @@ test('a waiting room keeps its code and players, and the game can still start', 
   const started = until(g2, 'game-start');
   h2.emit('start-game');
   assert.equal((await started).players.length, 2);
+});
+
+test('a waiting room is still there for a host who loses connection for a moment', async () => {
+  const { url } = await listen();
+  const host = person();
+  const h = await client(url, host);
+  h.emit('create-room', { nickname: 'Host', maxPlayers: 2 });
+  const { roomCode } = await until(h, 'room-created');
+  h.disconnect();
+  await wait(50);
+  const h2 = await client(url, host);
+  const back = until(h2, 'player-joined');
+  h2.emit('rejoin', { playing: true });
+  assert.equal((await back).roomCode, roomCode);
+  const guest = await client(url, person());
+  const started = until(h2, 'game-start');
+  guest.emit('join-room', { roomCode, nickname: 'Guest' });
+  assert.equal((await started).players.length, 2);
+
+  const again = await client(url, person());
+  again.emit('create-room', { nickname: 'Again', maxPlayers: 2 });
+  const { roomCode: closing } = await until(again, 'room-created');
+  again.emit('leave-room');
+  await wait(50);
+  const late = await client(url, person());
+  late.emit('join-room', { roomCode: closing, nickname: 'Late' });
+  assert.match((await until(late, 'join-error')).error, /not found/);
+});
+
+test('a table that is still being picked up when the next update hits moves on', async () => {
+  const store = memoryStore();
+  const old = await listen({ store });
+  const { who } = await friends(old.url);
+  await old.game.handOff(1000);
+  let slow = true;
+  const middle = await listen({ store: { ...store, claim: async () => { const tables = await store.claim(); if (slow) await wait(150); return tables; } } });
+  await wait(20);
+  await middle.game.handOff(1000);
+  slow = false;
+  const fresh = await listen({ store });
+  await comeBack(fresh.url, who[0]);
 });
 
 test('Quick Match hands moved over and over pay out once each and lose no chips', async () => {

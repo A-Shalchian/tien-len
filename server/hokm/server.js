@@ -55,6 +55,7 @@ export function createHokmServer(io, deps = {}) {
   let draining = false;
   let handedOff = false;
   let claiming = Boolean(store);
+  let claimNow = Promise.resolve();
 
   function safely(where, fn) {
     try {
@@ -427,7 +428,8 @@ export function createHokmServer(io, deps = {}) {
     const until = Date.now() + claimForMs;
     while (!handedOff && Date.now() < until) {
       try {
-        await claimTables();
+        claimNow = claimTables();
+        await claimNow;
       } catch (err) {
         onError(err, 'claim tables');
       }
@@ -655,6 +657,7 @@ export function createHokmServer(io, deps = {}) {
   async function handOff(maxMs) {
     if (!store) return drain(maxMs);
     handedOff = true;
+    await claimNow.catch(() => {});
     const open = [...rooms.values()];
     for (const room of open) {
       clearTimeout(room.emptyTimer);

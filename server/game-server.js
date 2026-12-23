@@ -86,6 +86,7 @@ export function createGameServer(io, deps) {
   const claimForMs = deps.claimForMs ?? 300000;
   const seeking = new Map();
   let claiming = Boolean(store);
+  let claimNow = Promise.resolve();
   let draining = false;
   let handedOff = false;
   const isEmoteEnabled = deps.isEmoteEnabled || ((id) => CORE_EMOTE_IDS.includes(id));
@@ -543,7 +544,8 @@ export function createGameServer(io, deps) {
     const until = Date.now() + claimForMs;
     while (!handedOff && Date.now() < until) {
       try {
-        await claimTables();
+        claimNow = claimTables();
+        await claimNow;
       } catch (err) {
         onError(err, 'claim tables');
       }
@@ -854,6 +856,7 @@ export function createGameServer(io, deps) {
   async function handOff(maxMs) {
     if (!store) return drain(maxMs);
     handedOff = true;
+    await claimNow.catch(() => {});
     const open = [...rooms.values()];
     open.forEach(stopTimers);
     try {

@@ -177,7 +177,7 @@ function leaveSeat(socketId, { left }) {
   if (!seat) return null;
 
   const handLive = room.game && !room.game.handOver;
-  const keep = room.game && (handLive || !left);
+  const keep = handLive || !left;
   if (keep) {
     seat.away = true;
     seat.left = left;
@@ -191,7 +191,8 @@ function leaveSeat(socketId, { left }) {
     deleteRoom(room);
     return { room, seat, away: keep, closed: true };
   }
-  if (room.host === seat.id && activeHumans(room).length > 0) room.host = activeHumans(room)[0].id;
+  const waitForHost = !room.game && keep;
+  if (room.host === seat.id && !waitForHost && activeHumans(room).length > 0) room.host = activeHumans(room)[0].id;
   return { room, seat, away: keep, closed: false };
 }
 
@@ -394,7 +395,7 @@ function roomsHostedBy(conn) {
   const owner = ownerKey(conn);
   return [...rooms.values()].filter((room) => {
     const host = room.players.find((p) => p.id === room.host);
-    return !room.ranked && host && !host.away && host.owner === owner;
+    return !room.ranked && host && (!host.away || !room.game) && host.owner === owner;
   });
 }
 

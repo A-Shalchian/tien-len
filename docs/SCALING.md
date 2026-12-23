@@ -7,7 +7,7 @@ Written 2026-10-06. Prices come from the Render and Neon pricing pages in Octobe
 - One Node process on Render's free plan (service `tien-len`). It sleeps after 15 minutes with no traffic, and the next visitor waits about 50 s.
 - Express 4 serves the API and the built React app. Socket.IO 4 runs the games. Better Auth handles Google sign-in.
 - Neon Postgres through `pg`, with a pool of 5 connections (`server/db.js`).
-- Rooms, games, the matchmaking queue and rejoin seats live in Maps in `server/rooms.js`. A restart or deploy ends every live Tiến Lên game after its current hand. Hokm tables are saved to `hokm_tables` on shutdown and the new server takes them over.
+- Rooms, games, the matchmaking queue and rejoin seats live in Maps in `server/rooms.js`. On shutdown the server saves open tables to `tienlen_tables` and `hokm_tables`, and the new server takes them over. A crash still ends every live game.
 - Bots run on timers inside the same process.
 - Render already compresses responses with Brotli. The live site returns `content-encoding: br`.
 
@@ -73,7 +73,6 @@ Assumptions:
 What breaks first:
 
 - The free plan sleeps. The first visitor waits about 50 s.
-- Every deploy ends live games.
 - Nothing limits requests or socket events.
 
 What to change:
@@ -128,7 +127,7 @@ Cost estimate: about $90 to $160 (Render $7 to $25, Neon $40 to $80, bandwidth a
 
 What breaks first:
 
-- One process. It sends about 3,000 messages a second and runs every bot timer on one CPU core. A crash or deploy ends 2,500 games at once.
+- One process. It sends about 3,000 messages a second and runs every bot timer on one CPU core. A crash ends 2,500 games at once.
 - You cannot just add a second instance. Each instance has its own Maps in `rooms.js`, so players in one room could land on different instances and never see each other.
 - Render has no sticky sessions, and Socket.IO's long-polling fallback needs them.
 - Bandwidth is about 3 TB a month and is now the largest bill.

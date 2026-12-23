@@ -65,7 +65,7 @@ const game = createGameServer(io, {
   isEmoteEnabled: (id) => emotes.isEnabled(id),
 });
 
-const hokm = createHokmServer(io, { getUser: getUserFromHeaders, loadPlayer });
+const hokm = createHokmServer(io, { getUser: getUserFromHeaders, loadPlayer, isEmoteEnabled: (id) => emotes.isEnabled(id) });
 
 app.use('/api/admin', createAdminRouter({
   live: game.live,

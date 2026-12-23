@@ -3,6 +3,8 @@ import { getMe } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
 import SuitIcon from './SuitIcon.jsx';
 import { unlockSound } from './sound.js';
+import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
+import { savedDeck, savedChaos, saveChaos } from './prefs.js';
 
 const NAME_KEY = 'hokm-name';
 const TARGETS = [3, 5, 7];
@@ -74,6 +76,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
   const [name, setName] = useState(savedName);
   const [account, setAccount] = useState(null);
   const [target, setTarget] = useState(7);
+  const [chaos, setChaos] = useState(savedChaos);
   const [code, setCode] = useState('');
 
   useEffect(() => {
@@ -90,6 +93,13 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
     onError(null);
     unlockSound();
     socket.emit(event, { nickname, ...data });
+  };
+
+  const create = (bot) => send('create', { target, chaos, deck: savedDeck(), bot });
+
+  const toggleChaos = () => {
+    saveChaos(!chaos);
+    setChaos(!chaos);
   };
 
   const nameField = account ? (
@@ -122,8 +132,12 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
             <button key={n} type="button" aria-pressed={target === n} onClick={() => setTarget(n)}>{t('{n} points', { n })}</button>
           ))}
         </fieldset>
-        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => send('create', { target })}>{t('Play a friend')}</button>
-        <button type="button" className="hk-btn" disabled={!online} onClick={() => send('create', { target, bot: true })}>{t('Play the bot')}</button>
+        <button type="button" className="hk-switch" role="switch" aria-checked={chaos} onClick={toggleChaos}>
+          <span><b>{t('Chaos mode')}</b><small>{t('2 random abilities each, every hand')}</small></span>
+          <i aria-hidden="true" />
+        </button>
+        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{t('Play a friend')}</button>
+        <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{t('Play the bot')}</button>
         <form
           className="hk-join"
           onSubmit={(e) => {
@@ -158,6 +172,12 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
       <details className="hk-how">
         <summary>{t('How to play')}</summary>
         <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+        <p>{t('Chaos mode: use each ability once, on your turn, before you move.')}</p>
+        <ul>
+          {Object.keys(ABILITY_NAMES).map((id) => (
+            <li key={id}><AbilityIcon id={id} /><span><b>{t(ABILITY_NAMES[id])}.</b> {t(ABILITY_NOTES[id])}</span></li>
+          ))}
+        </ul>
       </details>
     </div>
   );

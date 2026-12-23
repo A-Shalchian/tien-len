@@ -71,6 +71,11 @@ const SOUNDS = {
   tick: (at) => tone(at, { freq: 1050, length: 0.05, gain: 0.08, type: 'square' }),
   hakem: (at) => chord(at, [392, 466, 587, 784], 0.1, { gain: 0.12, type: 'triangle' }),
   trump: (at) => chord(at, [294, 440, 587, 740], 0.05, { gain: 0.11, length: 0.7, type: 'triangle' }),
+  power: (at) => {
+    tone(at, { freq: 220, to: 1240, length: 0.32, gain: 0.12, type: 'triangle' });
+    chord(at + 0.22, [932, 1245], 0.07, { gain: 0.08, length: 0.3 });
+  },
+  pop: (at) => tone(at, { freq: 420, to: 900, length: 0.09, gain: 0.12 }),
   win: (at) => chord(at, [523, 659, 784, 1047], 0.12, { gain: 0.14 }),
   lose: (at) => chord(at, [440, 392, 330], 0.16, { gain: 0.1 }),
 };

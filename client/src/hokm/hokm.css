@@ -457,6 +457,238 @@
   pointer-events: none;
 }
 
+.hk-icon:disabled { opacity: 0.45; cursor: default; }
+.hk-icon-sound { margin-right: -2px; }
+.hk-scores { margin: 0 auto; }
+
+.hk-bolts { display: flex; gap: 3px; }
+.hk-bolts svg { width: 9px; fill: var(--hk-turquoise); }
+
+.hk-powers {
+  position: absolute;
+  left: 12px;
+  top: calc(max(8px, env(safe-area-inset-top)) + 104px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hk-powers button {
+  width: 74px;
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border: 1.5px solid var(--hk-turquoise);
+  border-radius: 14px;
+  background: rgba(10, 74, 82, 0.94);
+  color: var(--hk-paper);
+  font: 600 0.68rem 'Be Vietnam Pro', system-ui, sans-serif;
+  cursor: pointer;
+  transition: transform 0.14s, opacity 0.2s;
+  animation: hk-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.hk-powers button:nth-child(2) { animation-delay: 0.1s; }
+.hk-powers button:active:not(:disabled) { transform: scale(0.9); }
+
+.hk-powers button:disabled {
+  border-color: var(--hk-line);
+  background: rgba(7, 22, 49, 0.82);
+  color: var(--hk-soft);
+  cursor: default;
+}
+
+.hk-powers .hk-spent { opacity: 0.4; text-decoration: line-through; }
+
+.hk-power-icon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hk-tools {
+  position: absolute;
+  right: 10px;
+  bottom: max(7px, env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+}
+
+.hk-shade {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: 0;
+  background: rgba(3, 10, 24, 0.5);
+}
+
+.hk-sheet {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  bottom: calc(max(7px, env(safe-area-inset-bottom)) + 54px);
+  width: min(360px, calc(100% - 20px));
+  max-height: min(430px, 64vh);
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--hk-line);
+  border-radius: 18px;
+  background: #0b2348;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  animation: hk-rise 0.24s ease-out;
+}
+
+.hk-emotes {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.hk-emotes button {
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(185, 200, 224, 0.1);
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hk-emotes button:active { transform: scale(0.86); }
+.hk-emotes img { object-fit: contain; }
+
+.hk-decks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.hk-decks button {
+  padding: 8px 6px 6px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: rgba(185, 200, 224, 0.1);
+  color: var(--hk-paper);
+  font: 600 0.8rem 'Be Vietnam Pro', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.hk-decks button[aria-pressed='true'] { border-color: var(--hk-gold); }
+.hk-decks canvas { display: block; width: 100%; margin-bottom: 6px; }
+
+.hk-pop {
+  position: absolute;
+  left: 26px;
+  z-index: 1;
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: hk-emote 2.6s ease both;
+}
+
+.hk-pop-them { top: calc(max(8px, env(safe-area-inset-top)) + 92px); }
+.hk-pop-me { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 48px); }
+.hk-pop img { object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)); }
+.hk-pop b { font-size: 4.6rem; font-weight: 400; line-height: 1; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)); }
+
+.hk-pop i {
+  position: absolute;
+  left: calc(4px + var(--at) * 13px);
+  bottom: 20px;
+  font-size: 1.7rem;
+  font-style: normal;
+  animation: hk-float 1.5s calc(var(--at) * 0.09s) ease-out both;
+}
+
+.hk-pop i:nth-of-type(even) { --drift: -26px; }
+
+.hk-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 10, 24, 0.55);
+}
+
+.hk-countdown {
+  position: absolute;
+  left: calc(50% - 75px);
+  top: 34%;
+  width: 150px;
+  height: 150px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(7, 22, 49, 0.88);
+  color: var(--hk-gold);
+  font: 800 6rem/1 'Bricolage Grotesque', system-ui, sans-serif;
+  pointer-events: none;
+  animation: hk-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.hk-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 16px;
+  border: 1px solid var(--hk-line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--hk-paper);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hk-switch b { display: block; font-weight: 600; }
+.hk-switch small { color: var(--hk-soft); font-size: 0.85rem; }
+
+.hk-switch i {
+  position: relative;
+  width: 50px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: rgba(185, 200, 224, 0.28);
+  transition: background 0.2s;
+}
+
+.hk-switch i::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--hk-paper);
+  transition: transform 0.2s;
+}
+
+.hk-switch[aria-checked='true'] { border-color: var(--hk-turquoise); background: rgba(47, 181, 170, 0.16); }
+.hk-switch[aria-checked='true'] i { background: var(--hk-turquoise); }
+.hk-switch[aria-checked='true'] i::after { transform: translateX(20px); }
+
+.hk-how p { margin: 10px 0 8px; color: var(--hk-soft); }
+.hk-how ul { padding: 0; color: var(--hk-soft); list-style: none; }
+.hk-how ul li { display: flex; align-items: center; gap: 12px; }
+.hk-how ul b { color: var(--hk-paper); font-weight: 600; }
+
 .hk-actions {
   position: absolute;
   left: 0;
@@ -541,6 +773,9 @@
   background: var(--hk-gold);
   color: #1b1503;
   font: 800 1.5rem 'Bricolage Grotesque', system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .hk-toast {
@@ -627,6 +862,21 @@
   from { transform: scale(0); }
 }
 
+@keyframes hk-emote {
+  0% { transform: scale(0); }
+  10% { transform: scale(1.25) rotate(-8deg); }
+  18% { transform: scale(1) rotate(4deg); }
+  26% { transform: rotate(0); }
+  85% { transform: none; opacity: 1; }
+  100% { transform: translateY(-24px); opacity: 0; }
+}
+
+@keyframes hk-float {
+  from { transform: none; opacity: 0; }
+  20% { opacity: 1; }
+  to { transform: translate(var(--drift, 22px), -170px) rotate(24deg); opacity: 0; }
+}
+
 @keyframes hk-rise {
   from { transform: translateY(40px); opacity: 0; }
 }
@@ -645,16 +895,17 @@
 
 @media (min-width: 700px) {
   .hk-actions { bottom: calc(60px + min(150px, 24vh)); }
-  .hk-plate { left: 20px; }
+  .hk-plate, .hk-powers { left: 20px; }
   .hk-trump, .hk-stock { right: 20px; }
 }
 
 @media (max-height: 500px) {
   .hk-plate-them { top: 56px; }
   .hk-stock { display: none; }
+  .hk-powers { flex-direction: row; top: 106px; }
   .hk-effect .hk-suit { width: 84px; padding: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hk-fan-card, .hk-crown, .hk-trump, .hk-suits button, .hk-result, .hk-effect { animation: none; }
+  .hk-fan-card, .hk-crown, .hk-trump, .hk-suits button, .hk-result, .hk-effect, .hk-powers button, .hk-sheet, .hk-pop, .hk-pop i, .hk-countdown { animation: none; }
 }

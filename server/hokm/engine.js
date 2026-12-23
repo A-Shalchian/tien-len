@@ -6,11 +6,15 @@ export const OPENING_CARDS = 6;
 export const KEEP_COUNT = 3;
 export const TRICKS_TO_WIN = 7;
 export const TARGETS = [3, 5, 7];
+export const ABILITIES = ['spy', 'swap', 'hurry', 'fog'];
+export const ABILITIES_PER_HAND = 2;
 
 const PRIVATE_FIELDS = {
   keep: ['kept', 'tossed'],
   peek: ['card'],
   draw: ['next'],
+  spy: ['card'],
+  clear: ['hand'],
 };
 
 export function createDeck() {
@@ -36,9 +40,10 @@ export function sortHand(cards) {
 
 export const other = (p) => 1 - p;
 
-export function createMatch(target = 7) {
+export function createMatch(target = 7, chaos = false) {
   return {
     target,
+    chaos,
     scores: [0, 0],
     hakem: null,
     phase: 'idle',
@@ -50,6 +55,9 @@ export function createMatch(target = 7) {
     trump: null,
     trick: [],
     tricks: [0, 0],
+    abilities: [[], []],
+    hurry: [false, false],
+    fog: [null, null],
     result: null,
   };
 }
@@ -75,6 +83,9 @@ export function startHand(match, deck = shuffle(createDeck())) {
     trump: null,
     trick: [],
     tricks: [0, 0],
+    abilities: [0, 1].map(() => (match.chaos ? shuffle(ABILITIES).slice(0, ABILITIES_PER_HAND).map((id) => ({ id, used: false })) : [])),
+    hurry: [false, false],
+    fog: [null, null],
     result: null,
   });
   return [{ t: 'shuffle' }, { t: 'deal', first: match.hakem, hands: [...match.hands] }];
@@ -145,20 +156,32 @@ function finishHand(match, winner) {
   match.scores[winner] += points;
   match.result = { winner, points, kot, hakem: match.hakem, tricks: [...match.tricks] };
   match.hakem = winner;
+  match.fog = [null, null];
   match.turn = null;
   match.phase = match.scores[winner] >= match.target ? 'matchOver' : 'handOver';
   return { t: 'hand', ...match.result, matchOver: match.phase === 'matchOver' };
 }
 
+function shownId(match, p, card) {
+  return match.fog[p] ? `fog${match.fog[p].indexOf(card)}` : card.id;
+}
+
 function play(match, p, id) {
-  const card = match.hands[p].find((c) => c.id === id);
+  const fogged = Boolean(match.fog[p]);
+  const card = match.hands[p].find((c) => shownId(match, p, c) === id);
   if (!card) return { error: 'That card is not in your hand' };
   if (!legalCards(match, p).includes(card)) return { error: 'You have to follow suit' };
   match.hands[p] = match.hands[p].filter((c) => c !== card);
   match.trick.push({ p, card });
   const events = [{ t: 'play', p, card }];
+  if (fogged) {
+    events[0].slot = id;
+    match.fog[p] = null;
+  }
+  const cleared = { t: 'clear', p, hand: match.hands[p] };
   if (match.trick.length < 2) {
     match.turn = other(p);
+    if (fogged) events.push(cleared);
     return { events };
   }
   const [lead, reply] = match.trick;
@@ -169,7 +192,45 @@ function play(match, p, id) {
   match.turn = winner;
   events.push({ t: 'trick', winner, cut, tricks: [...match.tricks] });
   if (match.tricks[winner] === TRICKS_TO_WIN) events.push(finishHand(match, winner));
+  else if (fogged) events.push(cleared);
   return { events };
+}
+
+const POWERS = {
+  spy(match, p) {
+    const theirs = match.hands[other(p)];
+    return { t: 'spy', p, card: theirs[randomInt(theirs.length)] };
+  },
+  swap(match, p) {
+    const cards = match.hands.map((hand) => hand[randomInt(hand.length)]);
+    const event = { t: 'swap', p, cards, blind: match.fog.map(Boolean) };
+    match.hands = match.hands.map((hand, q) => sortHand(hand.map((c) => (c === cards[q] ? cards[other(q)] : c))));
+    match.fog = match.fog.map((order, q) => order && order.map((c) => (c === cards[q] ? cards[other(q)] : c)));
+    return event;
+  },
+  hurry(match, p) {
+    match.hurry[other(p)] = true;
+    return { t: 'hurry', p };
+  },
+  fog(match, p) {
+    match.fog[other(p)] = shuffle(match.hands[other(p)]);
+    return { t: 'fog', p };
+  },
+};
+
+function canUse(match, p, id) {
+  if (match.turn !== p || match.hands.some((hand) => hand.length === 0)) return false;
+  return match.phase === 'play' || (match.phase === 'draw' && id !== 'fog');
+}
+
+export function usableAbilities(match, p) {
+  return match.abilities[p].filter((a) => !a.used && canUse(match, p, a.id)).map((a) => a.id);
+}
+
+export function useAbility(match, p, id) {
+  if (!usableAbilities(match, p).includes(id)) return { error: 'You cannot use that now' };
+  match.abilities[p].find((a) => a.id === id).used = true;
+  return { events: [POWERS[id](match, p)] };
 }
 
 const ACTIONS = {
@@ -182,7 +243,9 @@ const ACTIONS = {
 export function act(match, p, action) {
   if (match.turn !== p) return { error: 'Not your turn' };
   if (action.type !== match.phase || !Object.hasOwn(ACTIONS, action.type)) return { error: 'Too late for that' };
-  return ACTIONS[action.type](match, p, action);
+  const outcome = ACTIONS[action.type](match, p, action);
+  if (!outcome.error) match.hurry[p] = false;
+  return outcome;
 }
 
 export function randomAction(match) {
@@ -191,11 +254,15 @@ export function randomAction(match) {
   if (match.phase === 'keep') return { type: 'keep', ids: shuffle(match.hands[p]).slice(0, KEEP_COUNT).map((c) => c.id) };
   if (match.phase === 'trump') return { type: 'trump', suit: pick(SUITS) };
   if (match.phase === 'draw') return { type: 'draw', take: randomInt(2) === 1 };
-  return { type: 'play', id: pick(legalCards(match, p)).id };
+  return { type: 'play', id: shownId(match, p, pick(legalCards(match, p))) };
 }
 
 export function eventFor(event, viewer) {
   if (event.t === 'deal') return { ...event, hands: event.hands.map((h, p) => (p === viewer ? h : null)) };
+  if (event.t === 'swap') {
+    const { cards, blind, ...rest } = event;
+    return blind[viewer] ? rest : { ...rest, lost: cards[viewer], gained: cards[other(viewer)] };
+  }
   const hidden = PRIVATE_FIELDS[event.t];
   if (!hidden || event.p === viewer) return event;
   return Object.fromEntries(Object.entries(event).filter(([key]) => !hidden.includes(key)));
@@ -210,14 +277,18 @@ export function viewFor(match, viewer) {
     phase: match.phase,
     turn: match.turn,
     trump: match.trump,
-    hand: match.hands[viewer],
+    hand: match.fog[viewer] ? match.fog[viewer].map((c) => ({ id: shownId(match, viewer, c) })) : match.hands[viewer],
     counts: match.hands.map((h) => h.length),
     stock: match.stock.length,
     discards: match.discards.length,
     drawn: match.phase === 'draw' && match.turn === viewer ? match.drawn : null,
     trick: match.trick,
     tricks: match.tricks,
-    legal: legalCards(match, viewer).map((c) => c.id),
+    legal: legalCards(match, viewer).map((c) => shownId(match, viewer, c)),
+    chaos: match.chaos,
+    abilities: match.abilities[viewer].map((a) => ({ ...a, ready: !a.used && canUse(match, viewer, a.id) })),
+    theirAbilities: match.abilities[other(viewer)].filter((a) => !a.used).length,
+    hurry: match.hurry,
     result: match.result,
   };
 }

@@ -1,5 +1,8 @@
 export const TURN_MS = 10000;
 export const NEXT_HAND_MS = 12000;
+export const HURRY_MS = 3000;
+export const RESUME_MS = 3000;
+export const SPY_MS = 3000;
 
 export const SHUFFLE_MS = 2500;
 export const ACE_FINALE_MS = 2300;
@@ -21,6 +24,11 @@ const DURATIONS = {
   play: () => 480,
   trick: () => 1150,
   hand: () => 600,
+  spy: () => SPY_MS + 900,
+  swap: () => 2100,
+  hurry: () => 1100,
+  fog: () => 1300,
+  clear: () => 450,
 };
 
 export function eventMs(event) {

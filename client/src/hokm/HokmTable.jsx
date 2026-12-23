@@ -5,9 +5,13 @@ import { TURN_MS } from './timing.js';
 import { SUITS, SUIT_NAMES } from './cardArt.js';
 import { playSound, unlockSound, isMuted, setMuted } from './sound.js';
 import SuitIcon from './SuitIcon.jsx';
+import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
+import { EmoteSheet, EmotePop } from './EmoteSheet.jsx';
+import DeckPicker from './DeckPicker.jsx';
+import { saveDeck } from './prefs.js';
 
 const TRICKS_TO_WIN = 7;
-const cardName = (card, t) => t('{rank} of {suit}', { rank: card.rank, suit: t(SUIT_NAMES[card.suit]) });
+const cardName = (card, t) => (card.rank ? t('{rank} of {suit}', { rank: card.rank, suit: t(SUIT_NAMES[card.suit]) }) : t('Hidden card'));
 
 function useSecondsLeft(deadline) {
   const [left, setLeft] = useState(null);
@@ -24,26 +28,27 @@ function useSecondsLeft(deadline) {
   return left;
 }
 
-function Timer({ deadline, mine }) {
+function Timer({ deadline, budget, mine }) {
   const left = useSecondsLeft(deadline);
   const urgent = left !== null && left <= 3;
   useEffect(() => {
     if (mine && urgent && left > 0) playSound('tick');
   }, [mine, urgent, left]);
   if (left === null) return null;
-  const delay = deadline - Date.now() - TURN_MS;
+  const total = budget || TURN_MS;
+  const delay = deadline - Date.now() - total;
   return (
     <span className={`hk-timer ${urgent ? 'hk-urgent' : ''}`}>
       <svg viewBox="0 0 40 40" aria-hidden="true">
         <circle cx="20" cy="20" r="17" />
-        <circle key={deadline} className="hk-timer-run" cx="20" cy="20" r="17" pathLength="1" style={{ animationDuration: `${TURN_MS}ms`, animationDelay: `${delay}ms` }} />
+        <circle key={deadline} className="hk-timer-run" cx="20" cy="20" r="17" pathLength="1" style={{ animationDuration: `${total}ms`, animationDelay: `${delay}ms` }} />
       </svg>
-      <span>{Math.min(left, TURN_MS / 1000)}</span>
+      <span>{Math.min(left, Math.ceil(total / 1000))}</span>
     </span>
   );
 }
 
-function Plate({ seat, view, p, active, deadline, mine }) {
+function Plate({ seat, view, p, active, deadline, budget, mine }) {
   const { t } = useLang();
   return (
     <div className={`hk-plate ${mine ? 'hk-plate-me' : 'hk-plate-them'} ${active ? 'hk-active' : ''}`}>
@@ -57,7 +62,12 @@ function Plate({ seat, view, p, active, deadline, mine }) {
       <span className="hk-pips" role="img" aria-label={t('{n} tricks', { n: view.tricks[p] })}>
         {Array.from({ length: TRICKS_TO_WIN }, (_, i) => <i key={i} className={i < view.tricks[p] ? 'hk-won' : ''} />)}
       </span>
-      {active && <Timer deadline={deadline} mine={mine} />}
+      {!mine && view.theirAbilities > 0 && (
+        <span className="hk-bolts" role="img" aria-label={t('{n} abilities left', { n: view.theirAbilities })}>
+          {Array.from({ length: view.theirAbilities }, (_, i) => <svg key={i} viewBox="0 0 12 18"><path d="M7 0 0 10h5l-1 8 8-11H7Z" /></svg>)}
+        </span>
+      )}
+      {active && <Timer deadline={deadline} budget={budget} mine={mine} />}
     </div>
   );
 }
@@ -88,6 +98,25 @@ function Result({ view, seats, deadline, onReady, onLeave }) {
   );
 }
 
+function Paused({ paused, seats, you, onResume, onLeave }) {
+  const { t } = useLang();
+  const left = useSecondsLeft(paused.until);
+  useEffect(() => {
+    if (left > 0) playSound('tick');
+  }, [left]);
+  if (paused.until) return <p className="hk-countdown" key={left} role="status">{left || ''}</p>;
+  return (
+    <div className="hk-veil">
+      <div className="hk-result" role="dialog" aria-label={t('Paused')}>
+        <h2>{t('Paused')}</h2>
+        <p className="hk-note">{paused.by === you ? t('You paused the game. Take your time.') : t('{name} paused the game', { name: seats[paused.by].name })}</p>
+        <button type="button" className="hk-btn hk-btn-main" onClick={onResume}>{t('Resume')}</button>
+        <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{t('Leave table')}</button>
+      </div>
+    </div>
+  );
+}
+
 export default function HokmTable({ socket, first, online, onLeave }) {
   const { t } = useLang();
   const canvasRef = useRef(null);
@@ -105,16 +134,26 @@ export default function HokmTable({ socket, first, online, onLeave }) {
   const [broken, setBroken] = useState(false);
   const [quiet, setQuiet] = useState(isMuted);
   const [leaving, setLeaving] = useState(false);
+  const [budget, setBudget] = useState(null);
+  const [deck, setDeck] = useState(first.deck);
+  const [paused, setPaused] = useState(first.paused);
+  const [sheet, setSheet] = useState(null);
+  const [pops, setPops] = useState([]);
 
   const { you } = view;
-  const myTurn = !busy && !sent && view.turn === you;
+  const myTurn = !busy && !sent && !paused && view.turn === you;
 
   const send = useCallback((action) => {
     setSent(true);
     socket.emit('act', action);
   }, [socket]);
 
-  latest.current = { view, myTurn, picked, send, t };
+  const spend = (id) => {
+    setSent(true);
+    socket.emit('ability', { id });
+  };
+
+  latest.current = { view, myTurn, picked, send, t, seats, deck };
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -126,6 +165,8 @@ export default function HokmTable({ socket, first, online, onLeave }) {
     let alive = true;
     let running = false;
     let effectTimer;
+    let pauseTimer;
+    const popTimers = new Set();
 
     const togglePick = (id) => setPicked((now) => {
       if (now.includes(id)) return now.filter((x) => x !== id);
@@ -159,8 +200,17 @@ export default function HokmTable({ socket, first, online, onLeave }) {
         if (e.t === 'hakem') setView((v) => ({ ...v, hakem: e.p }));
         if (e.t === 'trump') setView((v) => ({ ...v, trump: e.suit }));
       },
-    });
+    }, first.deck);
     sceneRef.current = scene;
+
+    let shownDeck = first.deck;
+    const changeDeck = (id) => {
+      if (id === shownDeck) return false;
+      shownDeck = id;
+      setDeck(id);
+      scene.setDeck(id);
+      return true;
+    };
 
     const run = async () => {
       if (running) return;
@@ -181,6 +231,8 @@ export default function HokmTable({ socket, first, online, onLeave }) {
         if (events.some((e) => e.t === 'shuffle')) setView((v) => ({ ...v, phase: 'intro', turn: null, trump: null, tricks: [0, 0], result: null }));
         else setView((v) => ({ ...v, turn: next.turn, phase: v.phase === next.phase ? v.phase : 'moving' }));
         setDeadline(update.deadline);
+        setBudget(update.budget);
+        changeDeck(update.deck);
         await scene.play(backlog ? [] : events, next);
         if (!alive) return;
         setView(next);
@@ -196,6 +248,7 @@ export default function HokmTable({ socket, first, online, onLeave }) {
     const stamped = (update) => ({ ...update, deadline: update.msLeft === null ? null : Date.now() + update.msLeft });
     queue.current = queue.current.map(stamped);
     const onUpdate = (update) => {
+      setPaused((now) => (update.paused ? update.paused : now?.until ? now : null));
       queue.current.push(stamped(update));
       if (scene.ready) run();
     };
@@ -204,11 +257,49 @@ export default function HokmTable({ socket, first, online, onLeave }) {
       onUpdate(update);
     };
     const onSeats = (data) => setSeats(data.seats);
+    const onPaused = ({ by }) => {
+      clearTimeout(pauseTimer);
+      for (const update of queue.current) update.deadline = null;
+      setPaused({ by });
+      setDeadline(null);
+      setSheet(null);
+      playSound('pop');
+    };
+    const onResumed = ({ waitMs, msLeft, budget: total }) => {
+      const at = msLeft === null ? null : Date.now() + msLeft;
+      const last = queue.current.at(-1);
+      if (last) last.deadline = at;
+      else {
+        setDeadline(at);
+        setBudget(total);
+      }
+      setPaused({ until: Date.now() + waitMs });
+      clearTimeout(pauseTimer);
+      pauseTimer = setTimeout(() => setPaused(null), waitMs);
+    };
+    const onDeck = ({ deck: id, by }) => {
+      const { seats: now, view: { you: me }, t: say } = latest.current;
+      if (changeDeck(id) && by !== me) setToast(say('{name} changed the cards', { name: now[by].name }));
+    };
+    const onEmote = ({ p, id }) => {
+      const key = `${Date.now()}-${Math.random()}`;
+      setPops((list) => [...list.filter((x) => x.p !== p), { key, p, id }]);
+      playSound('pop');
+      const timer = setTimeout(() => {
+        popTimers.delete(timer);
+        setPops((list) => list.filter((x) => x.key !== key));
+      }, 2600);
+      popTimers.add(timer);
+    };
     const onNotice = ({ text }) => setToast(latest.current.t(text));
     socket.on('update', onUpdate);
     socket.on('rejected', onRejected);
     socket.on('seats', onSeats);
     socket.on('notice', onNotice);
+    socket.on('paused', onPaused);
+    socket.on('resumed', onResumed);
+    socket.on('deck', onDeck);
+    socket.on('emote', onEmote);
 
     scene.init()
       .then(() => {
@@ -224,6 +315,12 @@ export default function HokmTable({ socket, first, online, onLeave }) {
     return () => {
       alive = false;
       clearTimeout(effectTimer);
+      clearTimeout(pauseTimer);
+      popTimers.forEach(clearTimeout);
+      socket.off('paused', onPaused);
+      socket.off('resumed', onResumed);
+      socket.off('deck', onDeck);
+      socket.off('emote', onEmote);
       socket.off('update', onUpdate);
       socket.off('rejected', onRejected);
       socket.off('seats', onSeats);
@@ -242,13 +339,35 @@ export default function HokmTable({ socket, first, online, onLeave }) {
     unlockSound();
   };
 
+  const pickDeck = (id) => {
+    saveDeck(id);
+    setSheet(null);
+    socket.emit('deck', { deck: id });
+  };
+
+  const sendEmote = (id) => {
+    setSheet(null);
+    socket.emit('emote', { id });
+  };
+
   let prompt = null;
-  if (!busy && view.turn !== null && !myTurn && !sent) {
+  if (!busy && !paused && view.turn !== null && !myTurn && !sent) {
     const waits = {
       keep: '{name} is choosing 3 cards', trump: '{name} is choosing hokm', draw: '{name} is at the deck', play: "{name}'s turn",
     };
     prompt = t(waits[view.phase], { name: seats[1 - you].name });
   }
+
+  let playPrompt = view.trick.length > 0 ? t('Your turn. Beat it if you can') : t('Your turn. Lead a card');
+  if (view.hand[0] && !view.hand[0].rank) playPrompt = t('Fog! Pick a card blind');
+
+  const effectText = (e) => {
+    if (e.t === 'trump') return t('{suit} is hokm', { suit: t(SUIT_NAMES[e.suit]) });
+    const mine = e.p === you;
+    const { name } = seats[e.p];
+    if (e.t === 'hakem') return mine ? t('You are hakem') : t('{name} is hakem', { name });
+    return mine ? t(ABILITY_NAMES[e.id]) : t('{name}: {ability}', { name, ability: t(ABILITY_NAMES[e.id]) });
+  };
 
   return (
     <div className="hk-table" onPointerDown={unlockSound}>
@@ -261,13 +380,16 @@ export default function HokmTable({ socket, first, online, onLeave }) {
         <p className="hk-scores" aria-label={t('Score {a} to {b}, first to {n}', { a: view.scores[you], b: view.scores[1 - you], n: view.target })}>
           <span>{t('You')}</span><b>{view.scores[you]}</b><i>/{view.target}</i><b>{view.scores[1 - you]}</b><span>{seats[1 - you].name}</span>
         </p>
-        <button type="button" className="hk-icon" onClick={toggleSound} aria-pressed={quiet} aria-label={quiet ? t('Turn sound on') : t('Turn sound off')}>
+        <button type="button" className="hk-icon hk-icon-sound" onClick={toggleSound} aria-pressed={quiet} aria-label={quiet ? t('Turn sound on') : t('Turn sound off')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" />{quiet ? <path d="m17 9 5 6m0-6-5 6" /> : <path d="M17 9a4 4 0 0 1 0 6m2.5-9a8 8 0 0 1 0 12" />}</svg>
+        </button>
+        <button type="button" className="hk-icon" disabled={Boolean(paused) || view.phase === 'matchOver'} onClick={() => socket.emit('pause')} aria-label={t('Pause')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13m7-13v13" /></svg>
         </button>
       </div>
 
-      <Plate seat={seats[1 - you]} view={view} p={1 - you} active={view.turn === 1 - you} deadline={deadline} />
-      <Plate seat={seats[you]} view={view} p={you} active={view.turn === you} deadline={deadline} mine />
+      <Plate seat={seats[1 - you]} view={view} p={1 - you} active={view.turn === 1 - you} deadline={deadline} budget={budget} />
+      <Plate seat={seats[you]} view={view} p={you} active={view.turn === you} deadline={deadline} budget={budget} mine />
 
       {view.trump && (
         <div className="hk-trump" key={view.trump}>
@@ -276,6 +398,26 @@ export default function HokmTable({ socket, first, online, onLeave }) {
         </div>
       )}
       {view.phase === 'draw' && <p className="hk-stock">{t('{n} left', { n: view.stock + 1 })}</p>}
+
+      {view.abilities?.length > 0 && view.phase !== 'intro' && !view.result && (
+        <div className="hk-powers" role="group" aria-label={t('Abilities')}>
+          {view.abilities.map((a) => (
+            <button key={a.id} type="button" className={a.used ? 'hk-spent' : ''} disabled={!myTurn || !a.ready} title={t(ABILITY_NOTES[a.id])} onClick={() => spend(a.id)}>
+              <AbilityIcon id={a.id} />
+              <span>{t(ABILITY_NAMES[a.id])}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="hk-tools">
+        <button type="button" className="hk-icon" aria-expanded={sheet === 'deck'} onClick={() => setSheet(sheet === 'deck' ? null : 'deck')} aria-label={t('Change the cards')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="4" width="10" height="14.5" rx="2" /><path d="M6.5 7.5 4.8 8a1.6 1.6 0 0 0-1 2l3 9.4a1.6 1.6 0 0 0 2 1l3-.9" /></svg>
+        </button>
+        <button type="button" className="hk-icon" aria-expanded={sheet === 'emotes'} onClick={() => setSheet(sheet === 'emotes' ? null : 'emotes')} aria-label={t('Emotes')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5a4.2 4.2 0 0 0 7 0M9 9.5v.1m6-.1v.1" /></svg>
+        </button>
+      </div>
 
       <div className="hk-actions">
         {prompt && <p className="hk-prompt" role="status">{prompt}</p>}
@@ -304,7 +446,7 @@ export default function HokmTable({ socket, first, online, onLeave }) {
           </div>
         )}
         {myTurn && view.phase === 'play' && (
-          <p className="hk-prompt" role="status">{view.trick.length > 0 ? t('Your turn. Beat it if you can') : t('Your turn. Lead a card')}</p>
+          <p className="hk-prompt" role="status">{playPrompt}</p>
         )}
       </div>
 
@@ -328,10 +470,21 @@ export default function HokmTable({ socket, first, online, onLeave }) {
         <div className="hk-effect" key={effect.key} role="status">
           {effect.t === 'trump' && <SuitIcon suit={effect.suit} />}
           <strong>
-            {effect.t === 'hakem'
-              ? (effect.p === you ? t('You are hakem') : t('{name} is hakem', { name: seats[effect.p].name }))
-              : t('{suit} is hokm', { suit: t(SUIT_NAMES[effect.suit]) })}
+            {effect.t === 'power' && <AbilityIcon id={effect.id} />}
+            {effectText(effect)}
           </strong>
+        </div>
+      )}
+      {pops.map(({ key, p, id }) => <EmotePop key={key} id={id} mine={p === you} name={seats[p].name} />)}
+      {sheet && <button type="button" className="hk-shade" onClick={() => setSheet(null)} aria-label={t('Close')} />}
+      {sheet && (
+        <div className="hk-sheet">
+          {sheet === 'emotes' ? <EmoteSheet onSend={sendEmote} /> : (
+            <>
+              <p className="hk-note">{t('Changes the cards for both of you.')}</p>
+              <DeckPicker deck={deck} onPick={pickDeck} />
+            </>
+          )}
         </div>
       )}
       {toast && <p className="hk-toast" role="status">{toast}</p>}
@@ -339,6 +492,7 @@ export default function HokmTable({ socket, first, online, onLeave }) {
       {!busy && view.result && (
         <Result view={view} seats={seats} deadline={deadline} onReady={() => socket.emit('ready')} onLeave={onLeave} />
       )}
+      {paused && <Paused paused={paused} seats={seats} you={you} onResume={() => socket.emit('resume')} onLeave={() => setLeaving(true)} />}
       {leaving && (
         <div className="hk-result" role="dialog" aria-label={t('Leave table')}>
           <h2>{t('Leave this game?')}</h2>

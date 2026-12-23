@@ -1,4 +1,4 @@
-import { SUITS, KEEP_COUNT, rankValue, legalCards, beats } from './engine.js';
+import { SUITS, KEEP_COUNT, rankValue, legalCards, beats, randomAction } from './engine.js';
 
 const JACK = 9;
 
@@ -42,6 +42,7 @@ function choosePlay(match, p) {
 
 export function botAction(match) {
   const p = match.turn;
+  if (match.fog[p] || match.hurry[p]) return randomAction(match);
   const hand = match.hands[p];
   if (match.phase === 'keep') return { type: 'keep', ids: chooseKeep(hand, match.trump) };
   if (match.phase === 'trump') return { type: 'trump', suit: bestSuit(hand) };

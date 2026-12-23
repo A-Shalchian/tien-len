@@ -1,0 +1,23 @@
+import { DEFAULT_DECK, isDeck } from './decks.js';
+
+function read(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const savedDeck = () => (isDeck(read('hokm-deck')) ? read('hokm-deck') : DEFAULT_DECK);
+export const saveDeck = (id) => write('hokm-deck', id);
+export const savedChaos = () => read('hokm-chaos') === 'true';
+export const saveChaos = (on) => write('hokm-chaos', String(on));

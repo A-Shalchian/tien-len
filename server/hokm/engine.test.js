@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createDeck, shuffle, createMatch, startMatch, startHand, act, randomAction, legalCards, beats, eventFor, viewFor, other,
+  usableAbilities, useAbility, ABILITIES,
 } from './engine.js';
 import { botAction } from './bot.js';
 
@@ -159,5 +160,115 @@ test('random and bot players always finish whole matches with legal moves', () =
       assert.ok(steps++ < 2000);
     }
     assert.ok(Math.max(...match.scores) >= 3);
+  }
+});
+
+function chaosPlay(hands, abilities) {
+  const match = createMatch(7, true);
+  Object.assign(match, {
+    phase: 'play', hakem: 0, turn: 0, trump: 'H', hands: hands.map((h) => h.map(card)),
+    abilities: abilities.map((ids) => ids.map((id) => ({ id, used: false }))),
+  });
+  return match;
+}
+
+test('abilities are dealt only in chaos mode, two different ones each', () => {
+  const plain = createMatch();
+  startMatch(plain);
+  assert.deepEqual(plain.abilities, [[], []]);
+  const match = createMatch(7, true);
+  startMatch(match);
+  for (const own of match.abilities) {
+    assert.equal(new Set(own.map((a) => a.id)).size, 2);
+    assert.ok(own.every((a) => ABILITIES.includes(a.id) && !a.used));
+  }
+  assert.deepEqual(usableAbilities(match, match.hakem), []);
+  const view = viewFor(match, 0);
+  assert.equal(view.theirAbilities, 2);
+  assert.deepEqual(view.abilities.map((a) => a.id), match.abilities[0].map((a) => a.id));
+});
+
+test('an ability works once, only on your own turn, and never spends the turn', () => {
+  const match = chaosPlay([['KS', '3C'], ['2S', 'AD']], [['spy', 'hurry'], ['hurry']]);
+  assert.ok(useAbility(match, 1, 'hurry').error);
+  assert.ok(useAbility(match, 0, 'fog').error);
+  assert.ok(useAbility(match, 0, '__proto__').error);
+  const { events: [spied] } = useAbility(match, 0, 'spy');
+  assert.ok(match.hands[1].includes(eventFor(spied, 0).card));
+  assert.equal(eventFor(spied, 1).card, undefined);
+  assert.equal(match.turn, 0);
+  assert.ok(useAbility(match, 0, 'spy').error);
+});
+
+test('hurry lasts until the other player moves', () => {
+  const match = chaosPlay([['KS', '3C'], ['2S', 'AD']], [['hurry'], []]);
+  useAbility(match, 0, 'hurry');
+  act(match, 0, { type: 'play', id: 'KS' });
+  assert.deepEqual(match.hurry, [false, true]);
+  act(match, 1, { type: 'play', id: 'AD' });
+  assert.deepEqual(match.hurry, [false, true]);
+  act(match, 1, { type: 'play', id: '2S' });
+  assert.deepEqual(match.hurry, [false, false]);
+});
+
+test('a swap trades one card each and tells both sides what moved', () => {
+  const match = chaosPlay([['KS', '3C'], ['2S', 'AD']], [['swap'], []]);
+  const before = match.hands.map((h) => h.map((c) => c.id));
+  const { events: [swapped] } = useAbility(match, 0, 'swap');
+  const mine = eventFor(swapped, 0);
+  const theirs = eventFor(swapped, 1);
+  assert.equal(mine.cards, undefined);
+  assert.equal(mine.lost, theirs.gained);
+  assert.equal(mine.gained, theirs.lost);
+  assert.ok(before[0].includes(mine.lost.id) && before[1].includes(mine.gained.id));
+  assert.ok(match.hands[0].includes(mine.gained) && match.hands[1].includes(mine.lost));
+  assert.deepEqual(match.hands.map((h) => h.length), [2, 2]);
+});
+
+test('fog hides a hand from its own player until they play one card', () => {
+  const match = chaosPlay([['KS', '3C', '4C'], ['2S', 'AD', '7H']], [['fog', 'swap'], []]);
+  useAbility(match, 0, 'fog');
+  const secret = () => JSON.stringify(viewFor(match, 1));
+  for (const id of ['2S', 'AD', '7H']) assert.ok(!secret().includes(`"${id}"`));
+  const { events: [swapped] } = useAbility(match, 0, 'swap');
+  assert.equal(eventFor(swapped, 1).gained, undefined);
+  assert.equal(eventFor(swapped, 1).lost, undefined);
+  assert.ok(match.fog[1].every((c) => match.hands[1].includes(c)));
+  act(match, 0, { type: 'play', id: match.hands[0][0].id });
+  const { legal } = viewFor(match, 1);
+  assert.match(act(match, 1, { type: 'play', id: legalCards(match, 1)[0].id }).error, /not in your hand/);
+  const expected = legalCards(match, 1).map((c) => match.fog[1].indexOf(c));
+  assert.deepEqual(legal, expected.map((i) => `fog${i}`));
+  const { events } = act(match, 1, { type: 'play', id: legal[0] });
+  assert.equal(events[0].slot, legal[0]);
+  assert.equal(events.at(-1).t, 'clear');
+  assert.equal(eventFor(events.at(-1), 0).hand, undefined);
+  assert.deepEqual(eventFor(events.at(-1), 1).hand, match.hands[1]);
+  assert.deepEqual(viewFor(match, 1).hand, match.hands[1]);
+});
+
+test('chaos matches always finish and never lose or copy a card', () => {
+  for (let i = 0; i < 60; i++) {
+    const match = createMatch(3, true);
+    startMatch(match);
+    let steps = 0;
+    let used = 0;
+    while (match.phase !== 'matchOver') {
+      if (match.phase === 'handOver') startHand(match);
+      const [power] = usableAbilities(match, match.turn);
+      if (power && steps % 3 === 0) {
+        assert.equal(useAbility(match, match.turn, power).error, undefined);
+        used++;
+      }
+      if (match.phase === 'play') {
+        const cards = ownedCards(match).map((c) => c.id);
+        assert.equal(new Set(cards).size, cards.length);
+        assert.ok(Math.abs(match.hands[0].length - match.hands[1].length) <= 1);
+      }
+      const { error } = act(match, match.turn, match.turn === 0 ? botAction(match) : randomAction(match));
+      assert.equal(error, undefined);
+      assert.ok(steps++ < 2000);
+    }
+    assert.ok(used > 0);
   }
 });

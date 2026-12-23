@@ -51,10 +51,10 @@ function until(socket, event, matches = () => true, ms = 8000) {
   });
 }
 
-async function table(target = url) {
+async function table(target = url, options = {}) {
   const a = await client(target);
   const b = await client(target);
-  a.emit('create', { nickname: 'Ana', target: 3 });
+  a.emit('create', { nickname: 'Ana', target: 3, ...options });
   const { code } = await until(a, 'waiting');
   const started = [until(a, 'update'), until(b, 'update')];
   b.emit('join', { code: code.toLowerCase(), nickname: 'Ben' });
@@ -168,9 +168,9 @@ test('when a player leaves, a bot plays their cards', async () => {
 
 test('junk payloads never throw', async () => {
   const { a } = await table();
-  const junk = [undefined, null, 1, 'x', [], [null], {}, { type: '__proto__' }, { type: 'constructor' }, { type: 'keep', ids: 5 },
+  const junk = [undefined, { id: 'spy' }, { id: {} }, { deck: '__proto__' }, { deck: {} }, null, 1, 'x', [], [null], {}, { type: '__proto__' }, { type: 'constructor' }, { type: 'keep', ids: 5 },
     { type: 'keep', ids: [null, {}, 3] }, { type: 'trump', suit: {} }, { type: 'draw', take: 'yes' }, { type: 'play', id: {} }, { code: {} }, { target: 'x' }];
-  for (const event of ['act', 'ready', 'rejoin', 'join']) for (const data of junk) a.emit(event, data);
+  for (const event of ['act', 'ready', 'rejoin', 'join', 'ability', 'deck', 'emote', 'pause', 'resume']) for (const data of junk) a.emit(event, data);
   const probe = await client();
   probe.emit('create', { nickname: { a: 1 }, target: 99 });
   assert.equal((await until(probe, 'waiting')).target, 7);
@@ -191,4 +191,108 @@ test('a deploy closes idle tables and lets a running hand finish', async () => {
   assert.match((await notice).text, /will finish/);
   await done;
   assert.deepEqual(await drained, { unfinished: 0 });
+});
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test('either player can pause and resume, and nothing moves while paused', async () => {
+  const { url: target } = await listen({ turnMs: 300, resumeMs: 200 });
+  const { a, b, forA } = await table(target);
+  const mover = forA.view.turn === 0 ? a : b;
+  const moves = [];
+  a.on('update', (u) => moves.push(Date.now()));
+  const paused = [until(a, 'paused'), until(b, 'paused')];
+  a.emit('pause');
+  assert.deepEqual(await Promise.all(paused), [{ by: 0 }, { by: 0 }]);
+  const refused = until(mover, 'rejected');
+  mover.emit('act', { type: 'trump', suit: 'H' });
+  const state = await refused;
+  assert.match(state.error, /paused/);
+  assert.deepEqual(state.paused, { by: 0 });
+  assert.equal(state.msLeft, null);
+  await wait(700);
+  assert.equal(moves.length, 0);
+  const resumed = until(a, 'resumed');
+  const moved = until(a, 'update', (u) => u.events[0]?.auto);
+  const from = Date.now();
+  b.emit('resume');
+  const clock = await resumed;
+  assert.equal(clock.waitMs, 200);
+  assert.ok(clock.msLeft > 200 && clock.msLeft <= 500);
+  await moved;
+  assert.ok(Date.now() - from >= 190);
+});
+
+test('a player who drops during a pause comes back to a paused table', async () => {
+  const { url: target } = await listen({ botTakeoverMs: 20, emptyRoomMs: 60, resumeMs: 0 });
+  const { a, b, code } = await table(target);
+  const paused = until(b, 'paused');
+  a.emit('pause');
+  await paused;
+  const { key } = a.auth;
+  a.disconnect();
+  b.disconnect();
+  await wait(250);
+  const back = await client(target, key);
+  const state = until(back, 'update');
+  back.emit('rejoin');
+  assert.equal((await state).code, code);
+  assert.deepEqual((await state).paused, { by: 0 });
+  const resumed = until(back, 'resumed');
+  back.emit('resume');
+  await resumed;
+});
+
+test('a new deck or emote reaches both players and bad ones are ignored', async () => {
+  const { a, b, forA } = await table(url, { deck: 'neon' });
+  assert.equal(forA.deck, 'neon');
+  const decks = [until(a, 'deck'), until(b, 'deck')];
+  b.emit('deck', { deck: 'nope' });
+  b.emit('deck', { deck: 'carpet' });
+  assert.deepEqual(await Promise.all(decks), [{ deck: 'carpet', by: 1 }, { deck: 'carpet', by: 1 }]);
+  const emotes = [until(a, 'emote'), until(b, 'emote')];
+  a.emit('emote', { id: '<b>hi</b>' });
+  a.emit('emote', { id: '🔥' });
+  a.emit('emote', { id: '😂' });
+  assert.deepEqual(await Promise.all(emotes), [{ p: 0, id: '🔥' }, { p: 0, id: '🔥' }]);
+});
+
+test('hurry up cuts the next move to 3 seconds and spends the ability', async () => {
+  const { url: target } = await listen({ turnMs: 60000, hurryMs: 3000 });
+  for (let tries = 0; tries < 40; tries++) {
+    const { a, b, forA, forB } = await table(target, { chaos: true });
+    assert.equal(forA.view.chaos, true);
+    const seats = [a, b];
+    const mine = [forA, forB].findIndex((u) => u.view.hakem === u.view.you && u.view.abilities.some((x) => x.id === 'hurry'));
+    if (mine < 0) {
+      a.emit('leave');
+      b.emit('leave');
+      continue;
+    }
+    const me = seats[mine];
+    const them = seats[1 - mine];
+    const early = until(me, 'rejected');
+    me.emit('ability', { id: 'hurry' });
+    await early;
+    const theirs = until(them, 'update', (u) => u.view.phase === 'keep' && u.view.turn === 1 - mine);
+    me.emit('act', { type: 'trump', suit: 'S' });
+    me.emit('act', { type: 'keep', ids: (mine === 0 ? forA : forB).view.hand.slice(0, 3).map((c) => c.id) });
+    const { view } = await theirs;
+    const draw = until(me, 'update', (u) => u.view.phase === 'draw');
+    them.emit('act', { type: 'keep', ids: view.hand.slice(0, 3).map((c) => c.id) });
+    await draw;
+    const used = until(me, 'update', (u) => u.events[0]?.t === 'hurry');
+    me.emit('ability', { id: 'hurry' });
+    const after = await used;
+    assert.equal(after.view.turn, mine);
+    assert.ok(after.msLeft <= 60000 && after.msLeft > 50000);
+    assert.equal(after.view.abilities.find((x) => x.id === 'hurry').used, true);
+    const rushed = until(them, 'update', (u) => u.view.turn === 1 - mine);
+    me.emit('act', { type: 'draw', take: true });
+    const next = await rushed;
+    assert.equal(next.budget, 3000);
+    assert.ok(next.msLeft <= 3000);
+    return;
+  }
+  assert.fail('hurry was never dealt to hakem');
 });

@@ -2,8 +2,11 @@ import crypto from 'crypto';
 import { allow, UPDATING } from '../game-server.js';
 import { sanitizeNickname } from '../rooms.js';
 import { clientIp, SLOW_DOWN } from '../security.js';
-import { animationMs, TURN_MS, NEXT_HAND_MS } from '../../client/src/hokm/timing.js';
-import { createMatch, startMatch, startHand, act, randomAction, viewFor, eventFor, TARGETS } from './engine.js';
+import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, RESUME_MS } from '../../client/src/hokm/timing.js';
+import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
+import { EMOJIS } from '../../client/src/hokm/emojis.js';
+import { CORE_EMOTE_IDS } from '../../client/src/utils/emotes.js';
+import { createMatch, startMatch, startHand, act, randomAction, viewFor, eventFor, usableAbilities, useAbility, TARGETS } from './engine.js';
 import { botAction } from './bot.js';
 
 const MAX_ROOMS = 300;
@@ -11,6 +14,9 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const BOT_NAMES = ['Rostam', 'Shirin', 'Cyrus', 'Laleh', 'Babak', 'Yalda'];
 const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, roomWindowMs: 10000, connections: 30, connectionWindowMs: 60000 };
 const ROOM_EVENTS = ['create', 'join'];
+const EMOTE_COOLDOWN_MS = 800;
+const DECK_COOLDOWN_MS = 1000;
+const PAUSED = 'The game is paused';
 
 const asObject = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
 const token = (value) => (typeof value === 'string' && /^[\w-]{8,64}$/.test(value) ? value : null);
@@ -26,11 +32,16 @@ export function createHokmServer(io, deps = {}) {
   const onError = deps.onError || ((err, where) => console.error(`Hokm ${where} failed`, err));
   const limits = { ...LIMITS, ...deps.limits };
   const turnMs = deps.turnMs ?? TURN_MS;
+  const hurryMs = Math.min(turnMs, deps.hurryMs ?? HURRY_MS);
+  const resumeMs = deps.resumeMs ?? RESUME_MS;
+  const isEmoteEnabled = deps.isEmoteEnabled || ((id) => CORE_EMOTE_IDS.includes(id));
+  const botAbilityChance = deps.botAbilityChance ?? 0.2;
   const nextHandMs = deps.nextHandMs ?? NEXT_HAND_MS;
   const animation = deps.animationMs ?? animationMs;
   const botThinkMs = deps.botThinkMs ?? (() => 500 + Math.random() * 700);
   const botTakeoverMs = deps.botTakeoverMs ?? 30000;
   const emptyRoomMs = deps.emptyRoomMs ?? 120000;
+  const pausedRoomMs = deps.pausedRoomMs ?? 1800000;
   const waitingRoomMs = deps.waitingRoomMs ?? 900000;
   const timeoutSlackMs = deps.timeoutSlackMs ?? 500;
   let draining = false;
@@ -82,8 +93,14 @@ export function createHokmServer(io, deps = {}) {
       seats: seatInfo(room),
       view: viewFor(room.match, p),
       events: events.map((e) => eventFor(e, p)),
-      msLeft: room.deadline ? Math.max(0, room.deadline - Date.now()) : null,
+      deck: room.deck,
+      paused: room.paused,
+      ...clock(room),
     };
+  }
+
+  function clock(room) {
+    return { msLeft: room.deadline ? Math.max(0, room.deadline - Date.now()) : null, budget: room.budget };
   }
 
   function emitTo(seat, event, data) {
@@ -105,35 +122,111 @@ export function createHokmServer(io, deps = {}) {
     rooms.delete(room.code);
   }
 
-  function push(room, events) {
-    schedule(room, animation(events));
+  function push(room, events, budget) {
+    const delayMs = animation(events);
+    schedule(room, delayMs, budget);
     room.seats.forEach((seat, p) => emitTo(seat, 'update', payload(room, p, events)));
+    botReact(room, events, delayMs);
   }
 
-  function schedule(room, delayMs) {
+  function arm(room, where, fn, ms) {
     clearTimeout(room.timer);
+    room.pending = { where, fn, at: Date.now() + ms };
+    room.timer = later(where, () => {
+      room.pending = null;
+      fn();
+    }, ms);
+  }
+
+  function freeze(room) {
+    clearTimeout(room.timer);
+    const now = Date.now();
+    room.frozen = {
+      pending: room.pending && { ...room.pending, left: Math.max(0, room.pending.at - now) },
+      deadline: room.deadline && Math.max(0, room.deadline - now),
+    };
+    room.pending = null;
     room.deadline = null;
+  }
+
+  function unpause(room) {
+    const { pending, deadline } = room.frozen;
+    room.paused = null;
+    room.frozen = null;
+    if (deadline !== null) room.deadline = Date.now() + deadline + resumeMs;
+    if (pending) arm(room, pending.where, pending.fn, pending.left + resumeMs);
+    broadcast(room, 'resumed', { waitMs: resumeMs, ...clock(room) });
+  }
+
+  function schedule(room, delayMs, budget) {
+    setClock(room, delayMs, budget);
+    if (room.paused) freeze(room);
+  }
+
+  function setClock(room, delayMs, budget) {
+    clearTimeout(room.timer);
+    room.pending = null;
+    room.deadline = null;
+    room.budget = null;
     const { match } = room;
     if (match.phase === 'matchOver' || match.phase === 'handOver') {
       for (const seat of room.seats) seat.ready = seat.isBot || seat.left || seat.autoplay;
       if (draining) {
-        room.timer = later('close for update', () => closeRoom(room, UPDATING), delayMs + 5000);
+        arm(room, 'close for update', () => closeRoom(room, UPDATING), delayMs + 5000);
       } else if (match.phase === 'handOver') {
+        room.budget = nextHandMs;
         room.deadline = Date.now() + delayMs + nextHandMs;
-        room.timer = later('next hand', () => nextHand(room), delayMs + nextHandMs);
+        arm(room, 'next hand', () => nextHand(room), delayMs + nextHandMs);
       }
       return;
     }
     const seat = room.seats[match.turn];
     if (seat.isBot || seat.autoplay) {
-      room.timer = later('bot turn', () => take(room, match.turn, botAction(match)), delayMs + botThinkMs());
+      arm(room, 'bot turn', () => botTurn(room), delayMs + botThinkMs());
       return;
     }
-    room.deadline = Date.now() + delayMs + turnMs;
-    room.timer = later('turn timeout', () => take(room, match.turn, randomAction(match), true), delayMs + turnMs + timeoutSlackMs);
+    room.budget = budget ?? turnBudget(match);
+    room.deadline = Date.now() + delayMs + room.budget;
+    arm(room, 'turn timeout', () => take(room, match.turn, randomAction(match), true), delayMs + room.budget + timeoutSlackMs);
+  }
+
+  function turnBudget(match) {
+    return match.hurry[match.turn] ? hurryMs : turnMs;
+  }
+
+  function botTurn(room) {
+    const { match } = room;
+    const powers = usableAbilities(match, match.turn);
+    if (powers.length > 0 && Math.random() < botAbilityChance) spend(room, match.turn, pick(powers));
+    else take(room, match.turn, botAction(match));
+  }
+
+  function spend(room, p, id) {
+    if (room.paused) return PAUSED;
+    const { events, error } = useAbility(room.match, p, id);
+    if (error) return error;
+    const full = turnBudget(room.match);
+    const left = room.deadline ? room.deadline - Date.now() : full;
+    push(room, events, Math.min(full, Math.max(hurryMs, left)));
+    return null;
+  }
+
+  function botReact(room, events, delayMs) {
+    const p = room.seats.findIndex((s) => s.isBot);
+    if (p < 0 || Math.random() < 0.55) return;
+    const last = events.at(-1);
+    let emotes = null;
+    if (last.t === 'hand') emotes = last.winner === p ? ['😎', '👏'] : ['😭', '😡'];
+    else if (last.t === 'trick' && last.cut) emotes = last.winner === p ? ['😎', '🔥'] : ['😡', '💀'];
+    else if (['swap', 'fog', 'hurry'].includes(last.t)) emotes = last.p === p ? ['😂', '😎'] : ['🤯', '😡'];
+    if (!emotes) return;
+    later('bot emote', () => {
+      if (rooms.has(room.code)) broadcast(room, 'emote', { p, id: pick(emotes) });
+    }, delayMs + 300);
   }
 
   function take(room, p, action, auto = false) {
+    if (room.paused) return PAUSED;
     const { events, error } = act(room.match, p, action);
     if (error) return error;
     if (auto) events[0].auto = true;
@@ -149,7 +242,7 @@ export function createHokmServer(io, deps = {}) {
   function startIfReady(room) {
     if (room.match || room.seats.length < 2) return false;
     if (!room.seats.every((s) => s.isBot || isHere(s))) return false;
-    room.match = createMatch(room.target);
+    room.match = createMatch(room.target, room.chaos);
     push(room, startMatch(room.match));
     return true;
   }
@@ -202,14 +295,14 @@ export function createHokmServer(io, deps = {}) {
       clearTimeout(room.emptyTimer);
       room.emptyTimer = later('empty room', () => {
         if (!room.seats.some(isHere)) closeRoom(room);
-      }, emptyRoomMs);
+      }, room.paused ? pausedRoomMs : emptyRoomMs);
     }
   }
 
   function markReady(room, p) {
     room.seats[p].ready = true;
     if (draining) return;
-    if (room.seats.every((s) => s.ready)) nextHand(room);
+    if (!room.paused && room.seats.every((s) => s.ready)) nextHand(room);
     else tellSeats(room);
   }
 
@@ -239,8 +332,17 @@ export function createHokmServer(io, deps = {}) {
     if (roomOfSocket.has(socket.id)) vacate(socket, true);
   }
 
+  const seatOf = (room, socket) => room.seats.findIndex((s) => s.socketId === socket.id);
+
+  function cooling(socket, name, ms) {
+    const now = Date.now();
+    if (now - (socket.data[name] || 0) < ms) return true;
+    socket.data[name] = now;
+    return false;
+  }
+
   const handlers = {
-    create(socket, { nickname, target, bot }) {
+    create(socket, { nickname, target, bot, chaos, deck }) {
       if (draining) return socket.emit('problem', { error: UPDATING });
       if (rooms.size >= MAX_ROOMS) return socket.emit('problem', { error: 'Too many rooms are open right now. Try again in a minute.' });
       leaveCurrent(socket);
@@ -248,8 +350,14 @@ export function createHokmServer(io, deps = {}) {
         code: newCode(),
         seats: [newSeat(socket, nickname)],
         target: TARGETS.includes(target) ? target : 7,
+        chaos: chaos === true,
+        deck: isDeck(deck) ? deck : DEFAULT_DECK,
         match: null,
         deadline: null,
+        budget: null,
+        pending: null,
+        paused: null,
+        frozen: null,
       };
       if (bot === true) room.seats.push({ name: pick(BOT_NAMES), isBot: true, socketId: null, left: false, autoplay: false, ready: false });
       rooms.set(room.code, room);
@@ -285,15 +393,50 @@ export function createHokmServer(io, deps = {}) {
     act(socket, action) {
       const room = roomOfSocket.get(socket.id);
       if (!room?.match) return;
-      const p = room.seats.findIndex((s) => s.socketId === socket.id);
+      const p = seatOf(room, socket);
       const error = take(room, p, action);
       if (error) socket.emit('rejected', { error, ...payload(room, p, []) });
     },
 
     ready(socket) {
       const room = roomOfSocket.get(socket.id);
-      if (!room?.match || handLive(room)) return;
-      markReady(room, room.seats.findIndex((s) => s.socketId === socket.id));
+      if (!room?.match || room.paused || handLive(room)) return;
+      markReady(room, seatOf(room, socket));
+    },
+
+    ability(socket, { id }) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room?.match) return;
+      const p = seatOf(room, socket);
+      const error = spend(room, p, id);
+      if (error) socket.emit('rejected', { error, ...payload(room, p, []) });
+    },
+
+    pause(socket) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room?.match || room.paused || draining || room.match.phase === 'matchOver') return;
+      room.paused = { by: seatOf(room, socket) };
+      freeze(room);
+      broadcast(room, 'paused', room.paused);
+    },
+
+    resume(socket) {
+      const room = roomOfSocket.get(socket.id);
+      if (room?.paused) unpause(room);
+    },
+
+    deck(socket, { deck }) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room || !isDeck(deck) || deck === room.deck || cooling(socket, 'deckAt', DECK_COOLDOWN_MS)) return;
+      room.deck = deck;
+      broadcast(room, 'deck', { deck, by: seatOf(room, socket) });
+    },
+
+    emote(socket, { id }) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room?.match || typeof id !== 'string' || !(EMOJIS.includes(id) || isEmoteEnabled(id))) return;
+      if (cooling(socket, 'emoteAt', EMOTE_COOLDOWN_MS)) return;
+      broadcast(room, 'emote', { p: seatOf(room, socket), id });
     },
 
     leave(socket) {
@@ -344,6 +487,7 @@ export function createHokmServer(io, deps = {}) {
   async function drain(maxMs = 290000) {
     draining = true;
     for (const room of [...rooms.values()]) {
+      if (room.paused) unpause(room);
       if (handLive(room)) broadcast(room, 'notice', { text: 'The server is updating. This hand will finish, then the table closes.' });
       else closeRoom(room, UPDATING);
     }

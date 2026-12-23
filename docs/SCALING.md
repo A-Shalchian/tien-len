@@ -7,7 +7,7 @@ Written 2026-10-06. Prices come from the Render and Neon pricing pages in Octobe
 - One Node process on Render's free plan (service `tien-len`). It sleeps after 15 minutes with no traffic, and the next visitor waits about 50 s.
 - Express 4 serves the API and the built React app. Socket.IO 4 runs the games. Better Auth handles Google sign-in.
 - Neon Postgres through `pg`, with a pool of 5 connections (`server/db.js`).
-- Rooms, games, the matchmaking queue and rejoin seats live in Maps in `server/rooms.js`. A restart or deploy ends every live game.
+- Rooms, games, the matchmaking queue and rejoin seats live in Maps in `server/rooms.js`. A restart or deploy ends every live Tiến Lên game after its current hand. Hokm tables are saved to `hokm_tables` on shutdown and the new server takes them over.
 - Bots run on timers inside the same process.
 - Render already compresses responses with Brotli. The live site returns `content-encoding: br`.
 

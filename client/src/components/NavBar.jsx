@@ -7,6 +7,7 @@ import LanguageToggle from './LanguageToggle.jsx';
 const LINKS = [
   { href: '/play', label: 'Play online', active: (path) => path === '/play' || path.startsWith('/room/') },
   { href: '/scores', label: 'Score tracker', active: (path) => path.startsWith('/scores') },
+  { href: '/hokm', label: 'Hokm', active: (path) => path.startsWith('/hokm') },
 ];
 
 const MENU = [

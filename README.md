@@ -62,6 +62,16 @@ You win right away (tới trắng) if you're dealt all four 2s, or a dragon: one
 
 Online hands are scored with the score tracker points below, and each point is worth the stake. Quick Match uses the chips on your account. Rooms you make yourself use practice chips. If you leave mid-hand, a bot finishes your hand. If you refresh or lose connection, you have a minute to jump back in.
 
+## Hokm
+
+Open `/hokm` for a second game: Hokm, the Persian trump game, one on one. Send a friend the link or play the bot. The cards are drawn in 3D with three.js.
+
+- The first ace dealt makes that player hakem.
+- Hakem gets 6 cards, keeps 3 and names the hokm (trump) suit. The other player also keeps 3 of 6.
+- Take turns at the deck. Take a card and the next one is thrown away, or throw it and take the next one.
+- With 13 cards each, the first to 7 tricks wins the hand. 7 to 0 is worth 2 points, or 3 against hakem.
+- Each move has 10 seconds. After that the game picks at random.
+
 ## Score tracker
 
 Open `/scores` to start a session with 2 to 4 players. After each game, enter the finish order and any penalties. The page keeps running totals, wins and game history with undo.

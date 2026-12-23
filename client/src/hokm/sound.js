@@ -1,0 +1,102 @@
+const MUTE_KEY = 'tl-muted';
+
+let ctx = null;
+let noise = null;
+let muted = false;
+
+try {
+  muted = localStorage.getItem(MUTE_KEY) === 'true';
+} catch {
+  muted = false;
+}
+
+function audio() {
+  if (!ctx) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return null;
+    ctx = new Context();
+    noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  return ctx;
+}
+
+function swish(at, { freq = 2600, length = 0.07, gain = 0.2, q = 0.8 }) {
+  const source = ctx.createBufferSource();
+  source.buffer = noise;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = freq;
+  filter.Q.value = q;
+  const volume = ctx.createGain();
+  volume.gain.setValueAtTime(gain, at);
+  volume.gain.exponentialRampToValueAtTime(0.001, at + length);
+  source.connect(filter).connect(volume).connect(ctx.destination);
+  source.start(at, Math.random() * 0.3, length + 0.02);
+}
+
+function tone(at, { freq, to = freq, length = 0.2, gain = 0.12, type = 'sine' }) {
+  const osc = ctx.createOscillator();
+  const volume = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, at);
+  osc.frequency.exponentialRampToValueAtTime(to, at + length);
+  volume.gain.setValueAtTime(gain, at);
+  volume.gain.exponentialRampToValueAtTime(0.001, at + length);
+  osc.connect(volume).connect(ctx.destination);
+  osc.start(at);
+  osc.stop(at + length + 0.02);
+}
+
+const chord = (at, notes, gap, options = {}) => notes.forEach((freq, i) => tone(at + i * gap, { freq, length: 0.5, ...options }));
+
+const SOUNDS = {
+  flick: (at) => swish(at, { freq: 2200 + Math.random() * 1200, gain: 0.16 }),
+  riffle: (at) => {
+    for (let i = 0; i < 26; i++) swish(at + i * 0.016, { freq: 1700 + i * 55, length: 0.022, gain: 0.13, q: 1.4 });
+  },
+  slam: (at) => {
+    tone(at, { freq: 150, to: 55, length: 0.16, gain: 0.3 });
+    swish(at, { freq: 1100, length: 0.06, gain: 0.26 });
+  },
+  cut: (at) => {
+    tone(at, { freq: 210, to: 42, length: 0.34, gain: 0.4 });
+    swish(at, { freq: 700, length: 0.2, gain: 0.34 });
+    chord(at + 0.04, [740, 988], 0.07, { gain: 0.08, type: 'triangle' });
+  },
+  sweep: (at) => swish(at, { freq: 1300, length: 0.2, gain: 0.12, q: 0.5 }),
+  turn: (at) => chord(at, [587, 880], 0.09, { gain: 0.09, length: 0.22 }),
+  tick: (at) => tone(at, { freq: 1050, length: 0.05, gain: 0.08, type: 'square' }),
+  hakem: (at) => chord(at, [392, 466, 587, 784], 0.1, { gain: 0.12, type: 'triangle' }),
+  trump: (at) => chord(at, [294, 440, 587, 740], 0.05, { gain: 0.11, length: 0.7, type: 'triangle' }),
+  win: (at) => chord(at, [523, 659, 784, 1047], 0.12, { gain: 0.14 }),
+  lose: (at) => chord(at, [440, 392, 330], 0.16, { gain: 0.1 }),
+};
+
+export function playSound(name) {
+  if (muted || !audio() || ctx.state !== 'running') return;
+  SOUNDS[name]?.(ctx.currentTime + 0.005);
+}
+
+export function unlockSound() {
+  if (!muted) audio();
+}
+
+export function isMuted() {
+  return muted;
+}
+
+export function setMuted(value) {
+  muted = value;
+  try {
+    localStorage.setItem(MUTE_KEY, String(value));
+  } catch {
+    return;
+  }
+}
+
+export function buzz(pattern) {
+  if (!muted) navigator.vibrate?.(pattern);
+}

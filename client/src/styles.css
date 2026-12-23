@@ -640,11 +640,12 @@ body {
 
   .nav-signin {
     padding: 7px 12px;
+    white-space: nowrap;
     font-size: 0.85rem;
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .nav-brand {
     display: none;
   }

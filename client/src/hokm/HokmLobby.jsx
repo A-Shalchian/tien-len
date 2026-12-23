@@ -1,0 +1,164 @@
+import { useEffect, useState } from 'react';
+import { getMe } from '../utils/api.js';
+import { useLang } from '../i18n/index.jsx';
+import SuitIcon from './SuitIcon.jsx';
+import { unlockSound } from './sound.js';
+
+const NAME_KEY = 'hokm-name';
+const TARGETS = [3, 5, 7];
+const HOW_TO = [
+  'Cards go around until someone gets an ace. That player is hakem.',
+  'Hakem gets 6 cards, keeps 3, then names the hokm suit. The other player keeps 3 too.',
+  'Take turns at the deck. Take the card and the next one is thrown away. Throw it and the next one is yours.',
+  'With 13 cards each, follow suit if you can. Hokm beats every other suit.',
+  'First to 7 tricks wins the hand. Winning 7 to 0 is a kot: 2 points, or 3 against hakem.',
+  'You have 10 seconds a move, then the game picks for you.',
+];
+
+function savedName() {
+  try {
+    return localStorage.getItem(NAME_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function Fan() {
+  return (
+    <div className="hk-fan" aria-hidden="true">
+      {['C', 'D', 'S', 'H'].map((suit) => (
+        <div key={suit} className="hk-fan-card">
+          <span className={`hk-fan-rank hk-ink-${suit}`}>A</span>
+          <SuitIcon suit={suit} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Waiting({ waiting, onLeave }) {
+  const { t } = useLang();
+  const [copied, setCopied] = useState(false);
+  const link = `${window.location.origin}/hokm/${waiting.code}`;
+  const away = waiting.seats.find((s) => s.away);
+
+  const share = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Hokm', text: t('Play me at Hokm'), url: link });
+        return;
+      }
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <div className="hk-panel hk-waiting">
+      <p className="hk-label">{t('Table code')}</p>
+      <p className="hk-code">{waiting.code}</p>
+      <button type="button" className="hk-btn hk-btn-main" onClick={share}>{copied ? t('Link copied') : t('Send the link')}</button>
+      <p className="hk-note" role="status">
+        {away ? t('Waiting for {name} to come back', { name: away.name }) : t('The game starts when your friend opens it.')}
+      </p>
+      <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{t('Close table')}</button>
+    </div>
+  );
+}
+
+export default function HokmLobby({ socket, online, invite, waiting, error, onLeave, onError }) {
+  const { t } = useLang();
+  const [name, setName] = useState(savedName);
+  const [account, setAccount] = useState(null);
+  const [target, setTarget] = useState(7);
+  const [code, setCode] = useState('');
+
+  useEffect(() => {
+    getMe().then((me) => setAccount(me.user ? me.profile?.name || me.user.name : null)).catch(() => {});
+  }, []);
+
+  const send = (event, data) => {
+    const nickname = (account || name).trim();
+    try {
+      if (!account) localStorage.setItem(NAME_KEY, nickname);
+    } catch {
+      onError(null);
+    }
+    onError(null);
+    unlockSound();
+    socket.emit(event, { nickname, ...data });
+  };
+
+  const nameField = account ? (
+    <p className="hk-note">{t('Playing as {name}', { name: account })}</p>
+  ) : (
+    <label className="hk-field">
+      <span className="hk-label">{t('Your name')}</span>
+      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="nickname" placeholder="Player" />
+    </label>
+  );
+
+  let panel;
+  if (waiting) panel = <Waiting waiting={waiting} onLeave={onLeave} />;
+  else if (invite) {
+    panel = (
+      <div className="hk-panel">
+        <p className="hk-invite">{t("You're invited to table {code}", { code: invite })}</p>
+        {nameField}
+        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => send('join', { code: invite })}>{t('Sit down')}</button>
+        <a className="hk-btn hk-btn-quiet" href="/hokm">{t('Start my own table')}</a>
+      </div>
+    );
+  } else {
+    panel = (
+      <div className="hk-panel">
+        {nameField}
+        <fieldset className="hk-field hk-targets">
+          <legend className="hk-label">{t('First to')}</legend>
+          {TARGETS.map((n) => (
+            <button key={n} type="button" aria-pressed={target === n} onClick={() => setTarget(n)}>{t('{n} points', { n })}</button>
+          ))}
+        </fieldset>
+        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => send('create', { target })}>{t('Play a friend')}</button>
+        <button type="button" className="hk-btn" disabled={!online} onClick={() => send('create', { target, bot: true })}>{t('Play the bot')}</button>
+        <form
+          className="hk-join"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (code.trim()) send('join', { code: code.trim() });
+          }}
+        >
+          <input
+            aria-label={t('Table code')}
+            placeholder={t('Table code')}
+            value={code}
+            maxLength={4}
+            autoCapitalize="characters"
+            autoComplete="off"
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+          />
+          <button type="submit" className="hk-btn" disabled={!online || code.trim().length < 4}>{t('Join')}</button>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="hk-lobby">
+      <header className="hk-title">
+        <Fan />
+        <h1>Hokm <span lang="fa" dir="rtl">حکم</span></h1>
+      </header>
+      {error && <p className="hk-error" role="alert">{error}</p>}
+      {!online && <p className="hk-note" role="status">{t('Connecting...')}</p>}
+      {panel}
+      <details className="hk-how">
+        <summary>{t('How to play')}</summary>
+        <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+      </details>
+    </div>
+  );
+}

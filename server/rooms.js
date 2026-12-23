@@ -9,7 +9,7 @@ export const MAX_ROOMS = 500;
 const rooms = new Map();
 const socketToRoom = new Map();
 
-function sanitizeNickname(name) {
+export function sanitizeNickname(name) {
   const raw = typeof name === 'string' ? name : '';
   return raw.replace(/[<>&"'/]/g, '').trim().slice(0, 20) || 'Player';
 }

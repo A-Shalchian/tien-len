@@ -49,7 +49,7 @@ function clamp(n, min, max) {
   return Math.min(max, Math.max(min, n));
 }
 
-function allow(store, name, limit, windowMs) {
+export function allow(store, name, limit, windowMs) {
   const now = Date.now();
   const bucket = store[name];
   if (!bucket || now >= bucket.reset) {

@@ -9,6 +9,7 @@ import { createAdminRouter } from './admin.js';
 import { auth, getUserFromHeaders, publicName } from './auth.js';
 import { getBalance, recordOnlineHand } from './chips.js';
 import { createGameServer, MAX_MESSAGE_BYTES } from './game-server.js';
+import { createHokmServer } from './hokm/server.js';
 import { createEmoteStore } from './emotes.js';
 import { pool } from './db.js';
 import {
@@ -64,6 +65,8 @@ const game = createGameServer(io, {
   isEmoteEnabled: (id) => emotes.isEnabled(id),
 });
 
+const hokm = createHokmServer(io, { getUser: getUserFromHeaders, loadPlayer });
+
 app.use('/api/admin', createAdminRouter({
   live: game.live,
   closeRoom: (code) => game.closeRoomFor(code, 'An admin closed this room.'),
@@ -85,8 +88,8 @@ process.on('SIGTERM', () => {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log('SIGTERM received, letting running hands finish before exit');
-  game.drain(290000)
-    .then(({ unfinished }) => console.log(`Shutting down with ${unfinished} unfinished hands`))
+  Promise.all([game.drain(290000), hokm.drain(290000)])
+    .then(([tienLen, hokmRooms]) => console.log(`Shutting down with ${tienLen.unfinished + hokmRooms.unfinished} unfinished hands`))
     .catch((err) => console.error('Drain failed', err))
     .finally(() => process.exit(0));
 });

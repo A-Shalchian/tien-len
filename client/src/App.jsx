@@ -13,8 +13,10 @@ const Rules = lazy(() => import('./pages/Rules.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const EmoteReview = lazy(() => import('./pages/EmoteReview.jsx'));
+const HokmApp = lazy(() => import('./hokm/HokmApp.jsx'));
 
 const ROOM_PATH = /^\/room\/[A-Z0-9]{4}$/i;
+const HOKM_PATH = /^\/hokm(\/[A-Z0-9]{4})?$/i;
 const SCORES_PATH = /^\/scores(\/join\/[a-f0-9]+|\/[a-f0-9]+)?$/;
 
 function Page({ path }) {
@@ -29,6 +31,7 @@ function Page({ path }) {
   const profileMatch = path.match(/^\/u\/([A-Za-z0-9_-]+)$/);
   if (profileMatch) return <Profile userId={profileMatch[1]} />;
   if (path === '/play' || ROOM_PATH.test(path)) return <GameApp />;
+  if (HOKM_PATH.test(path)) return <HokmApp />;
   return <NotFound />;
 }
 
@@ -40,7 +43,7 @@ export default function App({ pathname = window.location.pathname }) {
   return (
     <div className="app-shell">
       <ErrorBoundary fallback={<nav className="nav"><a className="nav-brand" href="/">Tiến Lên</a></nav>}>
-        <NavBar path={path} theme={DARK_PAGES.includes(path) || path.startsWith('/room/') ? 'dark' : 'lacquer'} />
+        <NavBar path={path} theme={DARK_PAGES.includes(path) || path.startsWith('/room/') || HOKM_PATH.test(path) ? 'dark' : 'lacquer'} />
       </ErrorBoundary>
       <main className="app-main">
         <ErrorBoundary>

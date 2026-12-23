@@ -79,7 +79,16 @@ const PUBLIC_PAGES = {
   },
 };
 
+const HOKM_DESCRIPTION = 'Play Hokm, the Persian trump card game, one on one in your browser. Send a link to a friend or play the bot. No download.';
+
 const PRIVATE_PAGES = [
+  { match: /^\/hokm$/, title: 'Hokm 1v1 | Play the Persian card game online', description: HOKM_DESCRIPTION, game: true },
+  {
+    match: /^\/hokm\/([A-Z0-9]{4})$/i,
+    title: (code) => `Join Hokm table ${code.toUpperCase()}`,
+    description: "You're invited to a game of Hokm, one on one. Open the link to take a seat. Free in your browser.",
+    game: true,
+  },
   {
     match: /^\/room\/([A-Z0-9]{4})$/i,
     title: (code) => `Join room ${code.toUpperCase()} | ${SITE}`,

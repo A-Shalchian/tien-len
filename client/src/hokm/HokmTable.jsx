@@ -397,6 +397,10 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     if (e.t === 'hand') {
       return e.winner === you ? t('Kot! +{n} points', { n: e.points }) : t('Kot! +{n} for {name}', { n: e.points, name: seats[e.winner].name });
     }
+    if (e.t === 'weak') {
+      if (e.weak.length === 2) return t('No card above 10 for either of you. New cards!');
+      return e.weak[0] === you ? t('You have no card above 10. New cards!') : t('{name} has no card above 10. New cards!', { name: seats[1 - you].name });
+    }
     if (e.t === 'trump') return t('{suit} is hokm', { suit: t(SUIT_NAMES[e.suit]) });
     const mine = e.p === you;
     const { name } = seats[e.p];
@@ -508,7 +512,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       )}
 
       {effect && (effect.t !== 'hand' || effect.kot) && (
-        <div className={`hk-effect ${effect.kot ? 'hk-kot' : ''}`} key={effect.key} role="status">
+        <div className={`hk-effect ${effect.kot ? 'hk-kot' : ''} ${effect.t === 'weak' ? 'hk-weak' : ''}`} key={effect.key} role="status">
           {effect.t === 'trump' && <SuitIcon suit={effect.suit} />}
           <strong>
             {effect.t === 'power' && <AbilityIcon id={effect.id} />}

@@ -86,13 +86,29 @@ export function startMatch(match, deck = shuffle(createDeck()), first = randomIn
   return [...reveal, ...startHand(match)];
 }
 
-export function startHand(match, deck = shuffle(createDeck())) {
+const newDeck = () => shuffle(createDeck());
+const isWeak = (hand) => hand.every((c) => rankValue(c) <= RANKS.indexOf('10'));
+
+function openingHands(hakem, deck) {
   const opening = [[], []];
-  for (let i = 0; i < OPENING_CARDS * 2; i++) opening[(match.hakem + i) % 2].push(deck[i]);
+  for (let i = 0; i < OPENING_CARDS * 2; i++) opening[(hakem + i) % 2].push(deck[i]);
+  return opening.map(sortHand);
+}
+
+export function startHand(match, deck = newDeck(), nextDeck = newDeck) {
+  const first = match.hakem;
+  let hands = openingHands(first, deck);
+  const events = [{ t: 'shuffle' }, { t: 'deal', first, hands }];
+  while (hands.some(isWeak)) {
+    const weak = [0, 1].filter((p) => isWeak(hands[p]));
+    deck = nextDeck();
+    hands = openingHands(first, deck);
+    events.push({ t: 'shuffle', weak }, { t: 'deal', first, hands });
+  }
   Object.assign(match, {
     phase: 'trump',
     turn: match.hakem,
-    hands: opening.map(sortHand),
+    hands: [...hands],
     stock: deck.slice(OPENING_CARDS * 2),
     discards: [],
     drawn: null,
@@ -104,7 +120,7 @@ export function startHand(match, deck = shuffle(createDeck())) {
     fog: [null, null],
     result: null,
   });
-  return [{ t: 'shuffle' }, { t: 'deal', first: match.hakem, hands: [...match.hands] }];
+  return events;
 }
 
 function peek(match, p) {

@@ -5,6 +5,8 @@ export const RESUME_MS = 3000;
 export const SPY_MS = 3000;
 
 export const SHUFFLE_MS = 2500;
+export const WEAK_HAND_MS = 1100;
+export const RESHUFFLE_MS = WEAK_HAND_MS + 1200;
 export const ACE_FINALE_MS = 2300;
 export const DEAL_STEP_MS = 85;
 
@@ -13,7 +15,7 @@ export function aceStepMs(count) {
 }
 
 const DURATIONS = {
-  shuffle: () => SHUFFLE_MS,
+  shuffle: (e) => (e.weak ? RESHUFFLE_MS : SHUFFLE_MS),
   ace: (e) => e.cards.length * aceStepMs(e.cards.length) + ACE_FINALE_MS,
   deal: () => 12 * DEAL_STEP_MS + 900,
   keep: () => 650,

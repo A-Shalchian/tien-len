@@ -59,6 +59,61 @@ test('hakem names hokm with 6 cards in hand, then keeps 3 before the other playe
   assert.equal(match.turn, 0);
 });
 
+const WEAK = ['2S', '3S', '4S', '5S', '6S', '10S'];
+const PLAIN = ['2H', '3H', '4H', '5H', '6H', 'JH'];
+const STRONG = ['2C', '3C', '4C', '5C', '6C', 'AC'];
+
+function dealFrom(hakem, ...deals) {
+  const decks = deals.map((hands) => rigged(hands[hakem].flatMap((id, i) => [id, hands[other(hakem)][i]])));
+  const match = createMatch(7, true);
+  match.hakem = hakem;
+  match.scores = [2, 1];
+  const events = startHand(match, decks.shift(), () => decks.shift());
+  assert.equal(decks.length, 0);
+  return { match, events };
+}
+
+const ids = (cards) => cards.map((c) => c.id).sort();
+
+test('a hand with nothing above 10 is dealt again, on either side and as often as it takes', () => {
+  for (const hakem of [0, 1]) {
+    const { match, events } = dealFrom(hakem, [WEAK, STRONG], [STRONG, WEAK], [WEAK, ['7D', '8D', '9D', '10D', '2D', '3D']], [PLAIN, STRONG]);
+    assert.deepEqual(events.map((e) => e.t), ['shuffle', 'deal', 'shuffle', 'deal', 'shuffle', 'deal', 'shuffle', 'deal']);
+    assert.deepEqual(events.filter((e) => e.t === 'shuffle').map((e) => e.weak), [undefined, [0], [1], [0, 1]]);
+    assert.deepEqual(match.hands.map(ids), [ids(PLAIN.map(card)), ids(STRONG.map(card))]);
+    assert.equal(match.hakem, hakem);
+    assert.equal(match.turn, hakem);
+    assert.equal(match.phase, 'trump');
+    assert.deepEqual(match.scores, [2, 1]);
+    assert.deepEqual(match.abilities.map((own) => own.length), [2, 2]);
+    assert.equal(new Set(ownedCards(match).map((c) => c.id)).size, 52);
+  }
+});
+
+test('one jack is enough to keep the deal', () => {
+  const { events } = dealFrom(0, [PLAIN, STRONG]);
+  assert.deepEqual(events.map((e) => e.t), ['shuffle', 'deal']);
+});
+
+test('a new deal never shows the other hand', () => {
+  const { events } = dealFrom(0, [WEAK, STRONG], [STRONG, WEAK], [PLAIN, STRONG]);
+  const seen = (viewer) => events.map((e) => eventFor(e, viewer)).filter((e) => e.t === 'deal').map((e) => e.hands.map((h) => h && ids(h)));
+  const [weak, plain, strong] = [WEAK, PLAIN, STRONG].map((hand) => ids(hand.map(card)));
+  assert.deepEqual(seen(0), [[weak, null], [strong, null], [plain, null]]);
+  assert.deepEqual(seen(1), [[null, strong], [null, weak], [null, strong]]);
+});
+
+test('random deals always end with a card above 10 on both sides', () => {
+  let again = 0;
+  for (let i = 0; i < 1000; i++) {
+    const match = createMatch();
+    match.hakem = i % 2;
+    if (startHand(match).length > 2) again++;
+    for (const hand of match.hands) assert.ok(hand.some((c) => ['J', 'Q', 'K', 'A'].includes(c.rank)));
+  }
+  assert.ok(again > 120 && again < 260, `${again} of 1000 were dealt again`);
+});
+
 test('taking the first card throws the next one, throwing it takes the next one', () => {
   const match = createMatch();
   match.hakem = 0;

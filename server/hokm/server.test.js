@@ -84,8 +84,9 @@ test('two players share a table and neither is sent the other hand', async () =>
   assert.equal(forA.view.you, 0);
   assert.equal(forB.view.you, 1);
   assert.equal(forA.view.hakem, forB.view.hakem);
-  const deal = forA.events.find((e) => e.t === 'deal');
-  assert.equal(deal.hands[1], null);
+  const deals = forA.events.filter((e) => e.t === 'deal');
+  assert.ok(deals.every((e) => e.hands[1] === null));
+  const deal = deals.at(-1);
   const { events, ...rest } = forA;
   const hidden = JSON.stringify({ rest, deal });
   for (const card of forB.view.hand) assert.ok(!hidden.includes(`"${card.id}"`));

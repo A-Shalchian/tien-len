@@ -11,6 +11,7 @@ const TARGETS = [3, 5, 7];
 const HOW_TO = [
   'Cards go around until someone gets an ace. That player is hakem.',
   'Hakem gets 6 cards, names the hokm suit, then keeps 3. The other player keeps 3 of 6 too.',
+  'If either player gets 6 cards with nothing above 10, both hands are dealt again.',
   'Take turns at the deck. Take the card and the next one is thrown away. Throw it and the next one is yours.',
   'With 13 cards each, follow suit if you can. Hokm beats every other suit.',
   'First to 7 tricks wins the hand. If the other player gets 0, that is a kot and worth 2 points.',

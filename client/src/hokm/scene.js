@@ -7,7 +7,7 @@ import {
   drawAtlas, drawTable, cellOf, suitColor, SUITS, RANKS, ATLAS_COLS, ATLAS_ROWS, ATLAS_INSET, BACK_CELL, BLANK_CELL,
 } from './cardArt.js';
 import { DECKS } from './decks.js';
-import { aceStepMs, DEAL_STEP_MS, SPY_MS } from './timing.js';
+import { aceStepMs, DEAL_STEP_MS, SPY_MS, WEAK_HAND_MS } from './timing.js';
 import { playSound, buzz } from './sound.js';
 
 const CARD_H = 1.4;
@@ -649,8 +649,13 @@ export class HokmScene {
     if (!this.disposed) this.sync(view);
   }
 
-  async on_shuffle() {
+  async on_shuffle({ weak }) {
     const { lists } = this;
+    if (weak) {
+      this.handlers.onEffect?.({ t: 'weak', weak });
+      playSound('pop');
+      await this.wait(WEAK_HAND_MS);
+    }
     const loose = this.cards.filter((c) => !lists.stock.includes(c));
     const order = [...lists.stock, ...loose];
     for (const list of Object.keys(lists)) lists[list] = [];
@@ -666,8 +671,8 @@ export class HokmScene {
     await Promise.all(order.map((card, i) => this.move(card, this.poseOf('stock', i, card), { ms: 300, by: ease.inOut, arc: loose.includes(card) ? 0.3 : 0 })));
     for (const card of order) this.setFace(card, null);
     if (this.calm) return;
-    await this.riffle(1);
-    await this.riffle(0.8);
+    if (!weak) await this.riffle(1);
+    await this.riffle(weak ? 0.7 : 0.8);
   }
 
   async riffle(pace) {

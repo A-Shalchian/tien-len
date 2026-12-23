@@ -82,6 +82,7 @@ export function createGameServer(io, deps) {
   const store = deps.store ?? null;
   const holdMs = deps.holdMs ?? 10000;
   const resumeExtraMs = deps.resumeExtraMs ?? 3000;
+  const dropGraceMs = deps.dropGraceMs ?? 5000;
   const claimEveryMs = deps.claimEveryMs ?? 2000;
   const claimForMs = deps.claimForMs ?? 300000;
   const seeking = new Map();
@@ -337,6 +338,10 @@ export function createGameServer(io, deps) {
     broadcastState(room, result);
   }
 
+  function graceLeft(seat) {
+    return seat?.away && !seat.left ? dropGraceMs - (Date.now() - seat.awaySince) : 0;
+  }
+
   function scheduleNextTurn(room) {
     const game = room.game;
     if (!game || game.handOver) {
@@ -349,9 +354,10 @@ export function createGameServer(io, deps) {
     const seat = room.players.find((p) => p.id === turn);
     if (isAutoPlayed(room, turn)) {
       clearTimeout(room.turnTimer);
+      if (room.turnDeadline && seat?.away && !seat.left) room.turnLeft = Math.max(0, room.turnDeadline - Date.now());
       room.turnDeadline = null;
       clearTimeout(room.botTimer);
-      room.botTimer = later(`bot turn in room ${room.code}`, () => executeBotTurn(room, turn), botDelay(seat));
+      room.botTimer = later(`bot turn in room ${room.code}`, () => executeBotTurn(room, turn), Math.max(botDelay(seat), graceLeft(seat)));
       return;
     }
     clearTimeout(room.botTimer);
@@ -359,7 +365,7 @@ export function createGameServer(io, deps) {
     if (room.turnKey === key && room.turnDeadline) return;
     clearTimeout(room.turnTimer);
     room.turnKey = key;
-    const ms = room.turnLeft ?? turnMs;
+    const ms = room.turnLeft === null || room.turnLeft === undefined ? turnMs : Math.max(room.turnLeft, resumeExtraMs);
     room.turnLeft = null;
     room.turnDeadline = Date.now() + ms;
     room.turnTimer = later(`turn timer in room ${room.code}`, () => timeOutTurn(room, turn), ms);

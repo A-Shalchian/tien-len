@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { allow, UPDATING } from '../game-server.js';
 import { sanitizeNickname } from '../rooms.js';
 import { clientIp, SLOW_DOWN } from '../security.js';
-import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, RESUME_MS } from '../../client/src/hokm/timing.js';
+import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, RESUME_MS, RESET_VOTE_MS } from '../../client/src/hokm/timing.js';
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
 import { EMOJIS } from '../../client/src/hokm/emojis.js';
 import { CHAT_KEPT, cleanChat } from '../../client/src/hokm/chat.js';
@@ -18,6 +18,9 @@ const ROOM_EVENTS = ['create', 'join'];
 const EMOTE_COOLDOWN_MS = 800;
 const DECK_COOLDOWN_MS = 1000;
 const PAUSED = 'The game is paused';
+const ASK_AGAIN_MS = 30000;
+const ASKED_TOO_SOON = 'Wait a little before you ask again.';
+const NOBODY_TO_ASK = 'The other player is away.';
 const OLD_PAGE = 'This page is out of date. Refresh it to play.';
 
 const asObject = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
@@ -37,6 +40,8 @@ export function createHokmServer(io, deps = {}) {
   const turnMs = deps.turnMs ?? TURN_MS;
   const hurryMs = Math.min(turnMs, deps.hurryMs ?? HURRY_MS);
   const resumeMs = deps.resumeMs ?? RESUME_MS;
+  const resetVoteMs = deps.resetVoteMs ?? RESET_VOTE_MS;
+  const askAgainMs = deps.askAgainMs ?? ASK_AGAIN_MS;
   const isEmoteEnabled = deps.isEmoteEnabled || ((id) => CORE_EMOTE_IDS.includes(id));
   const botAbilityChance = deps.botAbilityChance ?? 0.2;
   const nextHandMs = deps.nextHandMs ?? NEXT_HAND_MS;
@@ -105,9 +110,14 @@ export function createHokmServer(io, deps = {}) {
       view: viewFor(room.match, p),
       events: events.map((e) => eventFor(e, p)),
       deck: room.deck,
-      paused: room.paused,
+      paused: pauseInfo(room),
       ...clock(room),
     };
+  }
+
+  function pauseInfo({ paused }) {
+    if (!paused?.vote) return paused;
+    return { by: paused.by, vote: true, msLeft: Math.max(0, paused.until - Date.now()) };
   }
 
   function clock(room) {
@@ -126,6 +136,7 @@ export function createHokmServer(io, deps = {}) {
     clearTimeout(room.timer);
     clearTimeout(room.emptyTimer);
     clearTimeout(room.holdTimer);
+    clearTimeout(room.voteTimer);
     for (const seat of room.seats) {
       clearTimeout(seat.awayTimer);
       if (reason) emitTo(seat, 'closed', { reason });
@@ -170,6 +181,8 @@ export function createHokmServer(io, deps = {}) {
 
   function unpause(room) {
     const { pending, deadline } = room.frozen;
+    clearTimeout(room.voteTimer);
+    if (room.paused?.vote) room.seats[room.paused.by].askAgainAt = Date.now() + askAgainMs;
     room.paused = null;
     room.holding = false;
     room.frozen = null;
@@ -260,6 +273,22 @@ export function createHokmServer(io, deps = {}) {
     else if (room.match.phase === 'handOver') push(room, startHand(room.match));
   }
 
+  function askReset(room, p) {
+    room.paused = { by: p, vote: true, until: Date.now() + resetVoteMs };
+    freeze(room);
+    room.voteTimer = later('reset vote', () => unpause(room), resetVoteMs);
+    broadcast(room, 'paused', pauseInfo(room));
+  }
+
+  function resetHand(room) {
+    clearTimeout(room.voteTimer);
+    room.paused = null;
+    room.frozen = null;
+    const events = startHand(room.match);
+    events[0].reset = true;
+    push(room, events);
+  }
+
   function startIfReady(room) {
     if (room.match || room.seats.length < 2) return false;
     if (!room.seats.every((s) => s.isBot || isHere(s))) return false;
@@ -300,6 +329,7 @@ export function createHokmServer(io, deps = {}) {
       closeRoom(room);
       return;
     }
+    if (room.paused?.vote) unpause(room);
     tellSeats(room);
     if (left) {
       takeOver(room, seat);
@@ -389,7 +419,7 @@ export function createHokmServer(io, deps = {}) {
     if (room.match && !room.frozen) freeze(room);
     const { code, target, chaos, deck, match, budget, paused, frozen, chat } = room;
     const seats = room.seats.map(({ name, key, tab, isBot, left, autoplay, ready }) => ({ name, key, tab, isBot, left, autoplay, ready }));
-    return { code, target, chaos, deck, match, budget, paused, frozen, chat, seats };
+    return { code, target, chaos, deck, match, budget, paused: paused?.vote ? null : paused, frozen, chat, seats };
   }
 
   function unpack(saved) {
@@ -552,6 +582,22 @@ export function createHokmServer(io, deps = {}) {
       if (room?.paused) unpause(room);
     },
 
+    reset(socket, { agree }) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room?.match || !handLive(room) || room.holding || draining) return;
+      const p = seatOf(room, socket);
+      const them = room.seats[1 - p];
+      if (room.paused) {
+        if (room.paused.vote && room.paused.by !== p) resetHand(room);
+        return;
+      }
+      if (agree === true) return;
+      if (them.isBot) resetHand(room);
+      else if (!isHere(them)) socket.emit('notice', { text: NOBODY_TO_ASK });
+      else if (Date.now() < (room.seats[p].askAgainAt ?? 0)) socket.emit('notice', { text: ASKED_TOO_SOON });
+      else askReset(room, p);
+    },
+
     deck(socket, { deck }) {
       const room = roomOfSocket.get(socket.id);
       if (!room || !isDeck(deck) || deck === room.deck || cooling(socket, 'deckAt', DECK_COOLDOWN_MS)) return;
@@ -662,6 +708,7 @@ export function createHokmServer(io, deps = {}) {
     for (const room of open) {
       clearTimeout(room.emptyTimer);
       clearTimeout(room.holdTimer);
+      clearTimeout(room.voteTimer);
       for (const seat of room.seats) clearTimeout(seat.awayTimer);
     }
     try {

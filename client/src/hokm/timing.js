@@ -3,6 +3,7 @@ export const NEXT_HAND_MS = 12000;
 export const HURRY_MS = 3000;
 export const RESUME_MS = 3000;
 export const SPY_MS = 3000;
+export const RESET_VOTE_MS = 20000;
 
 export const SHUFFLE_MS = 2500;
 export const WEAK_HAND_MS = 1100;

@@ -576,3 +576,149 @@ test('only messages of 1 or 2 emojis are drawn large', () => {
   for (const big of ['😂', '😂😂', '😂 🔥', '👍🏽', '👨‍👩‍👧‍👦', '🇮🇷🇻🇳', '❤️', '❤️‍🔥', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', '1️⃣', '👩🏽‍🚀👨🏿‍💻', '♠️']) assert.ok(isBigEmoji(big), big);
   for (const small of ['', 'hi', '1', '12', '😂😂😂', 'lol 😂', '😂!', '🇮', '👨‍👩‍👧‍👦👍🏽🔥']) assert.ok(!isBigEmoji(small), small);
 });
+
+async function vote(options = {}) {
+  const server = await listen({ resumeMs: 0, askAgainMs: 80, ...options });
+  const players = await table(server.url, options.table);
+  const asked = [until(players.a, 'paused'), until(players.b, 'paused')];
+  players.a.emit('reset');
+  const [seen, same] = await Promise.all(asked);
+  assert.deepEqual([seen.by, seen.vote, same.by, same.vote], [0, true, 0, true]);
+  assert.ok(seen.msLeft > 0 && seen.msLeft <= (options.resetVoteMs ?? 20000));
+  return { ...server, ...players };
+}
+
+test('the hand is dealt again only when both players agree, and the score stays', async () => {
+  const { a, b, forA } = await vote({ table: { chaos: true } });
+  const early = [];
+  b.on('update', (u) => early.push(u));
+  a.emit('reset');
+  a.emit('reset', { agree: true });
+  const refused = until(a, 'rejected');
+  a.emit('act', { type: 'trump', suit: 'H' });
+  assert.equal((await refused).paused.vote, true);
+  assert.equal(early.length, 0);
+  const dealt = [until(a, 'update'), until(b, 'update')];
+  b.emit('reset', { agree: true });
+  const [again] = await Promise.all(dealt);
+  assert.equal(again.events[0].reset, true);
+  assert.deepEqual(again.events.slice(0, 2).map((e) => e.t), ['shuffle', 'deal']);
+  assert.equal(again.paused, null);
+  assert.equal(again.view.phase, 'trump');
+  assert.equal(again.view.hakem, forA.view.hakem);
+  assert.deepEqual(again.view.scores, forA.view.scores);
+  assert.notDeepEqual(again.view.hand, forA.view.hand);
+  assert.ok(again.view.abilities.length === 2 && again.view.abilities.every((x) => !x.used));
+  assert.ok(again.msLeft > 59000);
+  const next = until(a, 'update', (u) => u.view.phase === 'keep');
+  [a, b][again.view.hakem].emit('act', { type: 'trump', suit: 'H' });
+  await next;
+});
+
+test('a refused, cancelled or unanswered reset goes on with the time that was left', async () => {
+  for (const end of ['refuse', 'cancel', 'ignore']) {
+    const { a, b, forA } = await vote({ turnMs: 5000, resetVoteMs: end === 'ignore' ? 300 : 20000 });
+    const resumed = [until(a, 'resumed'), until(b, 'resumed')];
+    await wait(200);
+    if (end === 'refuse') b.emit('resume');
+    if (end === 'cancel') a.emit('resume');
+    const [{ msLeft }] = await Promise.all(resumed);
+    assert.ok(msLeft > 4850 && msLeft <= 5000, `${end}: ${msLeft}`);
+    const early = until(a, 'notice');
+    a.emit('reset');
+    assert.match((await early).text, /Wait/);
+    b.emit('reset', { agree: true });
+    await wait(100);
+    const again = until(b, 'paused');
+    a.emit('reset');
+    assert.equal((await again).by, 0);
+    b.emit('resume');
+    const moved = until(b, 'update');
+    await until(b, 'resumed');
+    [a, b][forA.view.hakem].emit('act', { type: 'trump', suit: 'S' });
+    assert.equal((await moved).view.trump, 'S');
+  }
+});
+
+test('nobody else can vote and junk votes do nothing', async () => {
+  const { a, url: target, code } = await vote();
+  a.on('update', () => assert.fail('an outsider reset the hand'));
+  a.on('resumed', () => assert.fail('an outsider ended the vote'));
+  const third = await client(target);
+  third.emit('join', { code, nickname: 'Third' });
+  for (const event of ['reset', 'resume']) for (const junk of [undefined, null, 7, 'yes', [], { agree: true }, { agree: { p: 1 }, p: 1 }]) third.emit(event, junk);
+  for (const junk of [null, 7, 'yes', [], { agree: 'yes' }, { agree: true, p: 1, by: 1 }]) a.emit('reset', junk);
+  await wait(150);
+  assert.deepEqual(errors, []);
+});
+
+test('a reset cannot undo a finished hand or start during a pause', async () => {
+  const { url: target } = await listen({ turnMs: 15, nextHandMs: 60000 });
+  const { a, b } = await table(target);
+  const [over] = await Promise.all([a, b].map((s) => until(s, 'update', (u) => u.view.result)));
+  for (const s of [a, b]) for (const event of ['paused', 'update']) s.on(event, () => assert.fail('a finished hand was reset'));
+  a.emit('reset');
+  b.emit('reset');
+  await wait(100);
+  assert.ok(over.view.result);
+
+  const other = await table();
+  const paused = until(other.b, 'paused');
+  other.a.emit('pause');
+  assert.deepEqual(await paused, { by: 0 });
+  for (const s of [other.a, other.b]) s.on('update', () => assert.fail('a paused hand was reset'));
+  other.a.emit('reset');
+  other.b.emit('reset', { agree: true });
+  await wait(100);
+});
+
+test('losing or leaving a player during the vote ends it as a no', async () => {
+  for (const leaves of [true, false]) {
+    const { a, b } = await vote({ turnMs: 5000 });
+    a.on('update', (u) => assert.ok(!u.events[0]?.reset));
+    const resumed = until(a, 'resumed');
+    if (leaves) b.emit('leave');
+    else b.disconnect();
+    assert.ok((await resumed).msLeft > 4500);
+    await wait(100);
+    if (leaves) continue;
+    const away = until(a, 'notice');
+    a.emit('reset');
+    assert.match((await away).text, /away/);
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('the bot agrees to a reset at once', async () => {
+  const socket = await client();
+  const first = until(socket, 'update');
+  socket.emit('create', { nickname: 'Solo', bot: true });
+  await first;
+  const again = until(socket, 'update', (u) => u.events[0]?.reset);
+  socket.emit('reset');
+  assert.deepEqual((await again).view.scores, [0, 0]);
+});
+
+test('an update during the vote ends it as a no and the clock goes on', async () => {
+  const store = memoryStore();
+  const { a, b, hokm, forA } = await vote({ store, claimEveryMs: 20, turnMs: 5000 });
+  await hokm.handOff(1000);
+  const fresh = await listen({ store, claimEveryMs: 20, turnMs: 5000, resumeMs: 0 });
+  await wait(60);
+  const backA = await client(fresh.url, a.auth.key);
+  const state = until(backA, 'update');
+  backA.emit('rejoin', { playing: true });
+  assert.equal((await state).paused, null);
+  assert.deepEqual((await state).view.hand, forA.view.hand);
+  const going = until(backA, 'resumed');
+  const backB = await client(fresh.url, b.auth.key);
+  backB.emit('rejoin', { playing: true });
+  const { msLeft } = await going;
+  assert.ok(msLeft > 4500 && msLeft <= 5000);
+
+  const failing = await vote({ store: { save: async () => { throw new Error('database is down'); }, claim: async () => [] }, onError: () => {}, turnMs: 5 });
+  const goesOn = until(failing.a, 'resumed');
+  const closed = until(failing.a, 'closed', () => true, 15000);
+  assert.deepEqual(await Promise.all([failing.hokm.handOff(15000), goesOn.then(() => null)]), [{ unfinished: 0 }, null]);
+  await closed;
+});

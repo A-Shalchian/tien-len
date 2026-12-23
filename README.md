@@ -72,6 +72,7 @@ Open `/hokm` for a second game: Hokm, the Persian trump game, one on one. Send a
 - Take turns at the deck. Take a card and the next one is thrown away, or throw it and take the next one.
 - With 13 cards each, the first to 7 tricks wins the hand. If the other player gets 0, it is a kot, worth 2 points.
 - Each move has 10 seconds. After that the game picks at random.
+- Either player can ask to reset the hand. It is dealt again if both agree, and the score stays.
 - Chaos mode gives each player 2 random abilities a hand: Peek, Pickpocket, Hurry up, Fog.
 - Either player can chat, change the card design for both, send emotes, or pause for as long as they like.
 

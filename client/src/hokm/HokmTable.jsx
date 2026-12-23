@@ -141,6 +141,26 @@ function Paused({ paused, seats, you, onResume, onLeave }) {
   );
 }
 
+function ResetVote({ vote, seats, you, onAgree, onRefuse }) {
+  const { t } = useLang();
+  const left = useSecondsLeft(vote.endsAt);
+  const mine = vote.by === you;
+  const { name } = seats[1 - you];
+  const title = mine ? t('Waiting for {name}', { name }) : t('{name} wants to reset this hand', { name });
+  return (
+    <div className="hk-veil">
+      <div className="hk-result hk-vote" role="alertdialog" aria-label={title}>
+        <h2>{title}</h2>
+        <p className="hk-note">{mine ? t('{name} has to agree too.', { name }) : t('The cards are dealt again. The score stays.')}</p>
+        {!mine && <button type="button" className="hk-btn hk-btn-main" onClick={onAgree}>{t('Reset')}</button>}
+        <button type="button" className="hk-btn" onClick={onRefuse}>{mine ? t('Cancel') : t('Keep playing')}{left !== null && ` (${left})`}</button>
+      </div>
+    </div>
+  );
+}
+
+const withEnd = (paused) => (paused?.vote ? { ...paused, endsAt: Date.now() + paused.msLeft } : paused);
+
 export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const { t } = useLang();
   const tableRef = useRef(null);
@@ -161,7 +181,8 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const [leaving, setLeaving] = useState(false);
   const [budget, setBudget] = useState(null);
   const [deck, setDeck] = useState(first.deck);
-  const [paused, setPaused] = useState(first.paused);
+  const [paused, setPaused] = useState(() => withEnd(first.paused));
+  const [asking, setAsking] = useState(false);
   const [sheet, setSheet] = useState(null);
   const [pops, setPops] = useState([]);
 
@@ -180,7 +201,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     socket.emit('ability', { id });
   };
 
-  latest.current = { view, myTurn, picked, send, t, seats, deck };
+  latest.current = { view, myTurn, picked, send, t, seats, deck, paused };
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -250,6 +271,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         setPicked([]);
         setSeats(update.seats);
         const { events, view: next } = update;
+        if (events[0]?.reset) setToast(latest.current.t('The hand starts again'));
         if (events[0]?.auto) {
           setToast(events[0].p === next.you
             ? latest.current.t('Time ran out, so the game picked for you')
@@ -275,7 +297,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     const stamped = (update) => ({ ...update, deadline: update.msLeft === null ? null : Date.now() + update.msLeft });
     queue.current = queue.current.map(stamped);
     const onUpdate = (update) => {
-      setPaused((now) => (update.paused ? update.paused : now?.until ? now : null));
+      setPaused((now) => (update.paused ? withEnd(update.paused) : now?.until ? now : null));
       queue.current.push(stamped(update));
       if (scene.ready) run();
     };
@@ -284,10 +306,12 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       onUpdate(update);
     };
     const onSeats = (data) => setSeats(data.seats);
-    const onPaused = ({ by }) => {
+    const onPaused = (pause) => {
       clearTimeout(pauseTimer);
       for (const update of queue.current) update.deadline = null;
-      setPaused({ by });
+      setPaused(withEnd(pause));
+      setAsking(false);
+      if (pause.vote) document.activeElement?.blur();
       setDeadline(null);
       setSheet((now) => (now === 'chat' ? now : null));
       playSound('pop');
@@ -300,6 +324,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         setDeadline(at);
         setBudget(total);
       }
+      if (latest.current.paused?.vote) setToast(latest.current.t('No reset. The hand goes on.'));
       setPaused({ until: Date.now() + waitMs });
       clearTimeout(pauseTimer);
       pauseTimer = setTimeout(() => setPaused(null), waitMs);
@@ -449,6 +474,16 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         </div>
       )}
 
+      <button
+        type="button"
+        className="hk-icon hk-reset"
+        disabled={Boolean(paused) || view.phase === 'intro' || Boolean(view.result) || (friend && seats[1 - you].away)}
+        onClick={() => setAsking(true)}
+        aria-label={t('Reset this hand')}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5v5h5M5 10a8 8 0 1 1-.6 5" /></svg>
+      </button>
+
       <div className="hk-tools">
         {friend && (
           <button type="button" className="hk-icon" aria-expanded={sheet === 'chat'} onClick={() => setSheet(sheet === 'chat' ? null : 'chat')} aria-label={unread ? t('Chat, {n} new', { n: unread }) : t('Chat')}>
@@ -539,7 +574,20 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       {!busy && view.result && (
         <Result view={view} seats={seats} deadline={deadline} onReady={() => socket.emit('ready')} onLeave={onLeave} />
       )}
-      {paused && <Paused paused={paused} seats={seats} you={you} onResume={() => socket.emit('resume')} onLeave={() => setLeaving(true)} />}
+      {paused?.vote && (
+        <ResetVote vote={paused} seats={seats} you={you} onAgree={() => socket.emit('reset', { agree: true })} onRefuse={() => socket.emit('resume')} />
+      )}
+      {asking && !view.result && (
+        <div className="hk-result hk-vote" role="dialog" aria-label={t('Reset this hand')}>
+          <h2>{t('Reset this hand?')}</h2>
+          <p className="hk-note">{t('The cards are dealt again. The score stays.')}</p>
+          <button type="button" className="hk-btn hk-btn-main" onClick={() => { setAsking(false); socket.emit('reset'); }}>
+            {friend ? t('Ask {name}', { name: seats[1 - you].name }) : t('Reset')}
+          </button>
+          <button type="button" className="hk-btn hk-btn-quiet" onClick={() => setAsking(false)}>{t('Keep playing')}</button>
+        </div>
+      )}
+      {paused && !paused.vote && <Paused paused={paused} seats={seats} you={you} onResume={() => socket.emit('resume')} onLeave={() => setLeaving(true)} />}
       {leaving && (
         <div className="hk-result" role="dialog" aria-label={t('Leave table')}>
           <h2>{t('Leave this game?')}</h2>

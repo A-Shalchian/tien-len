@@ -3,7 +3,9 @@ import { useLang } from '../i18n/index.jsx';
 import { HokmScene } from './scene.js';
 import { TURN_MS } from './timing.js';
 import { SUITS, SUIT_NAMES } from './cardArt.js';
-import { playSound, unlockSound, isMuted, setMuted } from './sound.js';
+import { playSound, unlockSound, isMuted, setMuted, buzz } from './sound.js';
+import { isNewTurn } from './turns.js';
+import { TURN_BUZZ, useTurnTitle } from '../utils/turnAlert.js';
 import SuitIcon from './SuitIcon.jsx';
 import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
 import { EmoteSheet, EmotePop } from './EmoteSheet.jsx';
@@ -185,11 +187,13 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const [asking, setAsking] = useState(false);
   const [sheet, setSheet] = useState(null);
   const [pops, setPops] = useState([]);
+  const [onMove, setOnMove] = useState(first.view.turn === first.view.you);
 
   const { you } = view;
   const friend = !seats[1 - you].isBot;
   const { unread, bubble } = useNews(chat, first.code, you, sheet === 'chat');
   const myTurn = !busy && !sent && !paused && view.turn === you;
+  useTurnTitle(onMove && !paused, t('Your turn'));
 
   const send = useCallback((action) => {
     setSent(true);
@@ -214,12 +218,25 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     let running = false;
     let effectTimer;
     let pauseTimer;
+    let newest = first.view;
+    let alertDue = isNewTurn(null, first.view, first.events);
+    let stopped = Boolean(first.paused);
     const popTimers = new Set();
 
     const togglePick = (id) => setPicked((now) => {
       if (now.includes(id)) return now.filter((x) => x !== id);
       return now.length < 3 ? [...now, id] : now;
     });
+
+    const alertTurn = () => {
+      if (!alertDue || stopped) return;
+      alertDue = false;
+      playSound('turn');
+      buzz(TURN_BUZZ);
+    };
+    const alertHidden = () => {
+      if (document.hidden) alertTurn();
+    };
 
     const scene = new HokmScene(canvasRef.current, {
       onTap: (card) => {
@@ -289,7 +306,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         setBusy(false);
         const mine = next.turn === next.you;
         scene.setLegal(mine && next.phase === 'play' ? next.legal : null);
-        if (mine && queue.current.length === 0) playSound('turn');
+        if (mine && queue.current.length === 0) alertTurn();
       }
       running = false;
     };
@@ -298,6 +315,12 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     queue.current = queue.current.map(stamped);
     const onUpdate = (update) => {
       setPaused((now) => (update.paused ? withEnd(update.paused) : now?.until ? now : null));
+      if (update.paused) stopped = true;
+      else if (!latest.current.paused?.until) stopped = false;
+      alertDue = isNewTurn(newest, update.view, update.events) || (alertDue && update.view.turn === update.view.you);
+      newest = update.view;
+      setOnMove(newest.turn === newest.you);
+      alertHidden();
       queue.current.push(stamped(update));
       if (scene.ready) run();
     };
@@ -307,6 +330,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     };
     const onSeats = (data) => setSeats(data.seats);
     const onPaused = (pause) => {
+      stopped = true;
       clearTimeout(pauseTimer);
       for (const update of queue.current) update.deadline = null;
       setPaused(withEnd(pause));
@@ -327,7 +351,11 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       if (latest.current.paused?.vote) setToast(latest.current.t('No reset. The hand goes on.'));
       setPaused({ until: Date.now() + waitMs });
       clearTimeout(pauseTimer);
-      pauseTimer = setTimeout(() => setPaused(null), waitMs);
+      pauseTimer = setTimeout(() => {
+        setPaused(null);
+        stopped = false;
+        if (document.hidden || !running) alertTurn();
+      }, waitMs);
     };
     const onDeck = ({ deck: id, by }) => {
       const { seats: now, view: { you: me }, t: say } = latest.current;
@@ -356,6 +384,8 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     socket.on('deck', onDeck);
     socket.on('emote', onEmote);
     socket.on('chat', onChat);
+    document.addEventListener('visibilitychange', alertHidden);
+    alertHidden();
 
     scene.init()
       .then(() => {
@@ -373,6 +403,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       clearTimeout(effectTimer);
       clearTimeout(pauseTimer);
       popTimers.forEach(clearTimeout);
+      document.removeEventListener('visibilitychange', alertHidden);
       socket.off('paused', onPaused);
       socket.off('resumed', onResumed);
       socket.off('deck', onDeck);

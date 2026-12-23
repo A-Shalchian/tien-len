@@ -6,6 +6,7 @@ import MoneyDisplay from './MoneyDisplay.jsx';
 import EmoteBar from './EmoteBar.jsx';
 import EmoteOverlay from './EmoteOverlay.jsx';
 import { useSound } from '../hooks/useSound.js';
+import { TURN_BUZZ, useTurnTitle } from '../utils/turnAlert.js';
 import { formatDelta } from '../utils/scoring.js';
 import { useLang } from '../i18n/index.jsx';
 import { placeName, chopText, stuckLastText, twosText } from '../i18n/describe.js';
@@ -148,8 +149,9 @@ export default function Game({ socket, gameState, setGameState, nicknames, botFl
   const [animatePlay, setAnimatePlay] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const prevTableRef = useRef(null);
-  const { playSound, muted, toggleMute } = useSound();
+  const { playSound, buzz, muted, toggleMute } = useSound();
   const prevTurnRef = useRef(null);
+  const dealtAtRef = useRef(null);
   const prevFinishedRef = useRef(0);
 
   const opponents = playerOrder.filter(id => id !== myId);
@@ -158,6 +160,7 @@ export default function Game({ socket, gameState, setGameState, nicknames, botFl
   const awaySet = new Set([...(gameState.away || []), ...(gameState.idle || [])]);
   const iAmIdle = (gameState.idle || []).includes(myId);
   const myPlace = finished.indexOf(myId) + 1;
+  useTurnTitle(isMyTurn && !iAmIdle && !handOver && !kickedInfo && !gameOverInfo, t('Your turn'));
 
   const showToast = useCallback((render, ms = 2500) => {
     setToast(() => render);
@@ -205,12 +208,15 @@ export default function Game({ socket, gameState, setGameState, nicknames, botFl
   }, [gameState.table, playSound]);
 
   useEffect(() => {
-    const currentTurn = gameState.turn;
-    if (currentTurn === myId && prevTurnRef.current !== myId && prevTurnRef.current !== null) {
-      playSound('turn');
-    }
-    prevTurnRef.current = currentTurn;
-  }, [gameState.turn, myId, playSound]);
+    const { turn, dealtAt } = gameState;
+    const dealt = Boolean(dealtAt) && dealtAt !== dealtAtRef.current;
+    const passedToMe = prevTurnRef.current !== null && prevTurnRef.current !== myId;
+    dealtAtRef.current = dealtAt;
+    prevTurnRef.current = turn;
+    if (turn !== myId || iAmIdle || !(dealt || passedToMe)) return;
+    playSound('turn');
+    buzz(TURN_BUZZ);
+  }, [gameState.turn, gameState.dealtAt, iAmIdle, myId, playSound, buzz]);
 
   useEffect(() => {
     if (!socket) return;

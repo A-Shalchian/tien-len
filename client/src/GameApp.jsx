@@ -84,6 +84,7 @@ export default function GameApp() {
       idle: data.idle || [],
       turnDeadline: data.turnMsLeft != null ? Date.now() + data.turnMsLeft : null,
       stake: data.stake,
+      dealtAt: data.again ? null : Date.now(),
     });
     setError(null);
   }, []);
@@ -125,7 +126,7 @@ export default function GameApp() {
     const onRejoined = ({ roomCode: code, start, state, handOver }) => {
       setRoomCode(code);
       if (getRoomCodeFromURL() !== code) history.replaceState({ roomCode: code }, '', `/room/${code}`);
-      handleGameStart(start);
+      handleGameStart({ ...start, again: true });
       handleGameState(state);
       setRejoinResult(handOver ? { ...handOver, at: Date.now() } : null);
     };

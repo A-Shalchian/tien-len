@@ -66,9 +66,13 @@ export function useSound() {
     } catch {}
   }, [muted, getCtx]);
 
+  const buzz = useCallback((pattern) => {
+    if (!muted) navigator.vibrate?.(pattern);
+  }, [muted]);
+
   const toggleMute = useCallback(() => {
     setMuted((prev) => !prev);
   }, []);
 
-  return { playSound, muted, toggleMute };
+  return { playSound, buzz, muted, toggleMute };
 }

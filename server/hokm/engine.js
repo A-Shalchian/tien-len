@@ -63,6 +63,21 @@ export function createMatch(target = 7, chaos = false) {
   };
 }
 
+export function restoreMatch(saved) {
+  const deck = new Map(createDeck().map((c) => [c.id, c]));
+  const same = (c) => deck.get(c.id);
+  return {
+    ...createMatch(),
+    ...saved,
+    hands: saved.hands.map((hand) => hand.map(same)),
+    stock: saved.stock.map(same),
+    discards: saved.discards.map(same),
+    drawn: saved.drawn && same(saved.drawn),
+    trick: saved.trick.map(({ p, card }) => ({ p, card: same(card) })),
+    fog: saved.fog.map((order) => order && order.map(same)),
+  };
+}
+
 export function startMatch(match, deck = shuffle(createDeck()), first = randomInt(2)) {
   const cards = deck.slice(0, deck.findIndex((c) => c.rank === 'A') + 1);
   match.scores = [0, 0];

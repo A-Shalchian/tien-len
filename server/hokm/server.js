@@ -6,7 +6,7 @@ import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, RESUME_MS } from '../../c
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
 import { EMOJIS } from '../../client/src/hokm/emojis.js';
 import { CORE_EMOTE_IDS } from '../../client/src/utils/emotes.js';
-import { createMatch, startMatch, startHand, act, randomAction, viewFor, eventFor, usableAbilities, useAbility, TARGETS } from './engine.js';
+import { createMatch, restoreMatch, startMatch, startHand, act, randomAction, viewFor, eventFor, usableAbilities, useAbility, TARGETS } from './engine.js';
 import { botAction } from './bot.js';
 
 const MAX_ROOMS = 300;
@@ -43,10 +43,17 @@ export function createHokmServer(io, deps = {}) {
   const botThinkMs = deps.botThinkMs ?? (() => 500 + Math.random() * 700);
   const botTakeoverMs = deps.botTakeoverMs ?? 30000;
   const emptyRoomMs = deps.emptyRoomMs ?? 120000;
+  const holdMs = deps.holdMs ?? 10000;
+  const store = deps.store ?? null;
+  const claimEveryMs = deps.claimEveryMs ?? 2000;
+  const claimForMs = deps.claimForMs ?? 300000;
+  const seeking = new Set();
   const pausedRoomMs = deps.pausedRoomMs ?? 1800000;
   const waitingRoomMs = deps.waitingRoomMs ?? 900000;
   const timeoutSlackMs = deps.timeoutSlackMs ?? 500;
   let draining = false;
+  let handedOff = false;
+  let claiming = Boolean(store);
 
   function safely(where, fn) {
     try {
@@ -116,6 +123,7 @@ export function createHokmServer(io, deps = {}) {
   function closeRoom(room, reason) {
     clearTimeout(room.timer);
     clearTimeout(room.emptyTimer);
+    clearTimeout(room.holdTimer);
     for (const seat of room.seats) {
       clearTimeout(seat.awayTimer);
       if (reason) emitTo(seat, 'closed', { reason });
@@ -131,12 +139,19 @@ export function createHokmServer(io, deps = {}) {
     botReact(room, events, delayMs);
   }
 
-  function arm(room, where, fn, ms) {
+  const tasks = {
+    'next hand': (room) => nextHand(room),
+    'bot turn': (room) => botTurn(room),
+    'turn timeout': (room) => take(room, room.match.turn, randomAction(room.match), true),
+    'close for update': (room) => closeRoom(room, UPDATING),
+  };
+
+  function arm(room, task, ms) {
     clearTimeout(room.timer);
-    room.pending = { where, fn, at: Date.now() + ms };
-    room.timer = later(where, () => {
+    room.pending = { task, at: Date.now() + ms };
+    room.timer = later(task, () => {
       room.pending = null;
-      fn();
+      tasks[task](room);
     }, ms);
   }
 
@@ -144,7 +159,7 @@ export function createHokmServer(io, deps = {}) {
     clearTimeout(room.timer);
     const now = Date.now();
     room.frozen = {
-      pending: room.pending && { ...room.pending, left: Math.max(0, room.pending.at - now) },
+      pending: room.pending && { task: room.pending.task, left: Math.max(0, room.pending.at - now) },
       deadline: room.deadline && Math.max(0, room.deadline - now),
     };
     room.pending = null;
@@ -154,15 +169,17 @@ export function createHokmServer(io, deps = {}) {
   function unpause(room) {
     const { pending, deadline } = room.frozen;
     room.paused = null;
+    room.holding = false;
     room.frozen = null;
+    clearTimeout(room.holdTimer);
     if (deadline !== null) room.deadline = Date.now() + deadline + resumeMs;
-    if (pending) arm(room, pending.where, pending.fn, pending.left + resumeMs);
+    if (pending) arm(room, pending.task, pending.left + resumeMs);
     broadcast(room, 'resumed', { waitMs: resumeMs, ...clock(room) });
   }
 
   function schedule(room, delayMs, budget) {
     setClock(room, delayMs, budget);
-    if (room.paused) freeze(room);
+    if (room.paused || room.holding) freeze(room);
   }
 
   function setClock(room, delayMs, budget) {
@@ -174,22 +191,22 @@ export function createHokmServer(io, deps = {}) {
     if (match.phase === 'matchOver' || match.phase === 'handOver') {
       for (const seat of room.seats) seat.ready = seat.isBot || seat.left || seat.autoplay;
       if (draining) {
-        arm(room, 'close for update', () => closeRoom(room, UPDATING), delayMs + 5000);
+        arm(room, 'close for update', delayMs + 5000);
       } else if (match.phase === 'handOver') {
         room.budget = nextHandMs;
         room.deadline = Date.now() + delayMs + nextHandMs;
-        arm(room, 'next hand', () => nextHand(room), delayMs + nextHandMs);
+        arm(room, 'next hand', delayMs + nextHandMs);
       }
       return;
     }
     const seat = room.seats[match.turn];
     if (seat.isBot || seat.autoplay) {
-      arm(room, 'bot turn', () => botTurn(room), delayMs + botThinkMs());
+      arm(room, 'bot turn', delayMs + botThinkMs());
       return;
     }
     room.budget = budget ?? turnBudget(match);
     room.deadline = Date.now() + delayMs + room.budget;
-    arm(room, 'turn timeout', () => take(room, match.turn, randomAction(match), true), delayMs + room.budget + timeoutSlackMs);
+    arm(room, 'turn timeout', delayMs + room.budget + timeoutSlackMs);
   }
 
   function turnBudget(match) {
@@ -271,10 +288,7 @@ export function createHokmServer(io, deps = {}) {
         room.seats = room.seats.filter((s) => s !== seat);
         tellWaiting(room);
       } else {
-        clearTimeout(room.emptyTimer);
-        room.emptyTimer = later('waiting room expiry', () => {
-          if (!room.match) closeRoom(room, 'This room expired.');
-        }, waitingRoomMs);
+        expireWaiting(room);
         tellWaiting(room);
       }
       return;
@@ -285,32 +299,60 @@ export function createHokmServer(io, deps = {}) {
       return;
     }
     tellSeats(room);
+    if (left) {
+      takeOver(room, seat);
+      release(room);
+    } else expectBack(room, seat);
+    expireEmpty(room);
+  }
+
+  function takeOver(room, seat) {
     const p = room.seats.indexOf(seat);
-    const takeOver = () => {
-      seat.autoplay = true;
-      if (handLive(room) && room.match.turn === p) schedule(room, 0);
-      else if (!handLive(room)) markReady(room, p);
-    };
-    if (left) takeOver();
-    else seat.awayTimer = later('bot takeover', takeOver, botTakeoverMs);
-    if (!room.seats.some(isHere)) {
-      clearTimeout(room.emptyTimer);
-      room.emptyTimer = later('empty room', () => {
-        if (!room.seats.some(isHere)) closeRoom(room);
-      }, room.paused ? pausedRoomMs : emptyRoomMs);
+    seat.autoplay = true;
+    if (handLive(room) && room.match.turn === p) schedule(room, 0);
+    else if (!handLive(room)) markReady(room, p);
+  }
+
+  function expectBack(room, seat) {
+    clearTimeout(seat.awayTimer);
+    seat.awayTimer = later('bot takeover', () => takeOver(room, seat), botTakeoverMs);
+  }
+
+  function expireWaiting(room) {
+    clearTimeout(room.emptyTimer);
+    room.emptyTimer = later('waiting room expiry', () => {
+      if (!room.match) closeRoom(room, 'This room expired.');
+    }, waitingRoomMs);
+  }
+
+  function expireEmpty(room) {
+    if (room.seats.some(isHere)) return;
+    clearTimeout(room.emptyTimer);
+    room.emptyTimer = later('empty room', () => {
+      if (!room.seats.some(isHere)) closeRoom(room);
+    }, room.paused ? pausedRoomMs : emptyRoomMs);
+  }
+
+  function release(room, late = false) {
+    if (!room.holding || !rooms.has(room.code)) return;
+    if (late || room.seats.every((s) => s.isBot || s.left || isHere(s))) unpause(room);
+    else {
+      clearTimeout(room.holdTimer);
+      room.holdTimer = later('hold over', () => release(room, true), holdMs);
     }
   }
 
   function markReady(room, p) {
     room.seats[p].ready = true;
     if (draining) return;
-    if (!room.paused && room.seats.every((s) => s.ready)) nextHand(room);
+    if (!room.paused && !room.holding && room.seats.every((s) => s.ready)) nextHand(room);
     else tellSeats(room);
   }
 
   function ownSeat(room, socket) {
     const { key, tab } = socket.data;
-    return room.seats.find((s) => !s.isBot && !s.left && ((tab && s.tab === tab) || (key && s.key === key && !s.socketId)));
+    const open = room.seats.filter((s) => !s.isBot && !s.left);
+    return open.find((s) => tab && s.tab === tab) || open.find((s) => key && s.key === key && !s.socketId);
   }
 
   function resume(room, seat, socket) {
@@ -328,6 +370,88 @@ export function createHokmServer(io, deps = {}) {
     if (wasAuto && room.match.turn === p) schedule(room, 0);
     emitTo(seat, 'update', payload(room, p, []));
     tellSeats(room);
+    release(room);
+  }
+
+  function findSeat(socket) {
+    let sameBrowser = null;
+    for (const room of rooms.values()) {
+      const seat = ownSeat(room, socket);
+      if (seat && seat.tab === socket.data.tab) return { room, seat };
+      if (seat && !sameBrowser) sameBrowser = { room, seat };
+    }
+    return sameBrowser;
+  }
+
+  function pack(room) {
+    if (room.match && !room.frozen) freeze(room);
+    const { code, target, chaos, deck, match, budget, paused, frozen } = room;
+    const seats = room.seats.map(({ name, key, tab, isBot, left, autoplay, ready }) => ({ name, key, tab, isBot, left, autoplay, ready }));
+    return { code, target, chaos, deck, match, budget, paused, frozen, seats };
+  }
+
+  function unpack(saved) {
+    const room = {
+      ...newRoom(),
+      ...saved,
+      code: rooms.has(saved.code) ? newCode() : saved.code,
+      deck: isDeck(saved.deck) ? saved.deck : DEFAULT_DECK,
+      match: saved.match && restoreMatch(saved.match),
+      holding: Boolean(saved.match) && !saved.paused,
+      seats: saved.seats.map((seat) => ({ ...seat, socketId: null })),
+    };
+    rooms.set(room.code, room);
+    if (!room.match) {
+      expireWaiting(room);
+      return;
+    }
+    for (const seat of room.seats) if (!seat.isBot && !seat.left) expectBack(room, seat);
+    expireEmpty(room);
+  }
+
+  async function claimTables() {
+    const saved = await store.claim();
+    for (const table of saved) safely('restore table', () => unpack(table));
+    if (saved.length === 0) return;
+    for (const socket of [...seeking]) {
+      if (roomOfSocket.has(socket.id)) seeking.delete(socket);
+      const mine = !roomOfSocket.has(socket.id) && findSeat(socket);
+      if (!mine) continue;
+      seeking.delete(socket);
+      resume(mine.room, mine.seat, socket);
+    }
+  }
+
+  async function keepClaiming() {
+    const until = Date.now() + claimForMs;
+    while (!handedOff && Date.now() < until) {
+      try {
+        await claimTables();
+      } catch (err) {
+        onError(err, 'claim tables');
+      }
+      await new Promise((resolve) => setTimeout(resolve, claimEveryMs).unref?.());
+    }
+    claiming = false;
+    for (const socket of seeking) if (!roomOfSocket.has(socket.id)) socket.emit('rejoin-none');
+    seeking.clear();
+  }
+
+  function newRoom() {
+    return {
+      code: null,
+      seats: [],
+      target: 7,
+      chaos: false,
+      deck: DEFAULT_DECK,
+      match: null,
+      deadline: null,
+      budget: null,
+      pending: null,
+      paused: null,
+      frozen: null,
+      holding: false,
+    };
   }
 
   function leaveCurrent(socket) {
@@ -349,17 +473,12 @@ export function createHokmServer(io, deps = {}) {
       if (rooms.size >= MAX_ROOMS) return socket.emit('problem', { error: 'Too many rooms are open right now. Try again in a minute.' });
       leaveCurrent(socket);
       const room = {
+        ...newRoom(),
         code: newCode(),
         seats: [newSeat(socket, nickname)],
         target: TARGETS.includes(target) ? target : 7,
         chaos: chaos === true,
         deck: isDeck(deck) ? deck : DEFAULT_DECK,
-        match: null,
-        deadline: null,
-        budget: null,
-        pending: null,
-        paused: null,
-        frozen: null,
       };
       if (bot === true) room.seats.push({ name: pick(BOT_NAMES), isBot: true, socketId: null, left: false, autoplay: false, ready: false });
       rooms.set(room.code, room);
@@ -383,12 +502,12 @@ export function createHokmServer(io, deps = {}) {
       return undefined;
     },
 
-    rejoin(socket) {
+    rejoin(socket, { playing }) {
       if (roomOfSocket.has(socket.id)) return undefined;
-      for (const room of rooms.values()) {
-        const seat = ownSeat(room, socket);
-        if (seat) return resume(room, seat, socket);
-      }
+      const mine = findSeat(socket);
+      if (mine) return resume(mine.room, mine.seat, socket);
+      if (claiming) seeking.add(socket);
+      if (claiming && playing === true) return undefined;
       return socket.emit('rejoin-none');
     },
 
@@ -418,7 +537,9 @@ export function createHokmServer(io, deps = {}) {
       const room = roomOfSocket.get(socket.id);
       if (!room?.match || room.paused || draining || room.match.phase === 'matchOver') return;
       room.paused = { by: seatOf(room, socket) };
-      freeze(room);
+      room.holding = false;
+      clearTimeout(room.holdTimer);
+      if (!room.frozen) freeze(room);
       broadcast(room, 'paused', room.paused);
     },
 
@@ -456,6 +577,10 @@ export function createHokmServer(io, deps = {}) {
   }
 
   nsp.use(async (socket, next) => {
+    if (handedOff) {
+      socket.conn.close();
+      return;
+    }
     socket.data.ip = clientIp(socket.handshake.headers, socket.handshake.address);
     if (!allowVisitor(socket.data.ip, 'connections', limits.connections, limits.connectionWindowMs)) {
       next(new Error(SLOW_DOWN));
@@ -474,10 +599,15 @@ export function createHokmServer(io, deps = {}) {
   });
 
   nsp.on('connection', (socket) => {
+    if (handedOff) {
+      socket.conn.close();
+      return;
+    }
     const tooOld = version !== null && typeof socket.data.version !== 'string';
     if (version !== null && !tooOld && socket.data.version !== version) socket.emit('outdated');
     for (const [event, handler] of Object.entries(handlers)) {
       socket.on(event, (data) => safely(event, () => {
+        if (handedOff) return;
         if (!allow(socket.data, 'events', limits.events, limits.eventWindowMs)) return;
         if (ROOM_EVENTS.includes(event) && !allowVisitor(socket.data.ip, 'rooms', limits.rooms, limits.roomWindowMs)) {
           socket.emit('problem', { error: SLOW_DOWN });
@@ -490,7 +620,10 @@ export function createHokmServer(io, deps = {}) {
         handler(socket, asObject(data));
       }));
     }
-    socket.on('disconnect', () => safely('disconnect', () => vacate(socket, false)));
+    socket.on('disconnect', () => safely('disconnect', () => {
+      seeking.delete(socket);
+      if (!handedOff) vacate(socket, false);
+    }));
   });
 
   async function drain(maxMs = 290000) {
@@ -505,5 +638,34 @@ export function createHokmServer(io, deps = {}) {
     return { unfinished: rooms.size };
   }
 
-  return { drain };
+  async function handOff(maxMs) {
+    if (!store) return drain(maxMs);
+    handedOff = true;
+    const open = [...rooms.values()];
+    for (const room of open) {
+      clearTimeout(room.emptyTimer);
+      clearTimeout(room.holdTimer);
+      for (const seat of room.seats) clearTimeout(seat.awayTimer);
+    }
+    try {
+      await store.save(open.map(pack));
+    } catch (err) {
+      onError(err, 'save tables');
+      handedOff = false;
+      for (const room of open) {
+        if (room.match && !room.paused) unpause(room);
+        for (const seat of room.seats) if (!seat.isBot && !seat.left && !nsp.sockets.has(seat.socketId)) seat.socketId = null;
+        if (room.match) expireEmpty(room);
+      }
+      return drain(maxMs);
+    }
+    rooms.clear();
+    roomOfSocket.clear();
+    for (const socket of [...nsp.sockets.values()]) socket.conn.close();
+    return { unfinished: 0, handedOver: open.length };
+  }
+
+  if (store) keepClaiming();
+
+  return { drain, handOff };
 }

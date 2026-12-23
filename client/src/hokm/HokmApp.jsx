@@ -13,6 +13,8 @@ function showCode(code) {
   if (codeFromUrl() !== code) history.pushState({}, '', code ? `/hokm/${code}` : '/hokm');
 }
 
+const REFRESH_AFTER_HAND_MS = 4500;
+
 export default function HokmApp() {
   const { t } = useLang();
   const [socket, setSocket] = useState(null);
@@ -22,9 +24,11 @@ export default function HokmApp() {
   const [first, setFirst] = useState(null);
   const [error, setError] = useState(null);
   const playing = useRef(false);
+  const stale = useRef(false);
 
   const reset = useCallback(() => {
     playing.current = false;
+    if (stale.current) setTimeout(reloadOnce, 0);
     setWaiting(null);
     setFirst(null);
     setInvite(null);
@@ -34,16 +38,20 @@ export default function HokmApp() {
     const s = connectHokm();
     s.on('connect', () => {
       setOnline(true);
-      s.emit('rejoin');
+      s.emit('rejoin', { playing: playing.current });
     });
     s.on('disconnect', () => setOnline(false));
-    s.on('outdated', reloadOnce);
+    s.on('outdated', () => {
+      if (playing.current) stale.current = true;
+      else reloadOnce();
+    });
     s.on('waiting', (data) => {
       setError(null);
       setWaiting(data);
       showCode(data.code);
     });
     s.on('update', (data) => {
+      if (stale.current && data.view.result) setTimeout(reloadOnce, REFRESH_AFTER_HAND_MS);
       if (playing.current) return;
       playing.current = true;
       setError(null);

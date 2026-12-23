@@ -11,6 +11,7 @@ import { getBalance, recordOnlineHand } from './chips.js';
 import { createGameServer, MAX_MESSAGE_BYTES } from './game-server.js';
 import { createHokmServer } from './hokm/server.js';
 import { pageVersion } from './hokm/version.js';
+import { createTableStore } from './hokm/store.js';
 import { createEmoteStore } from './emotes.js';
 import { pool } from './db.js';
 import {
@@ -66,7 +67,6 @@ const game = createGameServer(io, {
   isEmoteEnabled: (id) => emotes.isEnabled(id),
 });
 
-const hokm = createHokmServer(io, { getUser: getUserFromHeaders, loadPlayer, isEmoteEnabled: (id) => emotes.isHokmEnabled(id), version: pageVersion(clientDist) });
 
 app.use('/api/admin', createAdminRouter({
   live: game.live,
@@ -84,12 +84,19 @@ app.get('*', (req, res) => {
 const PORT = process.env.PORT || 3001;
 await migrate();
 await emotes.load();
+const hokm = createHokmServer(io, {
+  getUser: getUserFromHeaders,
+  loadPlayer,
+  isEmoteEnabled: (id) => emotes.isHokmEnabled(id),
+  version: pageVersion(clientDist),
+  store: createTableStore(pool, process.env.RENDER_SERVICE_ID || 'local'),
+});
 let shuttingDown = false;
 process.on('SIGTERM', () => {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log('SIGTERM received, letting running hands finish before exit');
-  Promise.all([game.drain(290000), hokm.drain(290000)])
+  console.log('SIGTERM received, saving Hokm tables and letting running Tiến Lên hands finish');
+  Promise.all([game.drain(290000), hokm.handOff(290000)])
     .then(([tienLen, hokmRooms]) => console.log(`Shutting down with ${tienLen.unfinished + hokmRooms.unfinished} unfinished hands`))
     .catch((err) => console.error('Drain failed', err))
     .finally(() => process.exit(0));

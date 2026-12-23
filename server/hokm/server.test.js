@@ -326,3 +326,165 @@ test('the page version is the script the built page loads', () => {
   assert.equal(pageVersion(dist), '/assets/index-Ab_1-c.js');
   fs.rmSync(dist, { recursive: true });
 });
+
+function memoryStore() {
+  let saved = [];
+  return {
+    save: async (tables) => { saved.push(...JSON.parse(JSON.stringify(tables))); },
+    claim: async () => saved.splice(0),
+  };
+}
+
+test('an update moves a running game to the new server with the same cards', async () => {
+  const store = memoryStore();
+  const old = await listen({ store, claimEveryMs: 20 });
+  const { a, b, code, forA, forB } = await table(old.url, { chaos: true, deck: 'neon' });
+  const hakem = forA.view.turn === 0 ? a : b;
+  const named = [until(a, 'update'), until(b, 'update')];
+  hakem.emit('act', { type: 'trump', suit: 'H' });
+  await Promise.all(named);
+
+  const fresh = await listen({ store, claimEveryMs: 20, resumeMs: 50 });
+  const dropped = [until(a, 'disconnect'), until(b, 'disconnect')];
+  const early = await client(fresh.url, a.auth.key);
+  early.on('rejoin-none', () => assert.fail('a player was told the table is gone while it was moving'));
+  const backA = until(early, 'update');
+  early.emit('rejoin', { playing: true });
+  await wait(60);
+  assert.deepEqual(await old.hokm.handOff(1000), { unfinished: 0, handedOver: 1 });
+  assert.deepEqual(await Promise.all(dropped), ['transport close', 'transport close']);
+
+  const stateA = await backA;
+  assert.equal(stateA.code, code);
+  assert.equal(stateA.deck, 'neon');
+  assert.equal(stateA.view.trump, 'H');
+  assert.equal(stateA.view.phase, 'keep');
+  assert.equal(stateA.msLeft, null);
+  assert.deepEqual(stateA.view.hand, forA.view.hand);
+  assert.deepEqual(stateA.view.abilities, forA.view.abilities);
+
+  const late = await client(fresh.url, b.auth.key);
+  const backB = until(late, 'update');
+  const going = until(early, 'resumed');
+  late.emit('rejoin', { playing: true });
+  assert.deepEqual((await backB).view.hand, forB.view.hand);
+  assert.ok((await going).msLeft > 50000);
+
+  const seats = [early, late];
+  const mover = forA.view.hakem;
+  const moved = until(seats[1 - mover], 'update', (u) => u.events[0]?.t === 'keep');
+  seats[mover].emit('act', { type: 'keep', ids: [forA, forB][mover].view.hand.slice(0, 3).map((c) => c.id) });
+  await moved;
+  assert.deepEqual(errors, []);
+});
+
+test('games moved again and again still play to the end', async () => {
+  const store = memoryStore();
+  const options = { store, claimEveryMs: 5, resumeMs: 0, turnMs: 20, holdMs: 20 };
+  let server = await listen(options);
+  let { a, b } = await table(server.url, { chaos: true });
+  let over = null;
+  for (let moves = 0; moves < 60 && !over; moves++) {
+    const watch = (u) => { if (u.view.phase === 'matchOver') over = u; };
+    a.on('update', watch);
+    await wait(120);
+    if (over) break;
+    const next = await listen(options);
+    await server.hokm.handOff(1000);
+    const keys = [a.auth.key, b.auth.key];
+    server = next;
+    [a, b] = await Promise.all(keys.map((key) => client(server.url, key)));
+    a.on('update', watch);
+    const back = [until(a, 'update'), until(b, 'update')];
+    a.emit('rejoin', { playing: true });
+    b.emit('rejoin', { playing: true });
+    const [state] = await Promise.all(back);
+    const { hand, you, counts } = state.view;
+    if (counts) assert.equal(hand.length, counts[you]);
+  }
+  assert.ok(over, 'the match never finished');
+  assert.ok(Math.max(...over.view.scores) >= 3);
+  assert.deepEqual(errors, []);
+});
+
+test('a paused game stays paused and a waiting table keeps its code through an update', async () => {
+  const store = memoryStore();
+  const old = await listen({ store, claimEveryMs: 20 });
+  const { a, b, code } = await table(old.url);
+  const paused = until(b, 'paused');
+  a.emit('pause');
+  await paused;
+  const host = await client(old.url);
+  host.emit('create', { nickname: 'Host' });
+  const { code: open } = await until(host, 'waiting');
+  const fresh = await listen({ store, claimEveryMs: 20, resumeMs: 0 });
+  await old.hokm.handOff(1000);
+
+  const again = await client(fresh.url, a.auth.key);
+  const state = until(again, 'update');
+  again.emit('rejoin', { playing: true });
+  assert.equal((await state).code, code);
+  assert.deepEqual((await state).paused, { by: 0 });
+
+  const hostAgain = await client(fresh.url, host.auth.key);
+  const waiting = until(hostAgain, 'waiting');
+  hostAgain.emit('rejoin', { playing: false });
+  assert.equal((await waiting).code, open);
+  const guest = await client(fresh.url);
+  const started = until(hostAgain, 'update');
+  guest.emit('join', { code: open, nickname: 'Guest' });
+  assert.equal((await started).view.you, 0);
+});
+
+test('a game goes on without a player who does not come back after an update', async () => {
+  const store = memoryStore();
+  const old = await listen({ store, claimEveryMs: 20, turnMs: 400 });
+  const { a } = await table(old.url);
+  const fresh = await listen({ store, claimEveryMs: 20, resumeMs: 0, holdMs: 80, turnMs: 30, botTakeoverMs: 100 });
+  await old.hokm.handOff(1000);
+  const back = await client(fresh.url, a.auth.key);
+  const over = until(back, 'update', (u) => u.view.phase === 'handOver' || u.view.phase === 'matchOver');
+  back.emit('rejoin', { playing: true });
+  await over;
+});
+
+test('if tables cannot be saved, the running hand finishes on the old server', async () => {
+  const failures = [];
+  const store = { save: async () => { throw new Error('database is down'); }, claim: async () => [] };
+  const { hokm, url: target } = await listen({ store, turnMs: 5, resumeMs: 0, claimEveryMs: 20, onError: (err, where) => failures.push(where) });
+  const { a } = await table(target);
+  const closed = until(a, 'closed', () => true, 15000);
+  const done = hokm.handOff(15000);
+  assert.match((await closed).reason, /updating/);
+  assert.deepEqual(await done, { unfinished: 0 });
+  assert.deepEqual(failures, ['save tables']);
+});
+
+test('a table that never moves over is reported closed', async () => {
+  const { url: target } = await listen({ store: memoryStore(), claimEveryMs: 10, claimForMs: 100 });
+  const player = await client(target);
+  const gone = until(player, 'rejoin-none');
+  player.emit('rejoin', { playing: true });
+  await gone;
+});
+
+test('two players in one browser get their own seats back, whoever returns first', async () => {
+  const store = memoryStore();
+  const old = await listen({ store, claimEveryMs: 20 });
+  const key = 'shared-browser-key';
+  const a = await client(old.url, key, { tab: 'first-tab-id' });
+  const b = await client(old.url, key, { tab: 'second-tab-id' });
+  a.emit('create', { nickname: 'Ana' });
+  const { code } = await until(a, 'waiting');
+  const started = until(b, 'update');
+  b.emit('join', { code, nickname: 'Ben' });
+  const { view } = await started;
+  const fresh = await listen({ store, claimEveryMs: 20 });
+  await old.hokm.handOff(1000);
+  await wait(60);
+  const back = await client(fresh.url, key, { tab: 'second-tab-id' });
+  const state = until(back, 'update');
+  back.emit('rejoin', { playing: true });
+  assert.equal((await state).view.you, 1);
+  assert.deepEqual((await state).view.hand, view.hand);
+});

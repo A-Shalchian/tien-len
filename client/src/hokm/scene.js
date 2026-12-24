@@ -76,21 +76,25 @@ export class HokmScene extends CardScene {
     };
     const move = (e) => {
       if (e.pointerType !== 'mouse') return;
-      const card = this.cardAt(e);
-      const live = card && (!this.legal || this.legal.has(card.face.id)) ? card : null;
-      this.canvas.style.cursor = live ? 'pointer' : '';
-      if (live === this.hovered) return;
-      this.hovered = live;
-      this.layoutHand(140);
+      this.hoverAt(e);
+    };
+    const leave = () => {
+      this.pointer = null;
     };
     this.canvas.addEventListener('pointerdown', down);
     this.canvas.addEventListener('pointerup', up);
     this.canvas.addEventListener('pointermove', move);
+    this.canvas.addEventListener('pointerleave', leave);
     this.unlisten = () => {
       this.canvas.removeEventListener('pointerdown', down);
       this.canvas.removeEventListener('pointerup', up);
       this.canvas.removeEventListener('pointermove', move);
+      this.canvas.removeEventListener('pointerleave', leave);
     };
+  }
+
+  canHover(card) {
+    return !this.legal || this.legal.has(card.face?.id);
   }
 
   seatFrom(p) {
@@ -222,10 +226,6 @@ export class HokmScene extends CardScene {
     const mine = card.owner === this.you;
     const k = Math.floor(i / 2);
     return this.onTable((k % 9 - 2) * 0.28, (mine ? -1.35 : 2.25) - Math.floor(k / 9) * 0.3, i, { flip: 0, turn: jitter(i) * 0.06 });
-  }
-
-  layoutHand(ms = 260) {
-    return this.settleList('mine', ms);
   }
 
   arrange(cards) {
@@ -425,6 +425,7 @@ export class HokmScene extends CardScene {
   }
 
   async on_deal(e) {
+    this.holdHand();
     const teams = this.players === 4;
     const hands = e.hands.map((hand, p) => hand || (teams && p === this.you ? Array.from({ length: 5 }, (_, i) => ({ id: `down${i}` })) : []));
     const taken = [0, 0, 0, 0];
@@ -440,12 +441,14 @@ export class HokmScene extends CardScene {
       }));
     });
     await Promise.all(moves);
+    this.releaseHand();
     if (teams) return;
     this.stockMoved = true;
     await this.settleList('stock', 320, { by: ease.inOut });
   }
 
   async on_rest(e) {
+    this.holdHand();
     const { lists } = this;
     const dealt = Array.from({ length: 32 }, (_, i) => ({ p: (e.first + i) % 4, card: lists.stock.pop() }));
     const held = new Set(TEAM_HANDS.flatMap((list) => lists[list]));
@@ -468,6 +471,7 @@ export class HokmScene extends CardScene {
     await Promise.all(['mine', 'right', 'theirs', 'left'].flatMap((list) => lists[list].map((card, i) => this.move(card, this.poseOf(list, i, card), {
       ms: 430, delay: at.get(card) ?? 0, arc: held.has(card) ? 0.2 : 0.5, sound: at.has(card) ? 'flick' : null,
     }))));
+    this.releaseHand();
   }
 
   toDiscard(card, options = {}) {

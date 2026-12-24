@@ -16,6 +16,7 @@ const ICE = ['#bfe9ff', '#ffffff', '#7cc4ee'];
 const SWEEP_STEP = 10;
 const DRAG_STARTS = 12;
 const PLAY_DRAG = 64;
+const glide = (t) => 1 - (1 - t ** 1.5) ** 2.6;
 
 export class TienLenScene extends CardScene {
   constructor(canvas, handlers, { deck, cloth, sort }) {
@@ -147,7 +148,7 @@ export class TienLenScene extends CardScene {
       this.handlers.onSelect?.([...next]);
     };
     const down = (e) => {
-      if (!e.isPrimary) return;
+      if (!e.isPrimary || this.handHeld) return;
       const card = this.cardAt(e);
       start = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, at: performance.now(), card, mode: null };
       if (card) this.canvas.setPointerCapture?.(e.pointerId);
@@ -169,6 +170,7 @@ export class TienLenScene extends CardScene {
       pick(start.card, start.on);
     };
     const move = (e) => {
+      if (this.handHeld) start = null;
       if (start?.card) {
         const dx = e.clientX - start.x;
         const dy = e.clientY - start.y;
@@ -189,11 +191,7 @@ export class TienLenScene extends CardScene {
         return;
       }
       if (e.pointerType !== 'mouse') return;
-      const card = this.cardAt(e);
-      this.canvas.style.cursor = card ? 'pointer' : '';
-      if (card === this.hovered) return;
-      this.hovered = card;
-      this.layoutHand(140);
+      this.hoverAt(e);
     };
     const drop = (played) => {
       const ids = this.drag ? [...this.drag.ids] : [];
@@ -201,7 +199,7 @@ export class TienLenScene extends CardScene {
       if (!played || !this.handlers.onPlay?.(ids)) this.layoutHand(260);
     };
     const up = (e) => {
-      if (!start) return;
+      if (!start || this.handHeld) return;
       const { mode, card, y, at } = start;
       const dy = e.clientY - y;
       const quick = performance.now() - at < 260;
@@ -214,9 +212,8 @@ export class TienLenScene extends CardScene {
       if (this.drag) drop(false);
     };
     const leave = () => {
-      if (!this.hovered) return;
-      this.hovered = null;
-      this.layoutHand(140);
+      this.pointer = null;
+      if (this.pointAt(null)) this.layoutHand(140);
     };
     const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: cancel, pointerleave: leave };
     for (const [name, fn] of Object.entries(events)) this.canvas.addEventListener(name, fn);
@@ -344,10 +341,6 @@ export class TienLenScene extends CardScene {
     });
   }
 
-  layoutHand(ms = 260) {
-    return this.settleList('mine', ms);
-  }
-
   arrange() {
     const { mine } = this.lists;
     if (mine.some((card) => !card.face?.rank)) return false;
@@ -438,6 +431,7 @@ export class TienLenScene extends CardScene {
 
   async on_deal(e, view) {
     const { lists } = this;
+    this.holdHand();
     this.setSelected([]);
     this.legal = null;
     this.drag = null;
@@ -468,7 +462,7 @@ export class TienLenScene extends CardScene {
       const at = lists[list].push(card) - 1;
       if (list === 'mine') this.setFace(card, e.hand[(at * 5 + 3) % each]);
       moves.push(this.move(card, this.poseOf(list, at, card), {
-        ms: 400, delay: k * step, arc: 0.55, spin: list === 'mine' ? 1.4 : -1.4, curl: 0.45, sound: 'flick',
+        ms: 440, delay: k * step, arc: 0.55, twist: list === 'mine' ? 1.8 : -1.8, by: glide, curl: 0.45, sound: 'flick',
       }));
     }
     await Promise.all(moves);
@@ -483,6 +477,7 @@ export class TienLenScene extends CardScene {
       await this.settleList('mine', 460, { by: ease.inOut, arc: 0.2 });
     }
     await away;
+    this.releaseHand();
   }
 
   takeFrom(p, cards) {

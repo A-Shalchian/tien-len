@@ -127,6 +127,9 @@ export class CardScene {
     this.tweens = new Set();
     this.selected = new Set();
     this.hovered = null;
+    this.pointer = null;
+    this.handHeld = false;
+    this.handWaits = false;
     this.shake = 0;
     this.sparks = [];
     this.disposed = false;
@@ -269,6 +272,8 @@ export class CardScene {
     this.sparks = [];
     this.shake = 0;
     this.playing = false;
+    this.handHeld = false;
+    this.handWaits = false;
     for (const card of this.cards) {
       card.tween = null;
       card.uniforms.uDim.value = 0;
@@ -330,7 +335,7 @@ export class CardScene {
     card.tween = null;
   }
 
-  move(card, to, { ms = 400, delay = 0, arc = 0, spin = 0, by = ease.out, curl = 0, sound = null } = {}) {
+  move(card, to, { ms = 400, delay = 0, arc = 0, spin = 0, twist = 0, by = ease.out, curl = 0, sound = null, light = false } = {}) {
     this.stop(card);
     if (this.calm) ms = Math.min(ms, 160);
     return new Promise((done) => {
@@ -339,6 +344,7 @@ export class CardScene {
       let begun = false;
       const tween = {
         done,
+        light,
         step: (now) => {
           if (now < start) return false;
           if (!begun) {
@@ -353,6 +359,7 @@ export class CardScene {
           card.pos.z += arc * hump;
           card.base.slerpQuaternions(from.base, to.base, Math.min(1, e));
           if (spin) card.base.multiply(turned(spin * (1 - e)));
+          if (twist) card.base.multiply(turned(twist * hump * (1 - t)));
           card.flip = from.flip + (to.flip - from.flip) * Math.min(1, e);
           card.scale = from.scale + (to.scale - from.scale) * e;
           card.bendX = from.bendX + (to.bendX - from.bendX) * e;
@@ -360,6 +367,7 @@ export class CardScene {
           this.apply(card);
           if (t < 1) return false;
           card.tween = null;
+          if (this.handWaits && !this.handFlies()) this.easeHand();
           return true;
         },
       };
@@ -476,6 +484,52 @@ export class CardScene {
     this.raycaster.setFromCamera(point, this.camera);
     const hits = this.raycaster.intersectObjects(this.lists.mine.map((c) => c.mesh), false);
     return hits[0]?.object.userData.card || null;
+  }
+
+  handFlies() {
+    return this.lists.mine.some((card) => card.tween && !card.tween.light);
+  }
+
+  layoutHand(ms = 260, by = ease.out) {
+    if (this.handHeld) return;
+    this.handWaits = this.handFlies();
+    if (!this.handWaits) this.settleList('mine', ms, { by, light: true });
+  }
+
+  easeHand() {
+    if (this.pointer) {
+      for (const card of this.lists.mine) card.mesh.updateMatrixWorld();
+      this.pointAt(this.cardAt(this.pointer));
+    }
+    this.layoutHand(240, ease.inOut);
+  }
+
+  holdHand() {
+    this.handHeld = true;
+    this.pointAt(null);
+  }
+
+  releaseHand() {
+    if (!this.handHeld) return;
+    this.handHeld = false;
+    this.easeHand();
+  }
+
+  canHover() {
+    return true;
+  }
+
+  pointAt(card) {
+    const next = card && this.canHover(card) ? card : null;
+    const changed = next !== this.hovered;
+    this.hovered = next;
+    this.canvas.style.cursor = next ? 'pointer' : '';
+    return changed;
+  }
+
+  hoverAt({ clientX, clientY }) {
+    this.pointer = { clientX, clientY };
+    if (!this.handHeld && this.pointAt(this.cardAt(this.pointer))) this.layoutHand(140);
   }
 
   settleList(list, ms, options = {}) {

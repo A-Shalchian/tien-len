@@ -129,6 +129,7 @@ export default {
   'Open game connections': 'Kết nối game đang mở',
   'Opening and joining rooms': 'Mở và vào phòng',
   'Moves in a game': 'Thao tác trong ván',
+  'Chat with strangers': 'Trò chuyện với người lạ',
   'Last 30 days': '30 ngày qua',
   'Show as a table': 'Hiện dạng bảng',
   Day: 'Ngày',

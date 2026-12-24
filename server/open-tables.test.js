@@ -5,7 +5,7 @@ import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
 import { createGameServer } from './game-server.js';
 import { createHokmServer } from './hokm/server.js';
-import { createAnnouncer, NO_PAUSES_LEFT, pickListed } from './open-tables.js';
+import { CHAT_TOO_FAST, createAnnouncer, NO_PAUSES_LEFT, pickListed } from './open-tables.js';
 
 const closers = [];
 const errors = [];
@@ -186,7 +186,28 @@ for (const { name, open, pair, resume, resumed } of GAMES) {
       await until(guest, resumed);
     }
   });
+
+  test(`${name}: chat is slowed down at an open table, not with friends`, async () => {
+    const { url } = await open();
+    for (const [isPublic, arrived] of [[true, 20], [false, 30]]) {
+      const { host, guest } = await pair(url, { isPublic });
+      for (let i = 0; i < 30; i++) host.emit('chat', { text: `message ${i}` });
+      if (isPublic) assert.equal((await until(host, 'notice')).text, CHAT_TOO_FAST);
+      await wait(60);
+      assert.equal(heard(guest, 'chat').length, arrived);
+    }
+  });
 }
+
+test('chat is slowed down in Quick Match', async () => {
+  const { url } = await tienlen();
+  const pair = [await person(url, { user: 'chatty' }), await person(url, { user: 'quiet' })];
+  for (const socket of pair) socket.emit('find-match', { bet: 10, maxPlayers: 2 });
+  await until(pair[1], 'game-start');
+  for (let i = 0; i < 30; i++) pair[0].emit('chat', { text: `message ${i}` });
+  await until(pair[0], 'notice');
+  assert.equal(heard(pair[1], 'chat').length, 20);
+});
 
 test('a server update keeps an open Hokm table open, its pauses counted, and does not leave it paused', async () => {
   const store = memoryStore();

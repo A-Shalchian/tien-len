@@ -3,7 +3,7 @@ import { allow, isSpent, UPDATING } from '../game-server.js';
 import { sanitizeNickname, NO_ROOM } from '../rooms.js';
 import { clientIp, SLOW_DOWN } from '../security.js';
 import { count, countMatch } from '../stats.js';
-import { createAnnouncer, NO_PAUSES_LEFT, OPEN_PAUSES, OPEN_PAUSE_MS, pickListed } from '../open-tables.js';
+import { CHAT_TOO_FAST, createAnnouncer, NO_PAUSES_LEFT, OPEN_PAUSES, OPEN_PAUSE_MS, pickListed } from '../open-tables.js';
 import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, PICK_MS, RESUME_MS, RESET_VOTE_MS } from '../../client/src/hokm/timing.js';
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
 import { EMOJIS } from '../../client/src/hokm/emojis.js';
@@ -19,7 +19,7 @@ import { newRecord, recordEvents, recordText } from './recorder.js';
 const MAX_ROOMS = 300;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const BOT_NAMES = ['Rostam', 'Shirin', 'Cyrus', 'Laleh', 'Babak', 'Yalda'];
-const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, addressRooms: 30, roomWindowMs: 10000, wrongCodes: 10, wrongCodeWindowMs: 60000, connections: 30, connectionWindowMs: 60000, openRooms: 25 };
+const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, addressRooms: 30, roomWindowMs: 10000, wrongCodes: 10, wrongCodeWindowMs: 60000, connections: 30, connectionWindowMs: 60000, openRooms: 25, chats: 20, chatWindowMs: 10000 };
 const ROOM_EVENTS = ['create', 'join', 'watch'];
 const MAX_WATCHERS = 10;
 const SHOWN_TO_WATCHERS = ['seats', 'paused', 'resumed', 'agreed', 'deck', 'emote'];
@@ -896,6 +896,11 @@ export function createHokmServer(io, deps = {}) {
       const p = seatOf(room, socket);
       const sentAs = token(ref);
       if (sentAs && room.chat.some((m) => m.p === p && m.ref === sentAs)) return;
+      if (withStrangers(room) && !allow(room.seats[p], 'chats', limits.chats, limits.chatWindowMs)) {
+        count('limit:chat');
+        socket.emit('notice', { text: CHAT_TOO_FAST });
+        return;
+      }
       const message = { id: (room.chat.at(-1)?.id ?? 0) + 1, p, ref: sentAs, text: clean };
       room.chat = [...room.chat, message].slice(-CHAT_KEPT);
       broadcast(room, 'chat', message);

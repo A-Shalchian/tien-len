@@ -18,7 +18,7 @@ import { DEFAULT_CLOTH, DEFAULT_DECK, isCloth, isDeck } from '../client/src/tien
 import { dealMs, playMs, resultMs, RESET_VOTE_MS, RESUME_MS } from '../client/src/tienlen/timing.js';
 import { clientIp, SLOW_DOWN } from './security.js';
 import { count } from './stats.js';
-import { createAnnouncer, NO_PAUSES_LEFT, OPEN_PAUSES, OPEN_PAUSE_MS } from './open-tables.js';
+import { CHAT_TOO_FAST, createAnnouncer, NO_PAUSES_LEFT, OPEN_PAUSES, OPEN_PAUSE_MS } from './open-tables.js';
 
 export const MAX_MESSAGE_BYTES = 10000;
 export const TURN_MS = 25000;
@@ -39,6 +39,8 @@ export const DEFAULT_LIMITS = {
   openRooms: 25,
   connections: 30,
   connectionWindowMs: 60000,
+  chats: 20,
+  chatWindowMs: 10000,
 };
 const ROOM_EVENTS = { 'create-room': 'join-error', 'join-room': 'join-error', 'find-match': 'match-error' };
 const EMOTE_COOLDOWN_MS = 800;
@@ -1082,6 +1084,11 @@ export function createGameServer(io, deps) {
       const chat = room.chat ?? [];
       const sentAs = token(ref);
       if (sentAs && chat.some((m) => m.p === seat.id && m.ref === sentAs)) return;
+      if (withStrangers(room) && !allow(seat, 'chats', limits.chats, limits.chatWindowMs)) {
+        count('limit:chat');
+        socket.emit('notice', { text: CHAT_TOO_FAST });
+        return;
+      }
       const id = Math.max(Date.now(), (chat.at(-1)?.id ?? 0) + 1);
       const message = { id, p: seat.id, name: seat.nickname, ref: sentAs, text: clean };
       room.chat = [...chat, message].slice(-CHAT_KEPT);

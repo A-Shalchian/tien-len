@@ -175,6 +175,7 @@ export default {
   'You paused the game.': 'Bạn đã tạm dừng.',
   'The game goes on in {n} seconds.': 'Ván bài tiếp tục sau {n} giây.',
   'You have no pauses left here.': 'Bạn đã hết lượt tạm dừng ở bàn này.',
+  'Too many messages. Wait a few seconds.': 'Bạn nhắn quá nhanh. Chờ vài giây nhé.',
   '{name} paused the game': '{name} đã tạm dừng ván bài',
   'Change the cards': 'Đổi bộ bài',
   Layout: 'Bố cục',

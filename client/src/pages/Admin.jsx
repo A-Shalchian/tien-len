@@ -32,6 +32,7 @@ const BLOCKS = {
   rooms: 'Opening and joining rooms',
   codes: 'Wrong room codes',
   events: 'Moves in a game',
+  chat: 'Chat with strangers',
   account: 'Daily limit of an account',
   download: 'Downloads of one network',
 };

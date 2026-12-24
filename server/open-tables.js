@@ -5,6 +5,7 @@ const TELL_EVERY_MS = 1000;
 export const OPEN_PAUSES = 2;
 export const OPEN_PAUSE_MS = 60000;
 export const NO_PAUSES_LEFT = 'You have no pauses left here.';
+export const CHAT_TOO_FAST = 'Too many messages. Wait a few seconds.';
 
 export function pickListed(rooms) {
   const perNetwork = new Map();

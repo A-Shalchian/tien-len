@@ -27,22 +27,22 @@ export function DayChart({ title, days, series }) {
   const played = days.filter((d) => sum(d.counts) > 0).reverse();
 
   return (
-    <figure className="st-card ad-chart">
+    <figure className="st-card dash-chart">
       <figcaption>
         <span className="st-strong">{title}</span>
-        <span className="ad-chart-when">{shown ? date(shown.day) : t('Last 30 days')}</span>
+        <span className="dash-chart-when">{shown ? date(shown.day) : t('Last 30 days')}</span>
       </figcaption>
-      <ul className="ad-legend">
+      <ul className="dash-legend">
         {series.map((label, i) => (
           <li key={label}>
-            {series.length > 1 && <span className={`ad-key ad-fill-${i}`} />}
+            {series.length > 1 && <span className={`dash-key dash-fill-${i}`} />}
             <span>{t(label)}</span>
             <strong>{n(values[i])}</strong>
           </li>
         ))}
       </ul>
       <div
-        className="ad-plot"
+        className="dash-plot"
         role="img"
         tabIndex={0}
         aria-label={`${title}. ${series.map((label, i) => `${t(label)}: ${n(values[i])}`).join(', ')}. ${shown ? date(shown.day) : t('Last 30 days')}`}
@@ -50,29 +50,29 @@ export function DayChart({ title, days, series }) {
         onBlur={() => setPicked(null)}
         onPointerLeave={() => setPicked(null)}
       >
-        <span className="ad-grid ad-grid-top">{n(max)}</span>
-        <span className="ad-grid ad-grid-mid">{n(max / 2)}</span>
+        <span className="dash-grid dash-grid-top">{n(max)}</span>
+        <span className="dash-grid dash-grid-mid">{n(max / 2)}</span>
         {days.map((d, i) => (
           <div
             key={d.day}
-            className={`ad-col ${picked === i ? 'ad-col-on' : ''}`}
+            className={`dash-col ${picked === i ? 'dash-col-on' : ''}`}
             onPointerEnter={() => setPicked(i)}
             onPointerDown={() => setPicked(i)}
           >
             {d.counts.map((count, s) => count > 0 && (
-              <span key={series[s]} className={`ad-seg ad-fill-${s}`} style={{ height: `${(count / max) * 100}%` }} />
+              <span key={series[s]} className={`dash-seg dash-fill-${s}`} style={{ height: `${(count / max) * 100}%` }} />
             ))}
           </div>
         ))}
       </div>
-      <div className="ad-days">
+      <div className="dash-days">
         <span>{date(days[0].day)}</span>
         <span>{t('Today')}</span>
       </div>
       {played.length > 0 && (
-        <details className="ad-more">
+        <details className="dash-more">
           <summary>{t('Show as a table')}</summary>
-          <div className="ad-scroll">
+          <div className="dash-scroll">
             <table className="st-table">
               <thead>
                 <tr>
@@ -103,18 +103,18 @@ export function Meter({ label, meter, value, note }) {
   const share = meter.used / meter.limit;
   const percent = share.toLocaleString(locale, { style: 'percent', maximumFractionDigits: share < 0.1 ? 1 : 0 });
   return (
-    <div className={`ad-meter ad-${meter.level}`}>
-      <div className="ad-meter-head">
+    <div className={`dash-meter dash-${meter.level}`}>
+      <div className="dash-meter-head">
         <span className="st-strong">{label}</span>
-        {meter.level !== 'ok' && <span className="ad-warn">{t(LEVELS[meter.level])}</span>}
-        <span className="ad-meter-share">{percent}</span>
+        {meter.level !== 'ok' && <span className="dash-warn">{t(LEVELS[meter.level])}</span>}
+        <span className="dash-meter-share">{percent}</span>
       </div>
-      <div className="ad-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+      <div className="dash-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
         <span style={{ width: `${Math.min(100, share * 100)}%` }} />
       </div>
       <p className="st-small st-muted">
         {value}
-        {meter.estimate && <span className="ad-tag">{t('Estimate')}</span>}
+        {meter.estimate && <span className="dash-tag">{t('Estimate')}</span>}
       </p>
       {note && <p className="st-small st-muted">{note}</p>}
     </div>
@@ -142,13 +142,13 @@ export function BalanceChart({ entries }) {
   const label = t('{n} chips', { n: point.balance.toLocaleString(locale) });
 
   return (
-    <figure className="ad-chart">
+    <figure className="dash-chart">
       <figcaption>
         <span className="st-strong">{t('Balance')}</span>
-        <span className="ad-chart-when">{picked === null ? label : `${when(point.at)}: ${label}`}</span>
+        <span className="dash-chart-when">{picked === null ? label : `${when(point.at)}: ${label}`}</span>
       </figcaption>
       <div
-        className="ad-plot ad-plot-line"
+        className="dash-plot dash-plot-line"
         role="img"
         tabIndex={0}
         aria-label={`${t('Balance')}. ${when(point.at)}: ${label}`}
@@ -158,15 +158,15 @@ export function BalanceChart({ entries }) {
         onBlur={() => setPicked(null)}
         onKeyDown={(e) => stepWithKeys(e, points.length - 1, setPicked)}
       >
-        <span className="ad-grid ad-grid-top">{max.toLocaleString(locale)}</span>
-        <span className="ad-grid ad-grid-mid">{(max / 2).toLocaleString(locale)}</span>
+        <span className="dash-grid dash-grid-top">{max.toLocaleString(locale)}</span>
+        <span className="dash-grid dash-grid-mid">{(max / 2).toLocaleString(locale)}</span>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path className="ad-area" d={`${line}H100V100H0Z`} />
-          <path className="ad-line" d={`${line}H100`} />
+          <path className="dash-area" d={`${line}H100V100H0Z`} />
+          <path className="dash-line" d={`${line}H100`} />
         </svg>
-        <span className="ad-dot" style={{ left: `${picked === null ? 100 : x(point.at)}%`, top: `${y(point.balance)}%` }} />
+        <span className="dash-dot" style={{ left: `${picked === null ? 100 : x(point.at)}%`, top: `${y(point.balance)}%` }} />
       </div>
-      <div className="ad-days">
+      <div className="dash-days">
         <span>{when(start)}</span>
         <span>{t('Today')}</span>
       </div>

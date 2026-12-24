@@ -40,7 +40,7 @@ function Search({ onOpen }) {
   }, [query]);
 
   return (
-    <section className="st-card ad-block">
+    <section className="st-card dash-block">
       <input
         className="st-input"
         type="search"
@@ -52,15 +52,15 @@ function Search({ onOpen }) {
       {error && <p className="st-error">{t(error)}</p>}
       {users?.length === 0 && <p className="st-muted">{t('No users match.')}</p>}
       {users?.length > 0 && (
-        <ul className="ad-people">
+        <ul className="dash-people">
           {users.map((u) => (
             <li key={u.id}>
               <button type="button" onClick={() => onOpen(u.id)}>
-                <span className="ad-person">
+                <span className="dash-person">
                   <strong>{u.name}</strong>
                   <span>{u.email}</span>
                 </span>
-                <span className="ad-person ad-end">
+                <span className="dash-person dash-end">
                   <strong>{t('{n} chips', { n: u.balance.toLocaleString(locale) })}</strong>
                   <span>{u.lastSeen ? t('Seen {time}', { time: ago(locale, u.lastSeen) }) : t('Never seen')}</span>
                 </span>
@@ -89,12 +89,12 @@ function Player({ id, onBack, onChanged }) {
   return (
     <>
       {back}
-      <section className="st-card ad-block">
+      <section className="st-card dash-block">
         <div>
           <h2 className="st-h2 st-h2-flush">{player.name}</h2>
-          <p className="ad-email">{player.email}</p>
+          <p className="dash-email">{player.email}</p>
         </div>
-        <dl className="ad-facts">
+        <dl className="dash-facts">
           <Fact label={t('Chips')} value={n(player.balance)} />
           <Fact label={t('Quick Match hands')} value={n(player.hands.total)} note={t('{n} won, {week} this week', { n: n(player.hands.wins), week: n(player.hands.week) })} />
           <Fact label={t('Hokm matches')} value={n(player.hokmMatches)} />
@@ -108,11 +108,11 @@ function Player({ id, onBack, onChanged }) {
 
       <AdjustChips player={player} onDone={() => { load(); onChanged(); }} />
 
-      <section className="st-card ad-block">
+      <section className="st-card dash-block">
         <h3 className="st-strong">{t('Chip history')}</h3>
         <BalanceChart entries={player.chipHistory} />
         {player.sources.length > 0 && (
-          <ul className="ad-rows">
+          <ul className="dash-rows">
             {player.sources.map((s) => (
               <li key={s.reason}><span>{t(REASONS[s.reason] || s.reason)}</span><Change amount={s.total} /></li>
             ))}
@@ -120,15 +120,15 @@ function Player({ id, onBack, onChanged }) {
         )}
         {player.chipHistory.length === 0 && <p className="st-muted">{t('Nothing here.')}</p>}
         {player.chipHistory.length > 0 && (
-          <details className="ad-more">
+          <details className="dash-more">
             <summary>{t('Changes ({n})', { n: player.chipHistory.length })}</summary>
-            <div className="ad-scroll">
+            <div className="dash-scroll">
               <table className="st-table">
                 <thead><tr><th className="st-left">{t('When')}</th><th className="st-left">{t('Source')}</th><th>{t('Chips')}</th><th>{t('Balance')}</th></tr></thead>
                 <tbody>
                   {player.chipHistory.map((e, i) => (
                     <tr key={i}>
-                      <td className="st-left ad-when">{formatDateTime(locale, e.at, true)}</td>
+                      <td className="st-left dash-when">{formatDateTime(locale, e.at, true)}</td>
                       <td className="st-left">{t(REASONS[e.reason] || e.reason)}</td>
                       <td><Change amount={e.amount} /></td>
                       <td>{n(e.balance)}</td>
@@ -141,10 +141,10 @@ function Player({ id, onBack, onChanged }) {
         )}
       </section>
 
-      <section className="st-card ad-block">
+      <section className="st-card dash-block">
         <h3 className="st-strong">{t('Sign-ins')}</h3>
         {player.signIns.length === 0 && <p className="st-muted">{t('Signed out everywhere.')}</p>}
-        <ul className="ad-rows">
+        <ul className="dash-rows">
           {player.signIns.map((s, i) => (
             <li key={i}>
               <span>{[s.browser, s.system].filter(Boolean).join(', ') || t('Unknown device')}</span>
@@ -159,15 +159,15 @@ function Player({ id, onBack, onChanged }) {
 
 export function Change({ amount }) {
   const { locale } = useLang();
-  return <span className={amount < 0 ? 'ad-change st-neg' : 'ad-change st-pos'}>{signed(locale, amount)}</span>;
+  return <span className={amount < 0 ? 'dash-change st-neg' : 'dash-change st-pos'}>{signed(locale, amount)}</span>;
 }
 
 export function Fact({ label, value, note, small }) {
   return (
-    <div className={small ? 'ad-fact ad-fact-small' : 'ad-fact'}>
+    <div className={small ? 'dash-fact dash-fact-small' : 'dash-fact'}>
       <dt>{label}</dt>
       <dd>{value}</dd>
-      {note && <dd className="ad-fact-note">{note}</dd>}
+      {note && <dd className="dash-fact-note">{note}</dd>}
     </div>
   );
 }
@@ -197,9 +197,9 @@ function AdjustChips({ player, onDone }) {
   };
 
   return (
-    <form className="st-card ad-block" onSubmit={apply}>
+    <form className="st-card dash-block" onSubmit={apply}>
       <h3 className="st-strong">{t('Adjust chips')}</h3>
-      <div className="ad-adjust">
+      <div className="dash-adjust">
         <input
           className="st-input"
           value={amount}

@@ -52,7 +52,7 @@ export default function EmoteReview() {
   } else {
     const shown = items.filter((e) => filter === 'all' || e.status === filter);
     body = (
-      <div className="st-wide st-stack ad">
+      <div className="st-wide st-stack dash">
         <a className="st-link" href="/admin">{t('Back to admin')}</a>
         <header className="st-header">
           <h1 className="st-title">{t('Emote review')}</h1>
@@ -85,7 +85,7 @@ export default function EmoteReview() {
                   <span className="st-strong">{t(emote.label)}</span>
                   <span className="st-small st-muted">{emote.meme}</span>
                   <span className="er-tags">
-                    <span className="ad-tag">{t(SET_LABELS[item.set])}</span>
+                    <span className="dash-tag">{t(SET_LABELS[item.set])}</span>
                     <span className={`er-status er-status-${item.status}`}>{t(FILTER_LABELS[item.status])}</span>
                   </span>
                 </div>

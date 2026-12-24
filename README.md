@@ -64,7 +64,7 @@ Online hands are scored with the score tracker points below, and each point is w
 
 ## Hokm
 
-Open `/hokm` for a second game: Hokm, the Persian trump game, 1 vs 1 or 2 vs 2. Send friends the link or play the bots. The cards are drawn in 3D with three.js.
+Open `/hokm` for a second game: Hokm, the Persian trump game, 1 vs 1 or 2 vs 2. Send friends the link, open the table to everyone, or play the bots. The cards are drawn in 3D with three.js.
 
 - The first ace dealt makes that player hakem.
 - Hakem gets 6 cards, names the hokm (trump) suit, then keeps 3. The other player also keeps 3 of 6.

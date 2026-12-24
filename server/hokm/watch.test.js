@@ -140,13 +140,13 @@ test('players see how many screens watch, can turn watching off, and on again', 
   const gone = until(tv, 'watch-over');
   const told = until(host, 'tv', (d) => d.off);
   host.emit('tv', { off: true });
-  assert.match((await gone).reason, /turned watching off/);
+  assert.match((await gone).reason, /Watching is turned off/);
   assert.equal((await told).count, 0);
   const seen = tv.seen.length;
   host.emit('emote', { id: '😂' });
   await until(host, 'emote');
   tv.emit('watch', { code });
-  assert.match((await until(tv, 'watch-over')).reason, /turned watching off/);
+  assert.match((await until(tv, 'watch-over')).reason, /Watching is turned off/);
   assert.ok(tv.seen.slice(seen).every(([event]) => event === 'watch-over'));
   const back = until(host, 'tv');
   host.emit('tv', { off: false });
@@ -212,7 +212,7 @@ test('a screen finds its table again after a server update, and watching stays o
   await wait(60);
   await first.hokm.handOff(1000);
   assert.equal((await found).code, on.code);
-  assert.match((await refused).reason, /turned watching off/);
+  assert.match((await refused).reason, /Watching is turned off/);
 });
 
 test('nothing went wrong on the server', () => assert.deepEqual(errors, []));

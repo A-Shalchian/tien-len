@@ -72,13 +72,6 @@
 .tl-balance { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--hk-soft); }
 .tl-balance .tl-chips { color: var(--hk-paper); font-size: 1.2rem; }
 
-.tl-rooms { display: flex; flex-direction: column; gap: 8px; list-style: none; }
-.tl-rooms li { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: rgb(var(--hk-deep) / 0.55); }
-.tl-rooms span { flex: 1; min-width: 0; }
-.tl-rooms b { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.tl-rooms small { color: var(--hk-soft); font-size: 0.82rem; }
-.tl-rooms .hk-btn { min-height: 44px; padding: 0 16px; font-size: 0.95rem; }
-
 .tl-rules { display: grid; gap: 8px; }
 .tl-rules div { display: grid; grid-template-columns: 84px 1fr; gap: 10px; }
 .tl-rules dt { color: var(--hk-gold); font-weight: 600; }

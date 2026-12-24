@@ -281,7 +281,7 @@ export default {
   'TV is watching. Screens: {n}': 'TV đang xem. Số màn hình: {n}',
   'Watching is off for this table': 'Bàn này đã tắt xem trên TV',
   'Screens can watch this table': 'Màn hình khác có thể xem bàn này',
-  'A player turned watching off for this table.': 'Một người chơi đã tắt xem trên TV cho bàn này.',
+  'Watching is turned off for this table.': 'Bàn này đang tắt xem trên TV.',
   'This table already has 10 screens.': 'Bàn này đã có 10 màn hình đang xem.',
   'This table is closed.': 'Bàn này đã đóng.',
   'To watch on a TV, open {link} there and type the code.': 'Muốn xem trên TV, mở {link} trên TV rồi nhập mã.',

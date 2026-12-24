@@ -5,6 +5,8 @@ import SiteFooter from '../components/SiteFooter.jsx';
 import SuitIcon from './SuitIcon.jsx';
 import { unlockSound } from './sound.js';
 import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
+import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
+import Switch from '../table/Switch.jsx';
 import { savedDeck, savedChaos, saveChaos, savedTeams, saveTeams } from './prefs.js';
 
 const NAME_KEY = 'hokm-name';
@@ -107,6 +109,7 @@ function Waiting({ waiting, socket, onLeave }) {
     <div className="hk-panel hk-waiting">
       <p className="hk-label">{t('Table code')}</p>
       <p className="hk-code">{waiting.code}</p>
+      {waiting.isPublic && <p className="hk-note">{t('Open table')}. {t('Anyone can join from the list')}.</p>}
       <button type="button" className={`hk-btn ${teams ? '' : 'hk-btn-main'}`} onClick={share}>{copied ? t('Link copied') : t('Send the link')}</button>
       {teams ? (
         <>
@@ -115,7 +118,7 @@ function Waiting({ waiting, socket, onLeave }) {
         </>
       ) : (
         <p className="hk-note" role="status">
-          {away ? t('Waiting for {name} to come back', { name: away.name }) : t('The game starts when your friend opens it.')}
+          {away ? t('Waiting for {name} to come back', { name: away.name }) : waiting.isPublic ? t('The game starts when the table is full.') : t('The game starts when your friend opens it.')}
         </p>
       )}
       {!waiting.tv?.off && <p className="hk-note">{t('To watch on a TV, open {link} there and type the code.', { link: `${window.location.host}/tv` })}</p>}
@@ -131,7 +134,9 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
   const [target, setTarget] = useState(7);
   const [chaos, setChaos] = useState(false);
   const [teams, setTeams] = useState(false);
+  const [isPublic, setIsPublic] = useState(false);
   const [code, setCode] = useState('');
+  const openTables = useOpenTables(socket, !waiting && !invite);
 
   useEffect(() => {
     setName((typed) => typed || savedName());
@@ -152,7 +157,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
     socket.emit(event, { nickname, ...data });
   };
 
-  const create = (bot) => send('create', { target, chaos: chaos && !teams, teams, deck: savedDeck(), bot });
+  const create = (bot) => send('create', { target, chaos: chaos && !teams, teams, deck: savedDeck(), bot, isPublic: !bot && isPublic });
 
   const pickMode = (four) => {
     saveTeams(four);
@@ -200,11 +205,9 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
           ))}
         </fieldset>
         {!teams && (
-          <button type="button" className="hk-switch" role="switch" aria-checked={chaos} onClick={toggleChaos}>
-            <span><b>{t('Chaos mode')}</b><small>{t('Pick 2 modifiers before every hand')}</small></span>
-            <i aria-hidden="true" />
-          </button>
+          <Switch on={chaos} title={t('Chaos mode')} note={t('Pick 2 modifiers before every hand')} onToggle={toggleChaos} />
         )}
+        <Switch on={isPublic} title={t('Open table')} note={t('Anyone can join from the list')} onToggle={() => setIsPublic(!isPublic)} />
         <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{teams ? t('Play with friends') : t('Play a friend')}</button>
         <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{teams ? t('Play with 3 bots') : t('Play the bot')}</button>
         <form
@@ -239,6 +242,22 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
       {error && <p className="hk-error" role="alert">{error}</p>}
       {!online && <p className="hk-note" role="status">{t('Connecting...')}</p>}
       {panel}
+      {!waiting && !invite && (
+        <section className="hk-panel hk-open">
+          <h2>{t('Open tables')}</h2>
+          <OpenTables
+            tables={openTables}
+            online={online}
+            detailsOf={(table) => [
+              t('{players}/{max} players', { players: table.players, max: table.size }),
+              table.size === 4 ? t('2 vs 2') : t('1 vs 1'),
+              t('First to {n}', { n: table.target }),
+              table.chaos && t('Chaos mode'),
+            ]}
+            onJoin={(tableCode) => send('join', { code: tableCode })}
+          />
+        </section>
+      )}
       <details className="hk-how">
         <summary>{t('How to play')}</summary>
         <h2>{t('1 vs 1')}</h2>

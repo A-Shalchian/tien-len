@@ -3,6 +3,7 @@ import { createGame, dealHand } from './game/engine.js';
 import { createBotId, pickBotName } from './game/bot.js';
 import { minBalance } from './game/payout.js';
 import { shortText } from './names.js';
+import { pickListed } from './open-tables.js';
 
 export const REJOIN_GRACE_MS = 60000;
 export const PAUSED_GRACE_MS = 1800000;
@@ -401,22 +402,20 @@ function leaveMatchmaking(socketId) {
 }
 
 function listOpenRooms() {
-  const list = [];
-  for (const room of rooms.values()) {
-    if (!room.isPublic || room.game) continue;
-    const humans = room.players.filter((p) => !p.isBot);
-    if (humans.length >= room.maxPlayers) continue;
+  const humansIn = (room) => room.players.filter((p) => !p.isBot);
+  const open = [...rooms.values()].filter((room) => room.isPublic && !room.game && humansIn(room).length < room.maxPlayers);
+  return pickListed(open).map((room) => {
+    const humans = humansIn(room);
     const host = room.players.find((p) => p.id === room.host);
-    list.push({
+    return {
       code: room.code,
       host: host ? host.nickname : humans[0]?.nickname,
       stake: room.stake,
       players: humans.length,
       maxPlayers: room.maxPlayers,
       fillWithBots: room.fillWithBots,
-    });
-  }
-  return list;
+    };
+  });
 }
 
 function roomsHostedBy(conn) {

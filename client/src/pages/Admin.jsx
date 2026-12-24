@@ -235,7 +235,7 @@ function Now({ live, onChanged, onOpen }) {
 
 function badgesOf(t, game, room) {
   if (game === 'hokm') {
-    return [room.size === 4 ? t('2 vs 2') : t('1 vs 1'), room.chaos && t('Chaos'), t('First to {n}', { n: room.target })].filter(Boolean);
+    return [room.size === 4 ? t('2 vs 2') : t('1 vs 1'), room.chaos && t('Chaos'), room.isPublic && t('Public room'), t('First to {n}', { n: room.target })].filter(Boolean);
   }
   const kind = room.ranked ? 'Quick Match' : room.isPublic ? 'Public room' : 'Private room';
   return [t(kind), t('{n} per point', { n: room.stake })];

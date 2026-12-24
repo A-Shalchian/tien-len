@@ -3,6 +3,7 @@ import { allow, isSpent, UPDATING } from '../game-server.js';
 import { sanitizeNickname, NO_ROOM } from '../rooms.js';
 import { clientIp, SLOW_DOWN } from '../security.js';
 import { count, countMatch } from '../stats.js';
+import { createAnnouncer, pickListed } from '../open-tables.js';
 import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, PICK_MS, RESUME_MS, RESET_VOTE_MS } from '../../client/src/hokm/timing.js';
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
 import { EMOJIS } from '../../client/src/hokm/emojis.js';
@@ -22,7 +23,7 @@ const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, addressRooms: 30, ro
 const ROOM_EVENTS = ['create', 'join', 'watch'];
 const MAX_WATCHERS = 10;
 const SHOWN_TO_WATCHERS = ['seats', 'paused', 'resumed', 'agreed', 'deck', 'emote'];
-const WATCHING_OFF = 'A player turned watching off for this table.';
+const WATCHING_OFF = 'Watching is turned off for this table.';
 const TABLE_CLOSED = 'This table is closed.';
 const EMOTE_COOLDOWN_MS = 800;
 const DECK_COOLDOWN_MS = 1000;
@@ -96,6 +97,10 @@ export function createHokmServer(io, deps = {}) {
   }
 
   const isHere = (seat) => !seat.isBot && !seat.left && Boolean(seat.socketId);
+  const openTables = () => pickListed([...rooms.values()].filter((room) => room.isPublic && !room.match && room.seats.length < room.size && isHere(room.seats[0])))
+    .map(({ code, seats, size, target, chaos }) => ({ code, host: seats[0].name, players: seats.length, size, target, chaos }));
+
+  const tellOpenTables = createAnnouncer(() => nsp.to('room-browser').emit('room-list', openTables()), deps.listEveryMs);
   const picking = (room) => room.match?.phase === 'pick';
   const handLive = (room) => Boolean(room.match) && (room.match.turn !== null || picking(room));
   const choosing = (room) => room.seats.filter((s, p) => !s.isBot && !s.autoplay && !hasPicked(room.match, p));
@@ -223,6 +228,7 @@ export function createHokmServer(io, deps = {}) {
     }
     dropWatchers(room, reason || TABLE_CLOSED);
     rooms.delete(room.code);
+    if (room.isPublic) tellOpenTables();
   }
 
   async function keepReplay(room) {
@@ -444,6 +450,7 @@ export function createHokmServer(io, deps = {}) {
 
   function begin(room) {
     room.match = createMatch(room.target, room.chaos, room.size);
+    if (room.isPublic) tellOpenTables();
     openMatch(room);
   }
 
@@ -460,9 +467,10 @@ export function createHokmServer(io, deps = {}) {
   }
 
   function startIfReady(room) {
-    if (room.match || room.size !== 2 || room.seats.length < 2) return false;
+    if (room.match || room.seats.length < room.size || (room.size === 4 && !room.isPublic)) return false;
     if (!room.seats.every((s) => s.isBot || isHere(s))) return false;
-    begin(room);
+    if (room.size === 4) startTeams(room);
+    else begin(room);
     return true;
   }
 
@@ -473,7 +481,8 @@ export function createHokmServer(io, deps = {}) {
   }
 
   function tellWaiting(room) {
-    const data = { code: room.code, seats: seatInfo(room), target: room.target, size: room.size, tv: tvInfo(room) };
+    const data = { code: room.code, seats: seatInfo(room), target: room.target, size: room.size, isPublic: room.isPublic, tv: tvInfo(room) };
+    if (room.isPublic) tellOpenTables();
     room.seats.forEach((seat, you) => emitTo(seat, 'waiting', { ...data, you }));
     if (room.watchers.size > 0) toWatchers(room, 'watch', watchPayload(room));
   }
@@ -595,9 +604,9 @@ export function createHokmServer(io, deps = {}) {
 
   function pack(room) {
     if (room.match && !room.frozen) freeze(room);
-    const { code, createdAt, size, target, chaos, deck, match, budget, paused, frozen, chat, record, replay, tvOff } = room;
+    const { code, createdAt, size, target, chaos, isPublic, deck, match, budget, paused, frozen, chat, record, replay, tvOff } = room;
     const seats = room.seats.map(({ name, key, tab, userId, isBot, left, autoplay, ready }) => ({ name, key, tab, userId, isBot, left, autoplay, ready }));
-    return { code, createdAt, size, target, chaos, deck, match, budget, paused: paused?.vote ? null : paused, frozen, chat, record, replay, tvOff, seats };
+    return { code, createdAt, size, target, chaos, isPublic, deck, match, budget, paused: paused?.vote ? null : paused, frozen, chat, record, replay, tvOff, seats };
   }
 
   function unpack(saved) {
@@ -663,6 +672,7 @@ export function createHokmServer(io, deps = {}) {
       seats: [],
       target: 7,
       chaos: false,
+      isPublic: false,
       deck: DEFAULT_DECK,
       match: null,
       deadline: null,
@@ -694,10 +704,11 @@ export function createHokmServer(io, deps = {}) {
   }
 
   const handlers = {
-    create(socket, { nickname, target, bot, chaos, deck, teams }) {
+    create(socket, { nickname, target, bot, chaos, deck, teams, isPublic }) {
       if (draining) return socket.emit('problem', { error: UPDATING });
       if (rooms.size >= MAX_ROOMS || openedFrom(socket.data.ip) >= limits.openRooms) return socket.emit('problem', { error: 'Too many rooms are open right now. Try again in a minute.' });
       leaveCurrent(socket);
+      const open = isPublic === true && bot !== true;
       const room = {
         ...newRoom(),
         code: newCode(),
@@ -705,6 +716,8 @@ export function createHokmServer(io, deps = {}) {
         target: TARGETS.includes(target) ? target : 7,
         size: teams === true ? 4 : 2,
         chaos: chaos === true && teams !== true,
+        isPublic: open,
+        tvOff: open,
         deck: isDeck(deck) ? deck : DEFAULT_DECK,
         openedFrom: socket.data.ip,
       };
@@ -876,6 +889,15 @@ export function createHokmServer(io, deps = {}) {
     leave(socket) {
       leaveCurrent(socket);
     },
+
+    'watch-rooms'(socket) {
+      socket.join('room-browser');
+      socket.emit('room-list', openTables());
+    },
+
+    'unwatch-rooms'(socket) {
+      socket.leave('room-browser');
+    },
   };
 
   const refuse = (socket, event, text) => (event === 'watch' ? socket.emit('watch-over', { reason: text }) : socket.emit('problem', { error: text }));
@@ -1005,6 +1027,7 @@ export function createHokmServer(io, deps = {}) {
     size: room.size,
     target: room.target,
     chaos: room.chaos,
+    isPublic: room.isPublic,
     status: statusOf(room),
     scores: room.match ? [...room.match.scores] : null,
     createdAt: room.createdAt,

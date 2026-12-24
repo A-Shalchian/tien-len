@@ -135,6 +135,14 @@
 
 .hk-lobby input::placeholder { color: var(--hk-hint); }
 
+.hk-open h2 { font: 800 1.3rem 'Bricolage Grotesque', system-ui, sans-serif; text-align: center; }
+.hk-rooms { display: flex; flex-direction: column; gap: 8px; list-style: none; }
+.hk-rooms li { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: rgb(var(--hk-deep) / 0.55); }
+.hk-rooms span { flex: 1; min-width: 0; }
+.hk-rooms b { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.hk-rooms small { color: var(--hk-soft); font-size: 0.82rem; }
+.hk-rooms .hk-btn { min-height: 44px; padding: 0 16px; font-size: 0.95rem; }
+
 .hk-lobby :focus-visible,
 .hk-table :focus-visible {
   outline: 3px solid var(--hk-turquoise);

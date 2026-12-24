@@ -5,6 +5,8 @@ import ConsentGate from '../pages/ConsentGate.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
 import SuitIcon from '../hokm/SuitIcon.jsx';
 import { unlockSound } from '../hokm/sound.js';
+import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
+import Switch from '../table/Switch.jsx';
 import { saveName, savePlayers, savedCloth, savedDeck, savedName, savedPlayers } from './prefs.js';
 
 const STAKES = [5, 10, 25, 50, 100, 250];
@@ -41,15 +43,6 @@ function Choice({ legend, options, value, onPick, disabled = () => false, label 
         <button key={option} type="button" aria-pressed={option === value} disabled={disabled(option)} onClick={() => onPick(option)}>{label(option)}</button>
       ))}
     </fieldset>
-  );
-}
-
-function Switch({ on, title, note, onToggle }) {
-  return (
-    <button type="button" className="hk-switch" role="switch" aria-checked={on} onClick={onToggle}>
-      <span><b>{title}</b>{note && <small>{note}</small>}</span>
-      <i aria-hidden="true" />
-    </button>
   );
 }
 
@@ -142,7 +135,6 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
   const [matchPlayers, setMatchPlayers] = useState(4);
   const [searching, setSearching] = useState(false);
   const [queue, setQueue] = useState(null);
-  const [openRooms, setOpenRooms] = useState([]);
 
   const loadMe = useCallback(() => {
     getMe().then(setMe).catch(() => setMe({ user: null }));
@@ -185,19 +177,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
   }, [socket, search, onError, loadMe]);
 
   const browsing = !waiting && !searching && !invite;
-
-  useEffect(() => {
-    if (!socket || !browsing) return undefined;
-    const watch = () => socket.emit('watch-rooms');
-    if (socket.connected) watch();
-    socket.on('connect', watch);
-    socket.on('room-list', setOpenRooms);
-    return () => {
-      socket.off('connect', watch);
-      socket.off('room-list', setOpenRooms);
-      socket.emit('unwatch-rooms');
-    };
-  }, [socket, browsing]);
+  const openRooms = useOpenTables(socket, browsing);
 
   useEffect(() => {
     if (!searching) return undefined;
@@ -321,19 +301,12 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
           </section>
           <section className="tl-card">
             <h2 className="tl-heading">{t('Open tables')}</h2>
-            {openRooms.length === 0 ? <p className="hk-note">{t('No open tables right now.')}</p> : (
-              <ul className="tl-rooms">
-                {openRooms.map((r) => (
-                  <li key={r.code}>
-                    <span>
-                      <b>{t("{host}'s room", { host: r.host })}</b>
-                      <small>{t('{players}/{max} players', { players: r.players, max: r.maxPlayers })} · {t('{stake} per point', { stake: r.stake })}</small>
-                    </span>
-                    <button type="button" className="hk-btn" disabled={!online} onClick={() => join(r.code)}>{t('Join')}</button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <OpenTables
+              tables={openRooms}
+              online={online}
+              detailsOf={(r) => [t('{players}/{max} players', { players: r.players, max: r.maxPlayers }), t('{stake} per point', { stake: r.stake })]}
+              onJoin={join}
+            />
           </section>
         </div>
       </div>

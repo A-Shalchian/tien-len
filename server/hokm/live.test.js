@@ -24,7 +24,7 @@ test('live tables show who sits where and never the cards', async () => {
   host.emit('create', { nickname: 'Host', target: 3 });
   const { code } = await until(host, 'waiting');
   assert.deepEqual(hokm.live().map(({ createdAt, ...room }) => room), [{
-    code, size: 2, target: 3, chaos: false, status: 'waiting', scores: null, players: [{ nickname: 'Host', userId: null, isBot: false, away: false }],
+    code, size: 2, target: 3, chaos: false, isPublic: false, status: 'waiting', scores: null, players: [{ nickname: 'Host', userId: null, isBot: false, away: false }],
   }]);
   const guest = await client(url);
   guest.emit('join', { code, nickname: 'Guest' });

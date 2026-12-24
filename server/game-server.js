@@ -18,6 +18,7 @@ import { DEFAULT_CLOTH, DEFAULT_DECK, isCloth, isDeck } from '../client/src/tien
 import { dealMs, playMs, resultMs, RESET_VOTE_MS, RESUME_MS } from '../client/src/tienlen/timing.js';
 import { clientIp, SLOW_DOWN } from './security.js';
 import { count } from './stats.js';
+import { createAnnouncer } from './open-tables.js';
 
 export const MAX_MESSAGE_BYTES = 10000;
 export const TURN_MS = 25000;
@@ -222,9 +223,8 @@ export function createGameServer(io, deps) {
     }
   }
 
-  function broadcastRoomList() {
-    io.to('room-browser').emit('room-list', listOpenRooms());
-  }
+  const broadcastRoomList = createAnnouncer(() => io.to('room-browser').emit('room-list', listOpenRooms()), deps.listEveryMs);
+
 
   function humans(room) {
     return room.players.filter((p) => !p.isBot && !p.away);

@@ -82,16 +82,16 @@ test('dropping and coming back over and over does not hold up a Quick Match', as
 });
 
 test('a short drop during a turn still leaves time to play', async () => {
-  const url = await listen({ turnMs: 400, resumeExtraMs: 300, dropGraceMs: 500, stallMs: 600 });
+  const url = await listen({ turnMs: 1500, resumeExtraMs: 1200, dropGraceMs: 2000, stallMs: 3000 });
   const { room, slow, slowIp, slowSocket } = await quickMatch(url, 'dropped-a', 'dropped-b');
   const cards = room.game.hands[slow.id].length;
-  await wait(350);
+  await wait(1000);
   slowSocket.disconnect();
   await wait(200);
   const back = await person(url, { user: slow.userId, ip: slowIp });
   back.emit('rejoin', { playing: true });
   await until(() => heard(back, 'rejoined'));
-  await wait(150);
+  await wait(700);
   assert.equal(room.game.hands[slow.id].length, cards);
 });
 

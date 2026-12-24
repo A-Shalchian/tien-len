@@ -505,7 +505,7 @@ export class TienLenScene extends CardScene {
       this.fade(card, 'uDim', 0, 80);
     });
     const beaten = lists.pile;
-    this.settleList(list, 280);
+    this.settleList(list, 280, { by: ease.glide });
     if (e.chop) await this.chop(e, taken, beaten);
     else if (isBombType(e.type)) await this.bomb(e, taken, beaten);
     else {
@@ -513,7 +513,7 @@ export class TienLenScene extends CardScene {
       lists.pile = taken;
       const big = taken.length > 1;
       await Promise.all(taken.map((card, i) => this.move(card, this.poseOf('pile', i, card), {
-        ms: 330, delay: i * Math.min(38, 260 / taken.length), arc: 0.85, spin: (FROM[list]?.[0] || 0.5) * 0.7, by: ease.slam, curl: -0.4, sound: 'flick',
+        ms: 330, delay: i * Math.min(38, 260 / taken.length), arc: 0.85, peak: 1.5, twist: (FROM[list]?.[0] || 0.5) * 1.1, by: ease.slam, curl: -0.4, sound: 'flick',
       })));
       playSound(big ? 'slam' : 'fall');
       this.jolt(Math.min(0.05, 0.012 + taken.length * 0.006));
@@ -530,14 +530,14 @@ export class TienLenScene extends CardScene {
     return Promise.all(cards.map((card, i) => {
       this.fade(card, 'uDim', 0.7, 260);
       this.fade(card, 'uGlow', 0, 260);
-      return this.move(card, this.poseOf('heap', from + i, card), { by: ease.out, ...options });
+      return this.move(card, this.poseOf('heap', from + i, card), { by: ease.glide, ...options });
     }));
   }
 
   async rise(taken) {
     this.lists.hero = taken;
     for (const card of taken) this.fade(card, 'uGlow', 1, 240);
-    await Promise.all(taken.map((card, i) => this.move(card, this.poseOf('hero', i, card), { ms: 330, delay: i * 26, by: ease.back, sound: 'flick' })));
+    await Promise.all(taken.map((card, i) => this.move(card, this.poseOf('hero', i, card), { ms: 330, delay: i * 26, by: ease.lift, sound: 'flick' })));
   }
 
   async slamDown(taken, sound, power) {
@@ -558,7 +558,7 @@ export class TienLenScene extends CardScene {
     if (this.disposed) return;
     this.handlers.onMoment?.({ t: 'chop', ...e.chop });
     await this.wait(120);
-    this.bury(beaten, { ms: 620, arc: 1.7, spin: Math.PI * 3 });
+    this.bury(beaten, { ms: 620, arc: 1.7, spin: Math.PI * 2 });
     await this.slamDown(taken, 'chop', 0.13);
     buzz([90, 40, 140]);
     this.burst(new Vector3(0, this.pileY, 0.5), FIRE, 130, 4.4);
@@ -615,7 +615,7 @@ export class TienLenScene extends CardScene {
     playSound('sweep');
     const x = -this.halfWidth - 2.4;
     await Promise.all(gone.map((card, i) => this.move(card, this.onTable(x + jitter(card.seed) * 0.4, this.pileY + jitter(card.seed + 5) * 0.4, i, { flip: FACE_DOWN, turn: jitter(card.seed + 9) }), {
-      ms: 430, delay: Math.min(150, i * 7), by: ease.inOut, arc: 0.3, spin: 1.2,
+      ms: 430, delay: Math.min(150, i * 7), by: ease.inOut, arc: 0.3, twist: 1.2,
     })));
     for (const card of gone) card.uniforms.uDim.value = 0;
   }

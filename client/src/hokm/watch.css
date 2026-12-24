@@ -130,3 +130,82 @@
   .hk-watch-wide .hk-replay { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
   .hk-replay-keys .hk-replay-play { width: 44px; height: 44px; }
 }
+
+.hk-tv-tools { display: flex; gap: 8px; }
+.hk-tv .hk-watch-top > .hk-icon,
+.hk-tv-tools { transition: opacity 0.3s; }
+.hk-tv-idle { cursor: none; }
+.hk-tv-idle .hk-watch-top > .hk-icon,
+.hk-tv-idle .hk-tv-tools { opacity: 0; }
+.hk-tv.hk-watch-wide .hk-tv-tools .hk-icon { width: 36px; height: 36px; }
+.hk-tv .hk-watch-plate { min-height: 42px; font-size: 1.35rem; }
+.hk-tv .hk-watch-plate .hk-name { font-size: inherit; }
+.hk-tv .hk-watch-power .hk-power-icon { width: 24px; height: 24px; }
+.hk-tv .hk-watch-plate .hk-timer { margin-right: -8px; }
+.hk-tv.hk-watch-wide .hk-watch-scores { gap: 9px; padding: 9px 16px; font-size: 1.15rem; }
+.hk-tv.hk-watch-wide .hk-watch-side b { font-size: 1.9rem; }
+.hk-tv.hk-watch-wide .hk-watch-side .hk-pips i { width: 9px; height: 9px; }
+.hk-tv-corner { position: absolute; left: 12px; display: flex; align-items: flex-end; gap: 12px; width: 216px; }
+.hk-tv-corner .hk-trump { position: static; flex: none; width: 84px; padding: 10px 10px 5px; font-size: 1.1rem; }
+.hk-tv-status { min-width: 0; color: var(--hk-paper); font-size: 1.2rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.hk-tv .hk-watch-result { width: min(420px, 60%); padding: 20px 24px; }
+.hk-tv .hk-watch-result h2 { font-size: 1.8rem; }
+
+.hk-tv-note {
+  width: max-content;
+  max-width: 60%;
+  margin: 0 auto 8px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  background: var(--hk-gold);
+  color: #1b1503;
+  font: 800 1.2rem 'Bricolage Grotesque', system-ui, sans-serif;
+  text-align: center;
+}
+.hk-tv-lost { background: #7d1420; color: var(--hk-paper); }
+
+.hk-watch-pop { position: absolute; width: 104px; height: 104px; margin: -52px 0 0 -52px; z-index: 3; }
+.hk-pop-screen {
+  left: 0;
+  border: 3px solid var(--hk-gold);
+  border-radius: 28px;
+  background: var(--hk-sheet);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+.hk-pop-screen img { width: 84px; height: 84px; }
+.hk-pop-screen b { font-size: 3.8rem; }
+
+.hk-tv-wait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4vmin 9vw;
+  padding: 4vmin;
+  overflow-y: auto;
+  background: radial-gradient(120% 70% at 50% 0%, var(--hk-glow), var(--hk-lapis) 38%, var(--hk-night) 100%);
+  font-size: max(1rem, 2.6vmin);
+}
+.hk-tv-seats { display: grid; gap: 0.7em; text-align: center; }
+.hk-tv-seats h1 { font: 800 2em/1.15 'Bricolage Grotesque', system-ui, sans-serif; }
+.hk-tv-seats .hk-label { font-size: 1em; }
+.hk-tv-seats .hk-code { font-size: 5em; }
+.hk-tv-seats ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; padding: 0; list-style: none; }
+.hk-tv-seats li { padding: 0.6em 1em; border: 1px solid transparent; border-radius: 0.7em; background: rgb(var(--hk-deep) / 0.6); font-weight: 600; }
+.hk-tv-seats .hk-seat-free { border: 1px dashed var(--hk-line); background: none; color: var(--hk-soft); font-weight: 400; }
+.hk-tv-seats em { color: var(--hk-soft); font-size: 0.8em; }
+.hk-tv-idle .hk-tv-seats .hk-btn { opacity: 0; }
+.hk-tv-wait figure { display: grid; justify-items: center; gap: 0.7em; margin: 0; }
+.hk-tv-wait .hk-qr { width: min(44vmin, 70vw); border-radius: 1em; }
+
+.hk-tv-lobby { font-size: 1.1rem; }
+.hk-tv-lobby .hk-title { max-width: 640px; }
+.hk-tv-join { width: min(460px, 100%); }
+.hk-tv-join input { min-height: 72px; font-size: 1.8rem; text-align: center; }
+@media (min-width: 1400px) and (min-height: 800px) {
+  .hk-tv-lobby > * { zoom: 1.6; }
+}
+@media (min-width: 2500px) and (min-height: 1400px) {
+  .hk-tv-lobby > * { zoom: 2.8; }
+}
+.hk-tv-facts { display: grid; gap: 8px; max-width: 560px; padding-left: 20px; color: var(--hk-soft); }

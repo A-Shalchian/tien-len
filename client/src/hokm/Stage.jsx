@@ -7,6 +7,8 @@ import { WatchScene } from './WatchScene.js';
 import SuitIcon from './SuitIcon.jsx';
 import AbilityIcon, { ABILITY_NAMES } from './AbilityIcon.jsx';
 import { DoubleBadge } from './Powers.jsx';
+import { Timer } from '../table/Timer.jsx';
+import { TURN_MS } from './timing.js';
 import { Crown, Pips, drawClass, seatingOf } from './parts.jsx';
 import { savedDeck, savedLayout } from './prefs.js';
 import './watch.css';
@@ -86,7 +88,7 @@ export function useStage({ view: firstView, seats: firstSeats, deck, far = false
     sceneRef.current.sync(next, true);
   }, []);
 
-  return { tableRef, canvasRef, sceneRef, bottom, view, seats, seating, draw, effect, ready, broken, show, jump, far };
+  return { tableRef, canvasRef, sceneRef, bottom, view, seats, seating, draw, effect, ready, broken, show, jump, setSeats, far };
 }
 
 function useSize(ref) {
@@ -125,7 +127,7 @@ function Score({ view, seats, room }) {
   );
 }
 
-function Plate({ view, seats, p, look, spot }) {
+function Plate({ view, seats, p, look, spot, clock }) {
   const { t } = useLang();
   const { nameOf } = useNames(seats);
   const powers = view.abilities?.[p] ?? [];
@@ -145,6 +147,7 @@ function Plate({ view, seats, p, look, spot }) {
           <AbilityIcon id={id} />
         </span>
       ))}
+      {clock && view.turn === p && <Timer deadline={clock.deadline} total={clock.budget || TURN_MS} />}
     </div>
   );
 }
@@ -202,7 +205,19 @@ function Result({ view, seats }) {
   );
 }
 
-export function Stage({ stage, back, tools, pops, children }) {
+function Status({ view, nameOf }) {
+  const { t } = useLang();
+  const lines = {
+    pick: () => t('Players are picking modifiers'),
+    trump: () => view.hakem !== null && t('{name} is choosing hokm', { name: nameOf(view.hakem) }),
+    keep: () => view.turn !== null && t('{name} is choosing 3 cards', { name: nameOf(view.turn) }),
+    draw: () => t('{n} left', { n: view.stock + 1 }),
+  };
+  const line = lines[view.phase]?.();
+  return line ? <p className="hk-tv-status">{line}</p> : null;
+}
+
+export function Stage({ stage, back, tools, pops, clock, look = '', children }) {
   const { t } = useLang();
   const { tableRef, canvasRef, bottom, view, seats, seating, draw, effect, broken, far } = stage;
   const footRef = useRef(null);
@@ -230,23 +245,29 @@ export function Stage({ stage, back, tools, pops, children }) {
   }, []);
 
   return (
-    <div className={`hk-table hk-watch ${spots.wide ? 'hk-watch-wide' : ''} ${players === 4 ? 'hk-watch-four' : ''}`} ref={tableRef}>
+    <div className={`hk-table hk-watch ${spots.wide ? 'hk-watch-wide' : ''} ${look}`} ref={tableRef}>
       <canvas ref={canvasRef} className="hk-canvas" aria-hidden="true" />
       <div className="hk-watch-over" style={{ zoom }}>
         <div className="hk-watch-top">
           {back}
-          <Score view={view} seats={seats} room={spots.scoreRoom} />
+          <Score view={view} seats={seats} room={spots.scoreRoom + (back ? 0 : 52)} />
           {tools}
         </div>
-        {view.trump && <span className="hk-trump hk-watch-trump" key={view.trump} style={spots.wide ? { bottom: foot + 12 } : undefined} role="img" aria-label={t('{suit} is hokm', { suit: t(SUIT_NAMES[view.trump]) })}><SuitIcon suit={view.trump} /></span>}
-        {size.w > 0 && seats.map((_, p) => <Plate key={p} view={view} seats={seats} p={p} look={drawClass(draw, view, p)} spot={spots.plates[placeOf(p)]} />)}
-        {view.phase === 'draw' && <p className="hk-watch-stock" style={{ top: spots.centre }}>{t('{n} left', { n: view.stock + 1 })}</p>}
+        {far && spots.wide && (
+          <div className="hk-tv-corner" style={{ bottom: foot + 12 }}>
+            {view.trump && <span className="hk-trump" key={view.trump} role="img" aria-label={t('{suit} is hokm', { suit: t(SUIT_NAMES[view.trump]) })}><SuitIcon suit={view.trump} /><span>{t('hokm')}</span></span>}
+            {!draw && <Status view={view} nameOf={nameOf} />}
+          </div>
+        )}
+        {view.trump && !(far && spots.wide) && <span className="hk-trump hk-watch-trump" key={view.trump} style={spots.wide ? { bottom: foot + 12 } : undefined} role="img" aria-label={t('{suit} is hokm', { suit: t(SUIT_NAMES[view.trump]) })}><SuitIcon suit={view.trump} /></span>}
+        {size.w > 0 && seats.map((_, p) => <Plate key={p} view={view} seats={seats} p={p} look={drawClass(draw, view, p)} spot={spots.plates[placeOf(p)]} clock={clock} />)}
+        {view.phase === 'draw' && !(far && spots.wide) && <p className="hk-watch-stock" style={{ top: spots.centre }}>{t('{n} left', { n: view.stock + 1 })}</p>}
         {!view.result && <DoubleBadge double={view.double} />}
         {draw === 'mate' && view.hakem !== null && <p className="hk-draw-note" role="status">{t("The next ace is {name}'s partner", { name: nameOf(view.hakem) })}</p>}
         {(draw === 'teams' || draw === 'seated') && <Teams seats={seats} you={you} />}
         <Effect effect={effect} you={you} seats={seats} />
         {view.result && <Result view={view} seats={seats} />}
-        {pops?.(placeOf, nameOf)}
+        {pops?.((p) => spots.plates[placeOf(p)], nameOf)}
         {broken && (
           <div className="hk-result" role="alert">
             <h2>{t('This browser cannot draw the table')}</h2>

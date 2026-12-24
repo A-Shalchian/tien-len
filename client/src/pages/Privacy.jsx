@@ -104,6 +104,10 @@ export default function Privacy() {
           {t('can see your email address, chip history, number of games, when you were last seen and which browser you use on a private admin page, to keep the site running and stop cheating.')}
         </li>
         <li>
+          <strong>{t('Hokm tables can be watched.')}</strong>{' '}
+          {t('Anyone with the table code can watch it on another screen and see the names, the cards on the table, the score and the emotes, but not the chat. Hands show only when a hand is over. Players see when a screen is watching and can turn it off.')}
+        </li>
+        <li>
           <strong>{t('Hokm replays are listed only for their players.')}</strong>{' '}
           {t('Any player of a match can share its link. Anyone who has the link and is signed in can watch the match and see the names used at the table.')}
         </li>

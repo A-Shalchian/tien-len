@@ -118,6 +118,7 @@ function Waiting({ waiting, socket, onLeave }) {
           {away ? t('Waiting for {name} to come back', { name: away.name }) : t('The game starts when your friend opens it.')}
         </p>
       )}
+      {!waiting.tv?.off && <p className="hk-note">{t('To watch on a TV, open {link} there and type the code.', { link: `${window.location.host}/tv` })}</p>}
       <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{teams && waiting.you > 0 ? t('Leave table') : t('Close table')}</button>
     </div>
   );
@@ -252,6 +253,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
         </ul>
       </details>
       {!waiting && <a className="hk-rules-link" href={href('/hokm/rules')}>{t('Full Hokm rules')}</a>}
+      {!waiting && <a className="hk-rules-link" href={href('/tv')}>{t('Watch Hokm on a TV')}</a>}
       {!waiting && <SiteFooter />}
     </div>
   );

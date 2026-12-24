@@ -502,8 +502,11 @@
   pointer-events: none;
 }
 
-.hk-reset {
+.hk-side {
   position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   right: 17px;
   top: calc(max(8px, env(safe-area-inset-top)) + 166px);
 }
@@ -680,7 +683,7 @@
 .hk-double {
   position: absolute;
   right: 12px;
-  top: calc(max(8px, env(safe-area-inset-top)) + 220px);
+  top: calc(max(8px, env(safe-area-inset-top)) + 276px);
   width: 54px;
   display: grid;
   justify-items: center;
@@ -1479,7 +1482,7 @@
 
 .hk-four .hk-plate-them { top: calc(max(8px, env(safe-area-inset-top)) + 58px); }
 .hk-four .hk-trump { top: calc(max(8px, env(safe-area-inset-top)) + 58px); }
-.hk-four .hk-reset { right: auto; left: 12px; top: calc(max(8px, env(safe-area-inset-top)) + 105px); }
+.hk-four .hk-side { flex-direction: row; right: auto; left: 12px; top: calc(max(8px, env(safe-area-inset-top)) + 105px); }
 .hk-table.hk-four .hk-bubble { top: calc(max(8px, env(safe-area-inset-top)) + 108px); left: 0; right: 0; width: fit-content; max-width: min(280px, calc(100% - 228px)); margin: 0 auto; }
 
 .hk-plate-left,
@@ -1574,7 +1577,7 @@
 .hk-sign-left .hk-plate-them { left: 74px; max-width: calc(100% - 86px); }
 .hk-sign-left .hk-bubble { left: 76px; max-width: min(280px, calc(100% - 144px)); }
 .hk-sign-left .hk-bubble-aside { left: 94px; max-width: min(280px, calc(100% - 176px)); }
-.hk-sign-left.hk-four .hk-reset { left: auto; right: 12px; top: calc(max(8px, env(safe-area-inset-top)) + 102px); }
+.hk-sign-left.hk-four .hk-side { left: auto; right: 12px; top: calc(max(8px, env(safe-area-inset-top)) + 102px); }
 
 .hk-sign-left.hk-powers-left .hk-powers,
 .hk-sign-right.hk-powers-right .hk-powers { top: calc(max(8px, env(safe-area-inset-top)) + 134px); }
@@ -1583,7 +1586,7 @@
 .hk-powers-right .hk-bubble-aside { max-width: min(280px, calc(100% - 184px)); }
 .hk-powers-right .hk-stock,
 .hk-powers-right .hk-double { right: auto; left: 12px; }
-.hk-powers-right .hk-reset { right: auto; left: 17px; }
+.hk-powers-right .hk-side { right: auto; left: 17px; }
 
 @media (min-height: 501px) {
   .hk-sign-left.hk-powers-left .hk-chips,
@@ -1616,28 +1619,28 @@
   .hk-plate-right { left: auto; right: calc(50% - min(36%, 430px)); transform: translateX(50%); }
   .hk-pop-left { left: calc(50% - min(36%, 430px) - 52px); }
   .hk-pop-right { right: calc(50% - min(36%, 430px) - 52px); }
-  .hk-four .hk-reset { left: 20px; right: auto; }
+  .hk-four .hk-side { left: 20px; right: auto; }
   .hk-trump, .hk-stock { right: 20px; }
-  .hk-reset { right: 25px; }
+  .hk-side { right: 25px; }
   .hk-tools-left .hk-plate-me { left: auto; right: 20px; }
   .hk-sign-left .hk-trump { right: auto; left: 20px; }
   .hk-sign-left .hk-plate-them { left: 84px; }
   .hk-sign-left .hk-bubble { left: 84px; }
   .hk-sign-left .hk-bubble-aside { left: 102px; }
-  .hk-sign-left.hk-four .hk-reset { left: auto; right: 20px; }
+  .hk-sign-left.hk-four .hk-side { left: auto; right: 20px; }
   .hk-powers-right .hk-powers { left: auto; right: 20px; }
   .hk-powers-right .hk-stock,
   .hk-powers-right .hk-double { right: auto; left: 20px; }
-  .hk-powers-right .hk-reset { right: auto; left: 25px; }
+  .hk-powers-right .hk-side { right: auto; left: 25px; }
 }
 
 @media (max-height: 500px) {
   .hk-plate-them { top: 56px; }
   .hk-stock { display: none; }
-  .hk-reset { top: 142px; }
+  .hk-side { top: 142px; }
   .hk-four .hk-plate-them { left: 76px; top: 9px; max-width: calc(50% - 204px); }
   .hk-four .hk-trump { right: 124px; top: 8px; }
-  .hk-four .hk-reset { left: 44px; top: 124px; }
+  .hk-four .hk-side { left: 44px; top: 124px; }
   .hk-four .hk-actions > .hk-prompt:only-child { display: none; }
   .hk-plate-left, .hk-plate-right { top: 80px; }
   .hk-chat { --hk-chat-top: 8px; height: calc(var(--hk-seen) - 16px); max-height: 270px; }
@@ -1645,9 +1648,9 @@
   .hk-chips { width: 156px; }
   .hk-sign-left.hk-powers-left .hk-powers,
   .hk-sign-right.hk-powers-right .hk-powers { top: 138px; }
-  .hk-powers-right .hk-reset { top: 106px; left: 80px; }
-  .hk-powers-right.hk-sign-left .hk-reset { top: 138px; left: 17px; }
-  .hk-sign-left.hk-four .hk-reset { right: auto; left: 44px; top: 124px; }
+  .hk-powers-right .hk-side { top: 106px; left: 80px; }
+  .hk-powers-right.hk-sign-left .hk-side { top: 138px; left: 17px; }
+  .hk-sign-left.hk-four .hk-side { right: auto; left: 44px; top: 124px; }
   .hk-sign-left.hk-four .hk-trump { left: 64px; width: 44px; padding: 8px 6px 6px; }
   .hk-sign-left.hk-four .hk-trump span { display: none; }
   .hk-sign-left.hk-four .hk-plate-them { left: 112px; max-width: calc(50% - 184px); }
@@ -1683,8 +1686,8 @@
 }
 
 @media (max-height: 500px) and (min-width: 700px) {
-  .hk-four .hk-reset,
-  .hk-sign-left.hk-four .hk-reset { left: 20px; }
+  .hk-four .hk-side,
+  .hk-sign-left.hk-four .hk-side { left: 20px; }
   .hk-table.hk-four .hk-bubble { left: calc(14% + 52px); max-width: calc(36% - 138px); }
 }
 
@@ -1693,3 +1696,28 @@
   .hk-layout, .hk-drawing, .hk-teams p, .hk-pick, .hk-aim, .hk-chips li, .hk-double, .hk-mist, .hk-cast .hk-power-icon { animation: none; }
   .hk-fx { display: none; }
 }
+
+.hk-tv-button { position: relative; }
+.hk-tv-button b {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--hk-turquoise);
+  color: #04211f;
+  font: 700 0.75rem/20px 'Be Vietnam Pro', system-ui, sans-serif;
+  text-align: center;
+}
+.hk-icon.hk-tv-on { border-color: var(--hk-turquoise); }
+.hk-tv-on svg { stroke: var(--hk-turquoise); }
+
+.hk-tv-panel { display: grid; gap: 10px; }
+.hk-tv-panel h2 { font: 800 1.15rem 'Bricolage Grotesque', system-ui, sans-serif; }
+.hk-tv-how { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.hk-tv-how > div { min-width: 0; }
+.hk-tv-how p { overflow-wrap: anywhere; }
+.hk-tv-how .hk-code { font-size: 2.5rem; }
+.hk-qr { display: block; flex: none; width: 124px; aspect-ratio: 1; border-radius: 10px; background: #fff; }
+.hk-qr path { fill: #0a1330; }

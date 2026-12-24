@@ -75,6 +75,7 @@ Open `/hokm` for a second game: Hokm, the Persian trump game, 1 vs 1 or 2 vs 2. 
 - Either player can ask to reset the hand. It is dealt again if both agree, and the score stays.
 - Chaos mode: before every hand, each player picks 2 of 4 random modifiers. There are 10 in total.
 - Either player can chat, change the card design for both, send emotes, or pause for as long as they like.
+- Open `/tv` on a big screen and type the table code to watch. Hands stay hidden until the hand ends.
 
 2 vs 2:
 

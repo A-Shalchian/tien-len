@@ -1,9 +1,6 @@
-const MOVING = '.hk-trump, .hk-plate, .hk-powers, .hk-stock, .hk-reset, .hk-double, .hk-tools';
+const MOVING = '.hk-trump, .hk-plate, .hk-powers, .hk-stock, .hk-side, .hk-double, .hk-tools';
 const SLIDE = 'hk-slide';
-const nameOf = (el, i, all) => {
-  const kind = el.classList[0] === 'hk-icon' ? 'hk-reset' : el.classList[0];
-  return `${kind}${all.slice(0, i).filter((x) => x.classList[0] === el.classList[0]).length}`;
-};
+const nameOf = (el, i, all) => `${el.classList[0]}${all.slice(0, i).filter((x) => x.classList[0] === el.classList[0]).length}`;
 
 function parts(table) {
   const all = [...table.querySelectorAll(MOVING)];

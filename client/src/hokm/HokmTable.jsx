@@ -15,6 +15,7 @@ import { EmoteSheet, EmotePop } from './EmoteSheet.jsx';
 import DeckPicker from './DeckPicker.jsx';
 import { ChatPanel, ChatBubble } from './ChatPanel.jsx';
 import LayoutPanel from './LayoutPanel.jsx';
+import TvPanel, { TvIcon } from './TvPanel.jsx';
 import { Crown, Pips, drawClass, seatingOf } from './parts.jsx';
 import { orderHand } from './layout.js';
 import { placesIn, slideFrom } from './slide.js';
@@ -196,6 +197,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const [onMove, setOnMove] = useState(hasMove(first.view));
   const [layout, setLayout] = useState(savedLayout);
   const [replay, setReplay] = useState({ signedIn: first.signedIn, id: first.replay });
+  const [tv, setTv] = useState(first.tv ?? { count: 0, off: false });
   const partsAt = useRef(null);
 
   const { you } = view;
@@ -242,7 +244,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     socket.emit('pick', { ids });
   };
 
-  latest.current = { view, myTurn, picked, send, t, seats, deck, paused, aim, sent };
+  latest.current = { view, myTurn, picked, send, t, seats, deck, paused, aim, sent, tv };
 
   const changeLayout = (next) => {
     partsAt.current = placesIn(tableRef.current);
@@ -396,6 +398,10 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     const stamped = (update) => ({ ...update, deadline: update.msLeft === null ? null : Date.now() + update.msLeft });
     queue.current = queue.current.map(stamped);
     const onUpdate = (update) => {
+      if (update.tv) {
+        screens = update.tv.count;
+        setTv(update.tv);
+      }
       if ('signedIn' in update) setReplay({ signedIn: update.signedIn, id: update.replay });
       setPaused((now) => (update.paused ? withEnd(update.paused) : now?.until ? now : null));
       if (update.paused) stopped = true;
@@ -412,6 +418,13 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       onUpdate(update);
     };
     const onReplay = ({ id }) => setReplay((now) => ({ ...now, id }));
+    let screens = first.tv?.count ?? 0;
+    const onTv = (now) => {
+      if (now.count > screens) setToast(latest.current.t('A TV is watching'));
+      if (now.off !== latest.current.tv.off) setToast(latest.current.t(now.off ? 'Watching is off for this table' : 'Screens can watch this table'));
+      screens = now.count;
+      setTv(now);
+    };
     const onSeats = (data) => setSeats(data.seats);
     const onPaused = (pause) => {
       stopped = true;
@@ -464,6 +477,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     socket.on('rejected', onRejected);
     socket.on('seats', onSeats);
     socket.on('replay', onReplay);
+    socket.on('tv', onTv);
     socket.on('notice', onNotice);
     socket.on('paused', onPaused);
     socket.on('resumed', onResumed);
@@ -501,6 +515,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       socket.off('rejected', onRejected);
       socket.off('seats', onSeats);
       socket.off('replay', onReplay);
+      socket.off('tv', onTv);
       socket.off('notice', onNotice);
       scene.dispose();
     };
@@ -617,15 +632,27 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         <PickPanel key={view.offers.join()} offers={view.offers} timer={<Timer deadline={deadline} total={budget || TURN_MS} mine />} onPick={pickModifiers} />
       )}
 
-      <button
-        type="button"
-        className="hk-icon hk-reset"
-        disabled={Boolean(paused) || view.phase === 'intro' || Boolean(view.result) || (!teams && friend && others[0].away)}
-        onClick={() => setAsking(true)}
-        aria-label={t('Reset this hand')}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5v5h5M5 10a8 8 0 1 1-.6 5" /></svg>
-      </button>
+      <div className="hk-side">
+        <button
+          type="button"
+          className="hk-icon"
+          disabled={Boolean(paused) || view.phase === 'intro' || Boolean(view.result) || (!teams && friend && others[0].away)}
+          onClick={() => setAsking(true)}
+          aria-label={t('Reset this hand')}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5v5h5M5 10a8 8 0 1 1-.6 5" /></svg>
+        </button>
+        <button
+          type="button"
+          className={`hk-icon hk-tv-button ${tv.count > 0 ? 'hk-tv-on' : ''}`}
+          aria-expanded={sheet === 'tv'}
+          onClick={() => setSheet(sheet === 'tv' ? null : 'tv')}
+          aria-label={tv.count > 0 ? t('TV is watching. Screens: {n}', { n: tv.count }) : t('Watch on a TV')}
+        >
+          <TvIcon />
+          {tv.count > 0 && <b>{tv.count}</b>}
+        </button>
+      </div>
 
       <div className="hk-tools">
         {friend && (
@@ -709,7 +736,8 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       {pops.map(({ key, p, id }) => <EmotePop key={key} id={id} place={placeOf(p)} name={seats[p].name} />)}
       {friend && bubble && <ChatBubble key={bubble.id} message={bubble} name={seats[bubble.p].name} named={teams} aside={powersRight || Boolean(view.abilities?.length)} onOpen={() => setSheet('chat')} />}
       {friend && sheet === 'chat' && <ChatPanel chat={chat} seats={seats} you={you} tableRef={tableRef} onClose={() => setSheet(null)} />}
-      {(sheet === 'deck' || sheet === 'emotes') && <button type="button" className="hk-shade" onClick={() => setSheet(null)} aria-label={t('Close')} />}
+      {['deck', 'emotes', 'tv'].includes(sheet) && <button type="button" className="hk-shade" onClick={() => setSheet(null)} aria-label={t('Close')} />}
+      {sheet === 'tv' && <div className="hk-sheet"><TvPanel code={first.code} tv={tv} onSwitch={(off) => socket.emit('tv', { off })} /></div>}
       {(sheet === 'deck' || sheet === 'emotes') && (
         <div className="hk-sheet">
           {sheet === 'emotes' ? <EmoteSheet onSend={sendEmote} /> : (

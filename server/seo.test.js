@@ -71,7 +71,7 @@ test('home page gets its own title, canonical, social tags and JSON-LD', async (
 
 test('each public page has a unique title and a self canonical', async () => {
   const titles = new Set();
-  for (const p of ['/play', '/scores', '/rules', '/hokm/rules', '/privacy', '/terms']) {
+  for (const p of ['/play', '/scores', '/rules', '/hokm/rules', '/tv', '/privacy', '/terms']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -80,7 +80,7 @@ test('each public page has a unique title and a self canonical', async () => {
     assert.equal(html.includes('VideoGame'), p === '/play', p);
     titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
   }
-  assert.equal(titles.size, 6);
+  assert.equal(titles.size, 7);
 });
 
 test('game pages keep zoom locked and use the dark theme color', async () => {
@@ -90,7 +90,7 @@ test('game pages keep zoom locked and use the dark theme color', async () => {
 });
 
 test('private pages are noindex with no canonical', async () => {
-  for (const p of ['/profile', '/u/abc_123', '/scores/abc123', '/scores/join/abc123', '/room/ABCD', '/hokm/ABCD', '/hokm/abcd', '/hokm/replay/abcdefgh-_123456', '/admin', '/admin/emotes']) {
+  for (const p of ['/profile', '/u/abc_123', '/scores/abc123', '/scores/join/abc123', '/room/ABCD', '/hokm/ABCD', '/hokm/abcd', '/hokm/replay/abcdefgh-_123456', '/tv/ABCD', '/admin', '/admin/emotes']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -167,7 +167,7 @@ test('robots.txt and sitemap.xml use the configured origin', async () => {
   const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [
     '/', '/vi', '/play', '/vi/play', '/scores', '/vi/scores', '/rules', '/vi/rules',
-    '/hokm', '/vi/hokm', '/hokm/rules', '/vi/hokm/rules', '/privacy', '/vi/privacy', '/terms', '/vi/terms',
+    '/hokm', '/vi/hokm', '/hokm/rules', '/vi/hokm/rules', '/tv', '/vi/tv', '/privacy', '/vi/privacy', '/terms', '/vi/terms',
   ].map((p) => ORIGIN + p));
 });
 
@@ -223,7 +223,7 @@ test('llms.txt lists the main pages in both languages', async () => {
 });
 
 test('hokm pages are indexable with their own preview image', async () => {
-  for (const p of ['/hokm', '/vi/hokm', '/hokm/rules']) {
+  for (const p of ['/hokm', '/vi/hokm', '/hokm/rules', '/tv']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);

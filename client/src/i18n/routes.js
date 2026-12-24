@@ -1,4 +1,4 @@
-export const PUBLIC_PATHS = ['/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/privacy', '/terms'];
+export const PUBLIC_PATHS = ['/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/tv', '/privacy', '/terms'];
 
 export function splitPath(pathname) {
   const match = pathname.match(/^\/vi(\/.*)?$/);

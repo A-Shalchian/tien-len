@@ -12,6 +12,7 @@ const PAGES = {
   '/rules': 'src/pages/Rules.jsx',
   '/hokm': 'src/hokm/HokmApp.jsx',
   '/hokm/rules': 'src/pages/HokmRules.jsx',
+  '/tv': 'src/hokm/TvApp.jsx',
   '/privacy': 'src/pages/Privacy.jsx',
   '/terms': 'src/pages/Terms.jsx',
 };

@@ -1,5 +1,7 @@
 import { HokmScene } from './scene.js';
-import { FACE_DOWN, jitter } from '../table/CardScene.js';
+import { orderHand } from './layout.js';
+import { playSound } from './sound.js';
+import { FACE_DOWN, ease, jitter } from '../table/CardScene.js';
 import { cardAt, stageFor, zoomFor } from './stage.js';
 
 const HANDS = ['mine', 'right', 'theirs', 'left'];
@@ -44,6 +46,23 @@ export class WatchScene extends HokmScene {
     const hand = this.spots().hands[list];
     const { x, y, row } = cardAt(hand, i, this.lists[list].length);
     return this.onScreen(x, y, hand.card, { lift: 0.1 + i * 0.022 + row * 0.05, bendX: 0.1, flip: card.face?.rank ? 0 : FACE_DOWN });
+  }
+
+  async on_hand(e) {
+    if (e.hands && !this.open) await this.reveal(e.hands);
+    return super.on_hand(e);
+  }
+
+  async reveal(hands) {
+    await this.wait(500);
+    playSound('riffle');
+    await Promise.all(hands.map((hand, p) => {
+      const list = this.handOf(p);
+      const faces = orderHand(hand, this.trump, this.hokmAt);
+      this.lists[list].forEach((card, i) => this.setFace(card, faces[i] ?? null));
+      return this.settleList(list, 520, { by: ease.inOut, arc: 0.3 });
+    }));
+    await this.wait(700);
   }
 
   peekPose(shown, side = 0) {

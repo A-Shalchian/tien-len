@@ -32,6 +32,10 @@ export function reloadOnce() {
   window.location.reload();
 }
 
+export function connectScreen() {
+  return io(`${SERVER_URL}/hokm`, { auth: { version: pageVersion() }, reconnectionDelay: 500, reconnectionDelayMax: 4000 });
+}
+
 export function connectHokm() {
   return io(`${SERVER_URL}/hokm`, {
     auth: { key: stored('localStorage', 'tienlen-player-key'), tab: stored('sessionStorage', 'hokm-tab'), version: pageVersion() },

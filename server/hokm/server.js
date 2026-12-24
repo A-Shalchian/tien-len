@@ -12,13 +12,18 @@ import {
   createMatch, restoreMatch, startMatch, startHand, act, randomAction, viewFor, eventFor, useAbility, teamOf, hasPicked, pickAbilities, finishPicks, TARGETS,
 } from './engine.js';
 import { botAction, botPower } from './bot.js';
+import { eventsForWatchers, viewForWatchers } from './watch.js';
 import { newRecord, recordEvents, recordText } from './recorder.js';
 
 const MAX_ROOMS = 300;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const BOT_NAMES = ['Rostam', 'Shirin', 'Cyrus', 'Laleh', 'Babak', 'Yalda'];
 const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, addressRooms: 30, roomWindowMs: 10000, wrongCodes: 10, wrongCodeWindowMs: 60000, connections: 30, connectionWindowMs: 60000, openRooms: 25 };
-const ROOM_EVENTS = ['create', 'join'];
+const ROOM_EVENTS = ['create', 'join', 'watch'];
+const MAX_WATCHERS = 10;
+const SHOWN_TO_WATCHERS = ['seats', 'paused', 'resumed', 'agreed', 'deck', 'emote'];
+const WATCHING_OFF = 'A player turned watching off for this table.';
+const TABLE_CLOSED = 'This table is closed.';
 const EMOTE_COOLDOWN_MS = 800;
 const DECK_COOLDOWN_MS = 1000;
 const PAUSED = 'The game is paused';
@@ -39,6 +44,8 @@ export function createHokmServer(io, deps = {}) {
   const rooms = new Map();
   const roomOfSocket = new Map();
   const visitors = new Map();
+  const watchedBy = new Map();
+  const seekingWatch = new Map();
   const getUser = deps.getUser || (async () => null);
   const loadPlayer = deps.loadPlayer || (async () => null);
   const onError = deps.onError || ((err, where) => console.error(`Hokm ${where} failed`, err));
@@ -133,11 +140,58 @@ export function createHokmServer(io, deps = {}) {
       deck: room.deck,
       paused: pauseInfo(room),
       ...clock(room),
+      tv: tvInfo(room),
       ...(saveReplay && room.match.result && { signedIn: Boolean(room.seats[p].userId), replay: replayFor(room, p) }),
     };
   }
 
   const replayFor = (room, p) => (room.seats[p].userId ? room.replay : null);
+
+  const tvInfo = (room) => ({ count: room.watchers.size, off: room.tvOff });
+  const screensOf = (room) => `watch:${room.code}`;
+
+  function toWatchers(room, event, data) {
+    if (room.watchers.size > 0) nsp.to(screensOf(room)).emit(event, data);
+  }
+
+  function watchPayload(room, events = []) {
+    const { code, target, size, match, deck } = room;
+    const table = { code, target, size, seats: seatInfo(room), deck };
+    if (!match) return table;
+    return { ...table, view: viewForWatchers(match), events: eventsForWatchers(match, events), paused: pauseInfo(room), ...clock(room) };
+  }
+
+  function tellTv(room) {
+    for (const seat of room.seats) emitTo(seat, 'tv', tvInfo(room));
+  }
+
+  function unwatch(socket) {
+    seekingWatch.delete(socket);
+    const room = watchedBy.get(socket.id);
+    if (!room) return;
+    watchedBy.delete(socket.id);
+    room.watchers.delete(socket.id);
+    socket.leave(screensOf(room));
+    tellTv(room);
+  }
+
+  function dropWatchers(room, reason) {
+    if (room.watchers.size === 0) return;
+    toWatchers(room, 'watch-over', { reason });
+    nsp.in(screensOf(room)).socketsLeave(screensOf(room));
+    for (const id of room.watchers) watchedBy.delete(id);
+    room.watchers.clear();
+  }
+
+  function startWatching(room, socket) {
+    if (room.tvOff) return socket.emit('watch-over', { reason: WATCHING_OFF });
+    if (room.watchers.size >= MAX_WATCHERS) return socket.emit('watch-over', { reason: 'This table already has 10 screens.' });
+    room.watchers.add(socket.id);
+    watchedBy.set(socket.id, room);
+    socket.join(screensOf(room));
+    socket.emit('watch', watchPayload(room));
+    return tellTv(room);
+  }
 
   function pauseInfo({ paused }) {
     if (!paused?.vote) return paused;
@@ -154,6 +208,7 @@ export function createHokmServer(io, deps = {}) {
 
   function broadcast(room, event, data) {
     for (const seat of room.seats) emitTo(seat, event, data);
+    if (SHOWN_TO_WATCHERS.includes(event)) toWatchers(room, event, data);
   }
 
   function closeRoom(room, reason) {
@@ -166,6 +221,7 @@ export function createHokmServer(io, deps = {}) {
       if (reason) emitTo(seat, 'closed', { reason });
       if (seat.socketId) roomOfSocket.delete(seat.socketId);
     }
+    dropWatchers(room, reason || TABLE_CLOSED);
     rooms.delete(room.code);
   }
 
@@ -212,6 +268,7 @@ export function createHokmServer(io, deps = {}) {
     schedule(room, delayMs, budget);
     const reseated = events.some((e) => e.t === 'mate') && room.chat.length > 0;
     room.seats.forEach((seat, p) => emitTo(seat, 'update', { ...payload(room, p, events), ...(reseated && { chat: room.chat }) }));
+    if (room.watchers.size > 0) toWatchers(room, 'watch', watchPayload(room, events));
     botReact(room, events, delayMs);
   }
 
@@ -416,8 +473,9 @@ export function createHokmServer(io, deps = {}) {
   }
 
   function tellWaiting(room) {
-    const data = { code: room.code, seats: seatInfo(room), target: room.target, size: room.size };
+    const data = { code: room.code, seats: seatInfo(room), target: room.target, size: room.size, tv: tvInfo(room) };
     room.seats.forEach((seat, you) => emitTo(seat, 'waiting', { ...data, you }));
+    if (room.watchers.size > 0) toWatchers(room, 'watch', watchPayload(room));
   }
 
   function tellSeats(room) {
@@ -537,9 +595,9 @@ export function createHokmServer(io, deps = {}) {
 
   function pack(room) {
     if (room.match && !room.frozen) freeze(room);
-    const { code, createdAt, size, target, chaos, deck, match, budget, paused, frozen, chat, record, replay } = room;
+    const { code, createdAt, size, target, chaos, deck, match, budget, paused, frozen, chat, record, replay, tvOff } = room;
     const seats = room.seats.map(({ name, key, tab, userId, isBot, left, autoplay, ready }) => ({ name, key, tab, userId, isBot, left, autoplay, ready }));
-    return { code, createdAt, size, target, chaos, deck, match, budget, paused: paused?.vote ? null : paused, frozen, chat, record, replay, seats };
+    return { code, createdAt, size, target, chaos, deck, match, budget, paused: paused?.vote ? null : paused, frozen, chat, record, replay, tvOff, seats };
   }
 
   function unpack(saved) {
@@ -565,6 +623,11 @@ export function createHokmServer(io, deps = {}) {
     const saved = await store.claim();
     for (const table of saved) safely('restore table', () => unpack(table));
     if (saved.length === 0) return;
+    for (const [socket, code] of [...seekingWatch]) {
+      if (!rooms.has(code)) continue;
+      seekingWatch.delete(socket);
+      startWatching(rooms.get(code), socket);
+    }
     for (const socket of [...seeking]) {
       if (roomOfSocket.has(socket.id)) seeking.delete(socket);
       const mine = !roomOfSocket.has(socket.id) && findSeat(socket);
@@ -588,6 +651,8 @@ export function createHokmServer(io, deps = {}) {
     claiming = false;
     for (const socket of seeking) if (!roomOfSocket.has(socket.id)) socket.emit('rejoin-none');
     seeking.clear();
+    for (const socket of seekingWatch.keys()) socket.emit('watch-over', { reason: NO_ROOM });
+    seekingWatch.clear();
   }
 
   function newRoom() {
@@ -609,10 +674,13 @@ export function createHokmServer(io, deps = {}) {
       chat: [],
       record: null,
       replay: null,
+      tvOff: false,
+      watchers: new Set(),
     };
   }
 
   function leaveCurrent(socket) {
+    unwatch(socket);
     if (roomOfSocket.has(socket.id)) vacate(socket, true);
   }
 
@@ -669,6 +737,36 @@ export function createHokmServer(io, deps = {}) {
       roomOfSocket.set(socket.id, room);
       if (!startIfReady(room)) tellWaiting(room);
       return undefined;
+    },
+
+    watch(socket, { code }) {
+      const { ip } = socket.data;
+      if (roomOfSocket.has(socket.id)) return undefined;
+      if (isSpent(visitors.get(ip), 'wrongCodes', limits.wrongCodes)) {
+        count('limit:codes');
+        return socket.emit('watch-over', { reason: SLOW_DOWN });
+      }
+      const wanted = typeof code === 'string' ? code.slice(0, 8).toUpperCase() : '';
+      const room = rooms.get(wanted);
+      if (room && watchedBy.get(socket.id) === room) return socket.emit('watch', watchPayload(room));
+      unwatch(socket);
+      if (room) return startWatching(room, socket);
+      allowVisitor(ip, 'wrongCodes', limits.wrongCodes, limits.wrongCodeWindowMs);
+      if (!claiming) return socket.emit('watch-over', { reason: NO_ROOM });
+      seekingWatch.set(socket, wanted);
+      return undefined;
+    },
+
+    unwatch(socket) {
+      unwatch(socket);
+    },
+
+    tv(socket, { off }) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room || typeof off !== 'boolean' || room.tvOff === off) return;
+      room.tvOff = off;
+      if (off) dropWatchers(room, WATCHING_OFF);
+      tellTv(room);
     },
 
     start(socket) {
@@ -780,6 +878,8 @@ export function createHokmServer(io, deps = {}) {
     },
   };
 
+  const refuse = (socket, event, text) => (event === 'watch' ? socket.emit('watch-over', { reason: text }) : socket.emit('problem', { error: text }));
+
   function allowVisitor(ip, name, limit, windowMs) {
     const now = Date.now();
     if (visitors.size > 5000) {
@@ -831,11 +931,11 @@ export function createHokmServer(io, deps = {}) {
         if (ROOM_EVENTS.includes(event) && !(allow(socket.data, 'rooms', limits.rooms, limits.roomWindowMs)
           && allowVisitor(socket.data.ip, 'rooms', limits.addressRooms, limits.roomWindowMs))) {
           count('limit:rooms');
-          socket.emit('problem', { error: SLOW_DOWN });
+          refuse(socket, event, SLOW_DOWN);
           return;
         }
         if (tooOld && ROOM_EVENTS.includes(event)) {
-          socket.emit('problem', { error: OLD_PAGE });
+          refuse(socket, event, OLD_PAGE);
           return;
         }
         handler(socket, asObject(data));
@@ -843,6 +943,7 @@ export function createHokmServer(io, deps = {}) {
     }
     socket.on('disconnect', () => safely('disconnect', () => {
       seeking.delete(socket);
+      unwatch(socket);
       if (!handedOff) vacate(socket, false);
     }));
   });

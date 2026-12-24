@@ -365,7 +365,7 @@ export class CardScene {
           card.pos.z += arc * hump;
           card.base.slerpQuaternions(from.base, to.base, Math.min(1, e));
           if (spin) card.base.multiply(turned(spin * (1 - e)));
-          if (twist) card.base.multiply(turned(twist * hump * (1 - t)));
+          if (twist) card.base.multiply(turned(twist * Math.sin(Math.PI * t ** 1.5) * (1 - t)));
           card.flip = from.flip + (to.flip - from.flip) * Math.min(1, e);
           card.scale = from.scale + (to.scale - from.scale) * e;
           card.bendX = from.bendX + (to.bendX - from.bendX) * e;

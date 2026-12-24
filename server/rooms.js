@@ -217,14 +217,17 @@ function leaveSeat(socketId, { left }) {
 }
 
 function rejoinSeat(socketId, { userId, key, tab }) {
+  const free = (p, room) => (p.away ? room.game || canReturn(p, room) : tab && p.tab === tab);
   const open = [...rooms.values()].flatMap((room) => room.players
-    .filter((p) => !p.isBot && p.away && !p.left && (room.game || canReturn(p, room)) && ((userId && p.userId === userId) || (key && p.key === key)))
+    .filter((p) => !p.isBot && !p.left && free(p, room) && ((userId && p.userId === userId) || (key && p.key === key)))
     .map((seat) => ({ room, seat })));
   const found = open.find(({ seat }) => tab && seat.tab === tab) || open[0];
   if (!found) return null;
+  const replaced = found.seat.away ? null : found.seat.socketId;
+  if (replaced) socketToRoom.delete(replaced);
   Object.assign(found.seat, { socketId, tab: tab || found.seat.tab, away: false, awaySince: null });
   socketToRoom.set(socketId, found.room.code);
-  return found;
+  return { ...found, replaced };
 }
 
 function packRoom(room) {

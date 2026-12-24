@@ -324,6 +324,28 @@ test('two tabs of one browser get their own seats back', async () => {
   assert.deepEqual(back.state.state.hand, hand);
 });
 
+test('a tab whose old connection died unnoticed gets its seat back, another tab does not take it', async () => {
+  const { url } = await listen({ turnMs: 20000 });
+  const { seats: [old, friend], who, starts } = await friends(url);
+  const other = await client(url, { ...who[0], tab: 'some-other-tab' });
+  const none = until(other, 'rejoin-none');
+  other.emit('rejoin', { playing: true });
+  await none;
+
+  const { socket, state } = await comeBack(url, who[0]);
+  assert.equal(state.start.you, starts[0].you);
+  assert.deepEqual(state.state.hand, starts[0].hand);
+  const wrong = [];
+  old.onAny((event) => wrong.push(event));
+  friend.on('player-away', () => wrong.push('away'));
+  const said = until(socket, 'chat');
+  friend.emit('chat', { text: 'still here' });
+  await said;
+  old.disconnect();
+  await wait(100);
+  assert.deepEqual(wrong, []);
+});
+
 test('a page that asks before the tables arrive gets its seat, or is told the table closed', async () => {
   const store = memoryStore();
   const old = await listen({ store });

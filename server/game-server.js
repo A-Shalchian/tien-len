@@ -641,7 +641,8 @@ export function createGameServer(io, deps) {
   function returnToSeat(socket) {
     const found = rejoinSeat(socket.id, { userId: socket.data.player?.userId, key: socket.data.key, tab: socket.data.tab });
     if (!found) return false;
-    const { room, seat } = found;
+    const { room, seat, replaced } = found;
+    if (replaced) io.sockets.sockets.get(replaced)?.leave(room.code);
     leaveMatchmaking(socket.id);
     socket.join(room.code);
     socket.emit('chat-log', { roomCode: room.code, messages: room.chat ?? [] });

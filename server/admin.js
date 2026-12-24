@@ -2,7 +2,7 @@ import express from 'express';
 import { pool, transaction } from './db.js';
 import { getSession, isAdmin } from './auth.js';
 import { getBalance } from './chips.js';
-import { overview, searchPlayers, playerDetails } from './admin-data.js';
+import { overview, listPlayers, playerDetails } from './admin-data.js';
 
 const MAX_ADJUSTMENT = 100000;
 const FRESH_SIGN_IN_MS = 24 * 60 * 60 * 1000;
@@ -75,7 +75,7 @@ export function createAdminRouter({ live, close, emotes, saveCounts }) {
   }));
 
   router.get('/users', handle(async (req, res) => {
-    res.json(await searchPlayers(pool, req.query.q));
+    res.json(await listPlayers(pool, req.query.q, req.query.skip));
   }));
 
   router.get('/users/:id', handle(async (req, res) => {

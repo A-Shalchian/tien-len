@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { api, signIn } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
 import { formatDateTime } from '../i18n/describe.js';
@@ -10,37 +10,43 @@ export default function Players({ data, playerId, onOpen, onChanged }) {
   if (playerId) return <Player key={playerId} id={playerId} onBack={() => onOpen(null)} onChanged={onChanged} />;
   return (
     <>
-      <Search onOpen={onOpen} />
+      <Everyone onOpen={onOpen} />
       <DayChart title={t('Signups')} days={data.signups} series={['New accounts']} />
     </>
   );
 }
 
-function Search({ onOpen }) {
+function Everyone({ onOpen }) {
   const { t, locale } = useLang();
   const [query, setQuery] = useState('');
-  const [users, setUsers] = useState(null);
+  const [list, setList] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const latest = useRef(0);
+  const n = (value) => value.toLocaleString(locale);
+
+  const load = useCallback((q, shown) => {
+    const call = ++latest.current;
+    setBusy(true);
+    api(`/admin/users?q=${encodeURIComponent(q)}&skip=${shown.length}`)
+      .then((page) => {
+        if (call !== latest.current) return;
+        const known = new Set(shown.map((p) => p.id));
+        setList({ q, total: page.total, players: [...shown, ...page.players.filter((p) => !known.has(p.id))], more: page.players.length > 0 });
+        setError(null);
+      })
+      .catch((e) => call === latest.current && setError(e.message))
+      .finally(() => call === latest.current && setBusy(false));
+  }, []);
 
   useEffect(() => {
-    let current = true;
-    const id = setTimeout(() => {
-      api(`/admin/users?q=${encodeURIComponent(query)}`)
-        .then((rows) => {
-          if (!current) return;
-          setUsers(rows);
-          setError(null);
-        })
-        .catch((e) => current && setError(e.message));
-    }, query ? 300 : 0);
-    return () => {
-      current = false;
-      clearTimeout(id);
-    };
-  }, [query]);
+    const id = setTimeout(() => load(query, []), query ? 300 : 0);
+    return () => clearTimeout(id);
+  }, [query, load]);
 
   return (
     <section className="st-card dash-block">
+      <h2 className="st-strong">{list && !list.q ? t('All players ({n})', { n: n(list.total) }) : t('All players')}</h2>
       <input
         className="st-input"
         type="search"
@@ -50,26 +56,33 @@ function Search({ onOpen }) {
         onChange={(e) => setQuery(e.target.value)}
       />
       {error && <p className="st-error">{t(error)}</p>}
-      {users?.length === 0 && <p className="st-muted">{t('No users match.')}</p>}
-      {users?.length > 0 && (
+      {list?.players.length === 0 && <p className="st-muted">{t('No users match.')}</p>}
+      {list?.players.length > 0 && (
         <ul className="dash-people">
-          {users.map((u) => (
+          {list.players.map((u) => (
             <li key={u.id}>
               <button type="button" onClick={() => onOpen(u.id)}>
                 <span className="dash-person">
                   <strong>{u.name}</strong>
                   <span>{u.email}</span>
+                  <span>{t('Joined {date}', { date: formatDateTime(locale, u.joinedAt) })}</span>
                 </span>
                 <span className="dash-person dash-end">
-                  <strong>{t('{n} chips', { n: u.balance.toLocaleString(locale) })}</strong>
-                  <span>{u.lastSeen ? t('Seen {time}', { time: ago(locale, u.lastSeen) }) : t('Never seen')}</span>
+                  <strong>{t('Games: {n}', { n: n(u.hands + u.hokmMatches) })}</strong>
+                  <span>{t('{n} chips', { n: n(u.balance) })}</span>
+                  <span>{t('Seen {time}', { time: ago(locale, u.lastSeen) })}</span>
                 </span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {users?.length === 50 && <p className="st-small st-muted">{t('The newest 50. Search to find others.')}</p>}
+      {list?.more && list.players.length < list.total && (
+        <button type="button" className="st-btn" disabled={busy} onClick={() => load(list.q, list.players)}>
+          {t('Show more ({n} left)', { n: n(list.total - list.players.length) })}
+        </button>
+      )}
+      <p className="st-small st-muted">{t('Newest first. Games are Quick Match hands and finished Hokm matches. Seen can be up to a day old.')}</p>
     </section>
   );
 }
@@ -100,7 +113,7 @@ function Player({ id, onBack, onChanged }) {
           <Fact label={t('Hokm matches')} value={n(player.hokmMatches)} />
           <Fact label={t('Score tracker sessions')} value={n(player.trackerSessions)} />
           <Fact label={t('Joined')} value={formatDateTime(locale, player.joinedAt)} small />
-          <Fact label={t('Last seen')} value={player.lastSeen ? ago(locale, player.lastSeen) : t('Never')} small />
+          <Fact label={t('Last seen')} value={ago(locale, player.lastSeen)} small />
         </dl>
         {!player.acceptedTerms && <p className="st-small st-muted">{t('Has not accepted the terms yet.')}</p>}
         <a className="st-link" href={`/u/${player.id}`}>{t('Public profile')}</a>

@@ -259,9 +259,32 @@ test('one player shows chips, games and sign-ins without the address or token', 
 });
 
 test('search finds players and treats wildcards as text', async () => {
-  assert.deepEqual((await owner('GET', '/users?q=farm')).body.map((u) => u.id), ['farmer']);
-  assert.deepEqual((await owner('GET', '/users?q=%25')).body, []);
-  assert.equal((await owner('GET', '/users')).body.length, 5);
+  assert.deepEqual((await owner('GET', '/users?q=farm')).body.players.map((u) => u.id), ['farmer']);
+  assert.deepEqual((await owner('GET', '/users?q=%25')).body, { total: 0, players: [] });
+});
+
+test('the list has every player once, newest first, with games and when they were last here', async () => {
+  const { body } = await owner('GET', '/users');
+  assert.equal(body.total, 5);
+  const player = body.players.find((u) => u.id === 'player');
+  assert.deepEqual([player.hands, player.hokmMatches, player.balance], [6, 2, 1000]);
+  const feeder = body.players.find((u) => u.id === 'feeder');
+  assert.ok(new Date(feeder.lastSeen) >= new Date(feeder.joinedAt));
+
+  await pool.query(`insert into "user" (id, name, email, "emailVerified", "createdAt")
+    select 'many-' || i, 'Many ' || i, 'many-' || i || '@test.local', true, date_trunc('day', now()) - interval '1 year' - (i / 3) * interval '1 day'
+    from generate_series(1, 120) i`);
+  const pages = [];
+  for (const skip of [0, 50, 100, 150]) pages.push((await owner('GET', `/users?skip=${skip}`)).body);
+  assert.deepEqual(pages.map((p) => p.players.length), [50, 50, 25, 0]);
+  assert.deepEqual(pages.map((p) => p.total), [125, 125, 125, 150]);
+  const everyone = pages.flatMap((p) => p.players);
+  assert.equal(new Set(everyone.map((u) => u.id)).size, 125);
+  const joined = everyone.map((u) => new Date(u.joinedAt).getTime());
+  assert.deepEqual(joined, joined.toSorted((a, b) => b - a));
+  assert.equal((await owner('GET', '/users?q=many&skip=100')).body.players.length, 20);
+  for (const skip of ['-5', 'x', '1;drop', '1e99']) assert.equal((await owner('GET', `/users?skip=${skip}`)).status, 200);
+  await pool.query(`delete from "user" where id like 'many-%'`);
 });
 
 test('deleting an account removes its Hokm count', async () => {

@@ -232,19 +232,33 @@ export async function overview(db) {
   return { players: people, games: played, plan: limits, health: state, chips: money, actions, visits: seen, at: new Date().toISOString() };
 }
 
-export async function searchPlayers(db, query) {
+export const PLAYERS_PER_PAGE = 50;
+
+const LAST_SEEN = `greatest(u."createdAt", (select max(s."updatedAt") from "session" s where s."userId" = u.id),
+  (select max(l.created_at) from chip_ledger l where l.user_id = u.id and l.reason <> 'admin')) as last_seen`;
+
+export async function listPlayers(db, query, skip) {
   const q = String(query || '').trim().slice(0, 60);
   const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const from = Math.min(Math.max(0, Number.parseInt(skip, 10) || 0), 1000000);
   const rows = await all(db, `
-    select u.id, ${NAME}, u.email, u."createdAt" as joined_at,
-           (select max(s."updatedAt") from "session" s where s."userId" = u.id) as last_seen,
-           coalesce((select b.balance from user_balances b where b.user_id = u.id), 0)::int as balance
-    from "user" u
-    left join profiles pr on pr.user_id = u.id
-    where $1::text = '' or u.name ilike $2 or u.email ilike $2 or pr.display_name ilike $2
-    order by u."createdAt" desc
-    limit 50`, [q, like]);
-  return rows.map((r) => ({ id: r.id, name: r.name, email: r.email, joinedAt: r.joined_at, lastSeen: r.last_seen, balance: r.balance }));
+    with found as (
+      select u.id, count(*) over ()::int as total from "user" u left join profiles pr on pr.user_id = u.id
+      where $1::text = '' or u.name ilike $2 or u.email ilike $2 or pr.display_name ilike $2
+      order by u."createdAt" desc, u.id limit ${PLAYERS_PER_PAGE} offset $3
+    )
+    select u.id, ${NAME}, u.email, u."createdAt" as joined_at, f.total, ${LAST_SEEN},
+           coalesce((select b.balance from user_balances b where b.user_id = u.id), 0)::int as balance,
+           (select count(*) from online_hand_players p where p.user_id = u.id)::int as hands,
+           coalesce((select m.matches from hokm_player_matches m where m.user_id = u.id), 0)::int as matches
+    from found f join "user" u on u.id = f.id left join profiles pr on pr.user_id = u.id
+    order by u."createdAt" desc, u.id`, [q, like, from]);
+  return {
+    total: rows[0]?.total ?? from,
+    players: rows.map((r) => ({
+      id: r.id, name: r.name, email: r.email, joinedAt: r.joined_at, lastSeen: r.last_seen, balance: r.balance, hands: r.hands, hokmMatches: r.matches,
+    })),
+  };
 }
 
 const SYSTEMS = [[/iphone|ipad/i, 'iOS'], [/android/i, 'Android'], [/windows/i, 'Windows'], [/mac os/i, 'macOS'], [/cros/i, 'ChromeOS'], [/linux/i, 'Linux']];
@@ -257,7 +271,7 @@ export function deviceOf(userAgent) {
 
 export async function playerDetails(db, id) {
   const user = await one(db, `
-    select u.id, ${NAME}, u.email, u."createdAt" as joined_at, pr.terms_accepted_at,
+    select u.id, ${NAME}, u.email, u."createdAt" as joined_at, pr.terms_accepted_at, ${LAST_SEEN},
            coalesce((select b.balance from user_balances b where b.user_id = u.id), 0)::int as balance,
            coalesce((select m.matches from hokm_player_matches m where m.user_id = u.id), 0)::int as hokm_matches,
            (select count(*) from tracker_sessions s where s.leader_id = u.id
@@ -288,7 +302,7 @@ export async function playerDetails(db, id) {
     email: user.email,
     joinedAt: user.joined_at,
     acceptedTerms: Boolean(user.terms_accepted_at),
-    lastSeen: signIns[0]?.last_at || null,
+    lastSeen: user.last_seen,
     balance: user.balance,
     hands,
     hokmMatches: user.hokm_matches,

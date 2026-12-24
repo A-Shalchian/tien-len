@@ -51,7 +51,11 @@ export default function Privacy() {
         </li>
         <li>
           <strong>{t('Hokm matches:')}</strong>{' '}
-          {t('if you are signed in, how many Hokm matches you finished. Only the number, not when or against whom.')}
+          {t('if you are signed in, how many Hokm matches you finished.')}
+        </li>
+        <li>
+          <strong>{t('Hokm replays:')}</strong>{' '}
+          {t('when a Hokm match ends and at least one player was signed in, we store the cards, every move, the score, the date and the name each player used at the table. Chat is never part of a replay. If nobody at the table was signed in, no replay is stored.')}
         </li>
         <li>
           <strong>{t('Sign-in records:')}</strong>{' '}
@@ -99,6 +103,10 @@ export default function Privacy() {
           <strong>{t('The person who runs the site')}</strong>{' '}
           {t('can see your email address, chip history, number of games, when you were last seen and which browser you use on a private admin page, to keep the site running and stop cheating.')}
         </li>
+        <li>
+          <strong>{t('Hokm replays are listed only for their players.')}</strong>{' '}
+          {t('Any player of a match can share its link. Anyone who has the link and is signed in can watch the match and see the names used at the table.')}
+        </li>
         <li>{t('Your email address is never shown to other players.')}</li>
       </ul>
 
@@ -124,6 +132,10 @@ export default function Privacy() {
       </p>
       <p className="lp-text">
         {t("If you delete your account, we keep a small record for 30 days so nobody can delete an account and sign up again to get free chips. It holds a scrambled ID made from your Google account ID, up to 1,000 of your chips (0 if you delete during a Quick Match hand), and when you last claimed daily chips and a refill. It does not hold your name, email or photo. If you sign up again within 30 days, you continue with those chips and we erase the record. If you don't, we erase it after 30 days.")}
+      </p>
+
+      <p className="lp-text">
+        {t('We delete each Hokm replay after 90 days. If you delete your account, we take your name and the link to your account out of every replay right away, and delete the replays that no other signed-in player has.')}
       </p>
 
       <h2 className="lp-h3">{t('Your choices and rights')}</h2>

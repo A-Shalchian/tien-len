@@ -5,6 +5,7 @@ import { formatDelta } from '../utils/scoring.js';
 import { useLang } from '../i18n/index.jsx';
 import { formatDateTime, gameEvents, placeName } from '../i18n/describe.js';
 import ConsentGate from './ConsentGate.jsx';
+import ReplayList from './ReplayList.jsx';
 import './scores.css';
 
 const REASONS = {
@@ -65,7 +66,7 @@ function ProfileView({ id, me, onChanged, preview }) {
   const [error, setError] = useState(null);
   const [tab, setTab] = useState(() => {
     const wanted = new URLSearchParams(window.location.search).get('tab');
-    return ['online', 'chips', 'settings'].includes(wanted) ? wanted : 'sessions';
+    return ['online', 'hokm', 'chips', 'settings'].includes(wanted) ? wanted : 'sessions';
   });
 
   const load = useCallback(() => {
@@ -82,8 +83,8 @@ function ProfileView({ id, me, onChanged, preview }) {
   if (!data) return <p className="st-muted">{t('Loading profile...')}</p>;
   if (data.isMe && preview) return <PublicPreview data={data} me={me} />;
 
-  const tabs = ['sessions', 'online', 'chips', 'settings'];
-  const tabLabels = { sessions: 'Sessions', online: 'Online', chips: 'Chip history', settings: 'Settings' };
+  const tabs = ['sessions', 'online', 'hokm', 'chips', 'settings'];
+  const tabLabels = { sessions: 'Sessions', online: 'Online', hokm: 'Hokm replays', chips: 'Chip history', settings: 'Settings' };
 
   const selectTab = (key) => {
     setTab(key);
@@ -117,6 +118,7 @@ function ProfileView({ id, me, onChanged, preview }) {
           <h2 className="pf-section-title">{t(tabLabels[tab])}</h2>
           {tab === 'sessions' && <SessionList sessions={data.sessions} />}
           {tab === 'online' && <OnlineHands hands={data.onlineHands} />}
+          {tab === 'hokm' && <ReplayList />}
           {tab === 'chips' && <ChipHistory rows={data.chipHistory} />}
           {tab === 'settings' && <Settings me={me} onSaved={() => { onChanged(); load(); }} />}
         </section>
@@ -466,7 +468,7 @@ function Settings({ me, onSaved }) {
       <section className="st-card st-form">
         <h2 className="st-h2 st-h2-flush">{t('Your data')}</h2>
         <p className="st-small st-muted">
-          {t('Download everything we store about you as a JSON file: your account, settings, sessions, every game you played, your chip history and your recent sign-ins.')}
+          {t('Download everything we store about you as a JSON file: your account, settings, sessions, every game you played, your Hokm replays, your chip history and your recent sign-ins.')}
         </p>
         <a className="st-btn pf-btn-link" href="/api/me/export" download>{t('Download my data')}</a>
       </section>
@@ -474,7 +476,7 @@ function Settings({ me, onSaved }) {
       <section className="st-card st-form pf-danger">
         <h2 className="st-h2 st-h2-flush">{t('Delete account')}</h2>
         <p className="st-small st-muted">
-          {t("This erases your account, sign-ins, settings and chips right away. Sessions you lead pass to another linked player, or are deleted if nobody else is linked. Games you played stay in other people's sessions under your player name, with no link to you. This can't be undone.")}
+          {t("This erases your account, sign-ins, settings and chips right away. Sessions you lead pass to another linked player, or are deleted if nobody else is linked. Games you played stay in other people's sessions under your player name, with no link to you. Hokm replays lose your name, and the ones only you had are deleted. This can't be undone.")}
         </p>
         <p className="st-small st-muted">{t('If you sign up again within 30 days, you continue with the chips you had, up to 1,000. If you delete during a Quick Match hand, you continue with 0.')}</p>
         <label className="st-label">

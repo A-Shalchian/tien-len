@@ -6,6 +6,7 @@ import { createQuota, SLOW_DOWN } from './security.js';
 import { rememberFormerAccount } from './former-accounts.js';
 import { getBalance, chipClaims, claimDaily, claimRefill } from './chips.js';
 import { gameChips } from './game/payout.js';
+import { leaveReplays, listReplays } from './hokm/replays.js';
 import {
   gameDeltas, describeChop, describeStuckLast, ordinal, renamePlayers,
 } from '../client/src/utils/scoring.js';
@@ -319,6 +320,7 @@ router.get('/me/export', handle(async (req, res) => {
   ]);
   const online = await onlineHistory(user.id, 100000);
   const hokm = await pool.query('select matches from hokm_player_matches where user_id = $1', [user.id]);
+  const replays = await listReplays(user.id, pool, 100000);
   const data = {
     exportedAt: new Date().toISOString(),
     account: {
@@ -340,6 +342,7 @@ router.get('/me/export', handle(async (req, res) => {
     games: history.flatMap((s) => s.games.map((g) => ({ sessionId: s.id, sessionName: s.name, ...g }))),
     onlineHands: online,
     hokmMatchesFinished: hokm.rows[0]?.matches || 0,
+    hokmReplays: replays.map(({ id, you, ...replay }) => ({ ...replay, yourSeat: you, link: `/hokm/replay/${id}` })),
     chipHistory: ledger.rows,
     loginSessions: logins.rows,
   };
@@ -366,6 +369,7 @@ export async function eraseAccount(db, userId, playing = false) {
       await db.query('delete from tracker_sessions where id = $1', [id]);
     }
   }
+  await leaveReplays(db, userId);
   await db.query('update session_players set user_id = null where user_id = $1', [userId]);
   await db.query('delete from session_members where user_id = $1', [userId]);
   await db.query('delete from chip_ledger where user_id = $1', [userId]);

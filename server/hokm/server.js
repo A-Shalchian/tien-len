@@ -12,6 +12,7 @@ import {
   createMatch, restoreMatch, startMatch, startHand, act, randomAction, viewFor, eventFor, useAbility, teamOf, hasPicked, pickAbilities, finishPicks, TARGETS,
 } from './engine.js';
 import { botAction, botPower } from './bot.js';
+import { newRecord, recordEvents, recordText } from './recorder.js';
 
 const MAX_ROOMS = 300;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -22,6 +23,7 @@ const EMOTE_COOLDOWN_MS = 800;
 const DECK_COOLDOWN_MS = 1000;
 const PAUSED = 'The game is paused';
 const ASK_AGAIN_MS = 30000;
+const SAVE_AGAIN_MS = [0, 3000, 15000];
 const AFTER_POWER_MS = 5000;
 const ASKED_TOO_SOON = 'Wait a little before you ask again.';
 const NOBODY_TO_ASK = 'The other player is away.';
@@ -64,6 +66,9 @@ export function createHokmServer(io, deps = {}) {
   const pausedRoomMs = deps.pausedRoomMs ?? 1800000;
   const waitingRoomMs = deps.waitingRoomMs ?? 900000;
   const timeoutSlackMs = deps.timeoutSlackMs ?? 500;
+  const saveReplay = deps.saveReplay ?? null;
+  const saveAgainMs = deps.saveAgainMs ?? SAVE_AGAIN_MS;
+  const saving = new Set();
   let draining = false;
   let handedOff = false;
   let claiming = Boolean(store);
@@ -128,8 +133,11 @@ export function createHokmServer(io, deps = {}) {
       deck: room.deck,
       paused: pauseInfo(room),
       ...clock(room),
+      ...(saveReplay && room.match.result && { signedIn: Boolean(room.seats[p].userId), replay: replayFor(room, p) }),
     };
   }
+
+  const replayFor = (room, p) => (room.seats[p].userId ? room.replay : null);
 
   function pauseInfo({ paused }) {
     if (!paused?.vote) return paused;
@@ -161,7 +169,42 @@ export function createHokmServer(io, deps = {}) {
     rooms.delete(room.code);
   }
 
+  async function keepReplay(room) {
+    const { record, match, target, chaos } = room;
+    const seats = room.seats.map(({ name, isBot, userId = null }) => ({ name, isBot, userId }));
+    room.record = null;
+    if (!record || !seats.some((s) => s.userId)) return;
+    const replay = { id: crypto.randomBytes(12).toString('base64url'), seats, target, chaos, scores: [...match.scores], text: recordText(record) };
+    for (const ms of saveAgainMs) {
+      if (ms > 0) await new Promise((resolve) => setTimeout(resolve, ms));
+      try {
+        if (!(await saveReplay(replay))) return;
+        if (rooms.get(room.code) !== room || room.match.phase !== 'matchOver') return;
+        room.replay = replay.id;
+        room.seats.forEach((seat, p) => emitTo(seat, 'replay', { id: replayFor(room, p) }));
+        return;
+      } catch (err) {
+        onError(err, 'save replay');
+      }
+    }
+  }
+
+  function note(room, events) {
+    if (!room.record) return;
+    try {
+      recordEvents(room.record, room.match, events);
+    } catch (err) {
+      room.record = null;
+      onError(err, 'record');
+      return;
+    }
+    if (room.match.phase !== 'matchOver') return;
+    const job = keepReplay(room).finally(() => saving.delete(job));
+    saving.add(job);
+  }
+
   function push(room, events, budget) {
+    note(room, events);
     const delayMs = animation(events);
     if (events.some((e) => e.t === 'hand' && e.matchOver)) {
       countMatch(room.size === 4 ? 'teams' : room.chaos ? 'chaos' : 'duel', room.seats.map((s) => !s.left && s.userId).filter(Boolean));
@@ -348,6 +391,8 @@ export function createHokmServer(io, deps = {}) {
   }
 
   function openMatch(room) {
+    room.record = saveReplay && newRecord();
+    room.replay = null;
     const events = startMatch(room.match);
     const from = events.find((e) => e.t === 'mate')?.from;
     if (from) {
@@ -466,7 +511,7 @@ export function createHokmServer(io, deps = {}) {
     clearTimeout(room.emptyTimer);
     if (seat.socketId) roomOfSocket.delete(seat.socketId);
     const wasAuto = seat.autoplay;
-    Object.assign(seat, { socketId: socket.id, tab: socket.data.tab, key: socket.data.key, autoplay: false });
+    Object.assign(seat, { socketId: socket.id, tab: socket.data.tab, key: socket.data.key, userId: socket.data.userId ?? seat.userId ?? null, autoplay: false });
     roomOfSocket.set(socket.id, room);
     if (!room.match) {
       if (!startIfReady(room)) tellWaiting(room);
@@ -492,9 +537,9 @@ export function createHokmServer(io, deps = {}) {
 
   function pack(room) {
     if (room.match && !room.frozen) freeze(room);
-    const { code, createdAt, size, target, chaos, deck, match, budget, paused, frozen, chat } = room;
+    const { code, createdAt, size, target, chaos, deck, match, budget, paused, frozen, chat, record, replay } = room;
     const seats = room.seats.map(({ name, key, tab, userId, isBot, left, autoplay, ready }) => ({ name, key, tab, userId, isBot, left, autoplay, ready }));
-    return { code, createdAt, size, target, chaos, deck, match, budget, paused: paused?.vote ? null : paused, frozen, chat, seats };
+    return { code, createdAt, size, target, chaos, deck, match, budget, paused: paused?.vote ? null : paused, frozen, chat, record, replay, seats };
   }
 
   function unpack(saved) {
@@ -562,6 +607,8 @@ export function createHokmServer(io, deps = {}) {
       frozen: null,
       holding: false,
       chat: [],
+      record: null,
+      replay: null,
     };
   }
 
@@ -758,9 +805,9 @@ export function createHokmServer(io, deps = {}) {
     socket.data.version = socket.handshake.auth?.version;
     try {
       const user = await getUser(socket.request.headers);
-      const player = user ? await loadPlayer(user.id) : null;
+      const player = user && (await loadPlayer(user.id));
       socket.data.name = player?.name;
-      socket.data.userId = player?.userId;
+      socket.data.userId = player?.termsAccepted ? player.userId : null;
     } catch (err) {
       onError(err, 'user lookup');
     }
@@ -809,6 +856,7 @@ export function createHokmServer(io, deps = {}) {
     }
     const deadline = Date.now() + maxMs;
     while (rooms.size > 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 250));
+    await Promise.allSettled([...saving]);
     return { unfinished: rooms.size };
   }
 
@@ -838,6 +886,7 @@ export function createHokmServer(io, deps = {}) {
     rooms.clear();
     roomOfSocket.clear();
     for (const socket of [...nsp.sockets.values()]) socket.conn.close();
+    await Promise.allSettled([...saving]);
     return { unfinished: 0, handedOver: open.length };
   }
 

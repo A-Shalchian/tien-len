@@ -6,6 +6,12 @@ export default {
   Sessions: 'Phiên',
   Online: 'Trực tuyến',
   'Chip history': 'Lịch sử chip',
+  'Hokm replays': 'Xem lại Hokm',
+  'No Hokm replays yet. Finish a match while you are signed in and it shows up here.': 'Chưa có bản xem lại Hokm nào. Chơi hết một trận khi đã đăng nhập thì trận đó sẽ hiện ở đây.',
+  'Only you see this list. Open a replay to share its link. Replays are deleted after 90 days.': 'Chỉ bạn thấy danh sách này. Mở một bản xem lại để chia sẻ link. Bản xem lại bị xóa sau 90 ngày.',
+  Won: 'Thắng',
+  Lost: 'Thua',
+  Chaos: 'Hỗn loạn',
   Settings: 'Cài đặt',
 
   'Joined {date}': 'Tham gia {date}',
@@ -60,13 +66,13 @@ export default {
   'Save settings': 'Lưu cài đặt',
 
   'Your data': 'Dữ liệu của bạn',
-  'Download everything we store about you as a JSON file: your account, settings, sessions, every game you played, your chip history and your recent sign-ins.':
-    'Tải về mọi dữ liệu chúng tôi lưu về bạn dưới dạng tệp JSON: tài khoản, cài đặt, các phiên, mọi ván bạn đã chơi, lịch sử chip và các lần đăng nhập gần đây.',
+  'Download everything we store about you as a JSON file: your account, settings, sessions, every game you played, your Hokm replays, your chip history and your recent sign-ins.':
+    'Tải về mọi dữ liệu chúng tôi lưu về bạn dưới dạng tệp JSON: tài khoản, cài đặt, các phiên, mọi ván bạn đã chơi, các bản xem lại Hokm, lịch sử chip và các lần đăng nhập gần đây.',
   'Download my data': 'Tải dữ liệu của tôi',
 
   'Delete account': 'Xóa tài khoản',
-  "This erases your account, sign-ins, settings and chips right away. Sessions you lead pass to another linked player, or are deleted if nobody else is linked. Games you played stay in other people's sessions under your player name, with no link to you. This can't be undone.":
-    'Thao tác này xóa ngay tài khoản, lượt đăng nhập, cài đặt và chip của bạn. Các phiên bạn làm chủ sẽ chuyển cho một người chơi khác đã liên kết, hoặc bị xóa nếu không còn ai liên kết. Các ván bạn đã chơi vẫn nằm trong phiên của người khác dưới tên người chơi của bạn, nhưng không còn liên kết với bạn. Không thể hoàn tác.',
+  "This erases your account, sign-ins, settings and chips right away. Sessions you lead pass to another linked player, or are deleted if nobody else is linked. Games you played stay in other people's sessions under your player name, with no link to you. Hokm replays lose your name, and the ones only you had are deleted. This can't be undone.":
+    'Thao tác này xóa ngay tài khoản, lượt đăng nhập, cài đặt và chip của bạn. Các phiên bạn làm chủ sẽ chuyển cho một người chơi khác đã liên kết, hoặc bị xóa nếu không còn ai liên kết. Các ván bạn đã chơi vẫn nằm trong phiên của người khác dưới tên người chơi của bạn, nhưng không còn liên kết với bạn. Các bản xem lại Hokm sẽ không còn tên bạn, và những bản chỉ mình bạn có sẽ bị xóa. Không thể hoàn tác.',
   'If you sign up again within 30 days, you continue with the chips you had, up to 1,000. If you delete during a Quick Match hand, you continue with 0.':
     'Nếu đăng ký lại trong vòng 30 ngày, bạn chơi tiếp với số chip đã có, tối đa 1.000. Nếu xóa khi đang chơi một ván Ghép trận nhanh, bạn chơi tiếp với 0 chip.',
   'Type DELETE to confirm': 'Nhập DELETE để xác nhận',

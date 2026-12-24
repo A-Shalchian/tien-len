@@ -18,8 +18,15 @@ export default {
   'your display name and privacy settings, the score sessions you start or join, the player you claim in each session, every game recorded in those sessions, the Quick Match hands you play (your display name, place, points and chips), and your chip history.':
     'tên hiển thị và cài đặt quyền riêng tư, các phiên ghi điểm bạn tạo hoặc tham gia, người chơi bạn nhận là mình trong mỗi phiên, mọi ván được ghi trong các phiên đó, các ván Ghép trận nhanh bạn chơi (tên hiển thị, hạng, điểm và chip của bạn), và lịch sử chip của bạn.',
   'Hokm matches:': 'Trận Hokm:',
-  'if you are signed in, how many Hokm matches you finished. Only the number, not when or against whom.':
-    'nếu bạn đã đăng nhập, số trận Hokm bạn đã chơi xong. Chỉ lưu con số, không lưu thời điểm hay đối thủ.',
+  'if you are signed in, how many Hokm matches you finished.': 'nếu bạn đã đăng nhập, số trận Hokm bạn đã chơi xong.',
+  'Hokm replays:': 'Bản xem lại Hokm:',
+  'when a Hokm match ends and at least one player was signed in, we store the cards, every move, the score, the date and the name each player used at the table. Chat is never part of a replay. If nobody at the table was signed in, no replay is stored.':
+    'khi một trận Hokm kết thúc và có ít nhất một người chơi đã đăng nhập, chúng tôi lưu các lá bài, từng nước đi, tỉ số, ngày chơi và tên mỗi người dùng tại bàn. Tin nhắn trò chuyện không bao giờ nằm trong bản xem lại. Nếu không ai trong bàn đăng nhập, chúng tôi không lưu bản xem lại nào.',
+  'Hokm replays are listed only for their players.': 'Bản xem lại Hokm chỉ hiện trong danh sách của người đã chơi trận đó.',
+  'Any player of a match can share its link. Anyone who has the link and is signed in can watch the match and see the names used at the table.':
+    'Người chơi trong trận có thể chia sẻ link. Ai có link và đã đăng nhập đều xem được trận đó và thấy các tên dùng tại bàn.',
+  'We delete each Hokm replay after 90 days. If you delete your account, we take your name and the link to your account out of every replay right away, and delete the replays that no other signed-in player has.':
+    'Chúng tôi xóa mỗi bản xem lại Hokm sau 90 ngày. Nếu bạn xóa tài khoản, chúng tôi xóa ngay tên bạn và liên kết tới tài khoản của bạn khỏi mọi bản xem lại, đồng thời xóa những bản mà không người chơi đã đăng nhập nào khác có.',
   'Sign-in records:': 'Bản ghi đăng nhập:',
   "for each sign-in we store when it started, when it expires, your IP address and your browser's user agent. These keep your account secure and are deleted when they expire or when you delete your account.":
     'với mỗi lần đăng nhập, chúng tôi lưu thời điểm bắt đầu, thời điểm hết hạn, địa chỉ IP và user agent của trình duyệt. Các bản ghi này giúp bảo vệ tài khoản của bạn và sẽ bị xóa khi hết hạn hoặc khi bạn xóa tài khoản.',

@@ -30,6 +30,8 @@ export class HokmScene extends CardScene {
     this.you = 0;
     this.players = 2;
     this.spent = false;
+    this.open = false;
+    this.watching = false;
     this.lists = { stock: [], discard: [], mine: [], theirs: [], right: [], left: [], peek: [], next: [], trick: [], wonMine: [], wonTheirs: [], shown: [] };
   }
 
@@ -146,7 +148,7 @@ export class HokmScene extends CardScene {
     const y = this.h - gap - (width * CARD_H) / 2 - (rows === 2 && row === 0 ? width * 0.86 : 0) + middle * middle * curve;
     const raised = this.selected.has(card.face?.id) ? width * 0.32 : this.hovered === card ? width * 0.14 : 0;
     return this.onScreen(this.w / 2 + middle * step, y - raised, width, {
-      lift: 0.1 + row * 0.35 + at * 0.025, turn: -middle * 0.022, bendX: 0.16, flip: card.face && !card.face.rank ? FACE_DOWN : 0,
+      lift: 0.1 + row * 0.35 + at * 0.025, turn: -middle * 0.022, bendX: 0.16, flip: card.face?.rank ? 0 : FACE_DOWN,
     });
   }
 
@@ -232,11 +234,15 @@ export class HokmScene extends CardScene {
   }
 
   restack() {
-    const cards = this.arrange(this.lists.mine);
-    if (cards.every((card, i) => card === this.lists.mine[i])) return null;
-    this.lists.mine = cards;
+    const moved = TEAM_HANDS.filter((list) => {
+      const cards = this.arrange(this.lists[list]);
+      const same = cards.every((card, i) => card === this.lists[list][i]);
+      this.lists[list] = cards;
+      return !same;
+    });
+    if (moved.length === 0) return null;
     playSound('flick');
-    return this.settleList('mine', 420, { by: ease.inOut, arc: 0.12 });
+    return Promise.all(moved.map((list) => this.settleList(list, 420, { by: ease.inOut, arc: 0.12 })));
   }
 
   setHokmAt(place) {
@@ -262,7 +268,7 @@ export class HokmScene extends CardScene {
     this.setLegal(this.legal);
   }
 
-  sync(view) {
+  sync(view, force = false) {
     this.seat(view);
     const us = teamOf(view.you);
     const { lists } = this;
@@ -276,11 +282,12 @@ export class HokmScene extends CardScene {
     };
     view.counts.forEach((count, p) => { wanted[this.handOf(p)] = count; });
     this.trump = view.trump;
-    const hand = orderHand(view.hand, view.trump, this.hokmAt);
+    const known = view.hands ? view.hands.map((hand, p) => [this.handOf(p), hand]) : view.hand ? [['mine', view.hand]] : [];
+    const hands = known.map(([list, hand]) => [list, orderHand(hand, view.trump, this.hokmAt)]);
     const faces = (cards) => cards.map((c) => c.face?.id).join();
     const matches = Object.entries(wanted).every(([list, n]) => lists[list].length === n)
-      && faces(lists.mine) === hand.map((c) => c.id).join();
-    if (matches) return;
+      && hands.every(([list, hand]) => faces(lists[list]) === hand.map((c) => c.id).join());
+    if (matches && !force) return;
     for (const card of this.cards) {
       this.stop(card);
       this.setFace(card, null);
@@ -292,11 +299,12 @@ export class HokmScene extends CardScene {
       lists[list] = this.cards.slice(next, next + n);
       next += n;
     }
-    lists.mine.forEach((card, i) => this.setFace(card, hand[i]));
+    for (const [list, hand] of hands) lists[list].forEach((card, i) => this.setFace(card, hand[i]));
     lists.trick.forEach((card, i) => {
       card.owner = view.trick[i].p;
       this.setFace(card, view.trick[i].card);
     });
+    this.drawer = view.turn;
     if (view.drawn) this.setFace(lists.peek[0], view.drawn);
     if (view.next) this.setFace(lists.next[0], view.next);
     this.snapAll();
@@ -418,7 +426,7 @@ export class HokmScene extends CardScene {
 
   async on_deal(e) {
     const teams = this.players === 4;
-    const mine = e.hands[this.you] || Array.from({ length: 5 }, (_, i) => ({ id: `down${i}` }));
+    const hands = e.hands.map((hand, p) => hand || (teams && p === this.you ? Array.from({ length: 5 }, (_, i) => ({ id: `down${i}` })) : []));
     const taken = [0, 0, 0, 0];
     const moves = [];
     const dealt = Array.from({ length: teams ? 20 : 12 }, (_, i) => ({ p: (e.first + i) % this.players, card: this.lists.stock.pop() }));
@@ -426,7 +434,7 @@ export class HokmScene extends CardScene {
     dealt.forEach(({ p, card }, i) => {
       const k = taken[p]++;
       const own = p === this.you;
-      this.setFace(card, own ? mine[k] : null);
+      this.setFace(card, hands[p][k] ?? null);
       moves.push(this.move(card, this.poseOf(this.handOf(p), k, card), {
         ms: 430, delay: i * (teams ? TEAM_DEAL_STEP_MS : DEAL_STEP_MS), arc: 0.5, spin: own ? 1.6 : -1.6, curl: 0.45, sound: 'flick',
       }));
@@ -438,18 +446,24 @@ export class HokmScene extends CardScene {
   }
 
   async on_rest(e) {
-    const mine = orderHand(e.hands[this.you], this.trump, this.hokmAt);
     const { lists } = this;
     const dealt = Array.from({ length: 32 }, (_, i) => ({ p: (e.first + i) % 4, card: lists.stock.pop() }));
-    const known = new Map(lists.mine.filter((c) => c.face?.rank).map((c) => [c.face.id, c]));
-    const fresh = [...(known.size > 0 ? [] : lists.mine), ...dealt.filter((d) => d.p === this.you).map((d) => d.card)];
-    const held = new Set(lists.mine);
-    lists.mine = mine.map((face) => {
-      const card = known.get(face.id) || fresh.shift();
-      this.setFace(card, face);
-      return card;
+    const held = new Set(TEAM_HANDS.flatMap((list) => lists[list]));
+    e.hands.forEach((hand, p) => {
+      const list = this.handOf(p);
+      const got = dealt.filter((d) => d.p === p).map((d) => d.card);
+      if (!hand) {
+        lists[list].push(...got);
+        return;
+      }
+      const known = new Map(lists[list].filter((c) => c.face?.rank).map((c) => [c.face.id, c]));
+      const fresh = [...(known.size > 0 ? [] : lists[list]), ...got];
+      lists[list] = orderHand(hand, this.trump, this.hokmAt).map((face) => {
+        const card = known.get(face.id) || fresh.shift();
+        this.setFace(card, face);
+        return card;
+      });
     });
-    for (const { p, card } of dealt) if (p !== this.you) lists[this.handOf(p)].push(card);
     const at = new Map(dealt.map(({ card }, i) => [card, i * REST_STEP_MS]));
     await Promise.all(['mine', 'right', 'theirs', 'left'].flatMap((list) => lists[list].map((card, i) => this.move(card, this.poseOf(list, i, card), {
       ms: 430, delay: at.get(card) ?? 0, arc: held.has(card) ? 0.2 : 0.5, sound: at.has(card) ? 'flick' : null,
@@ -465,10 +479,9 @@ export class HokmScene extends CardScene {
   }
 
   async on_keep(e) {
-    const mine = e.p === this.you;
-    const list = mine ? 'mine' : 'theirs';
-    const tossed = mine ? new Set(e.tossed.map((c) => c.id)) : null;
-    const out = this.lists[list].filter((card, i) => (mine ? tossed.has(card.face.id) : i % 2 === 0));
+    const list = this.handOf(e.p);
+    const tossed = e.tossed && new Set(e.tossed.map((c) => c.id));
+    const out = this.lists[list].filter((card, i) => (tossed ? tossed.has(card.face?.id) : i % 2 === 0));
     this.lists[list] = this.lists[list].filter((card) => !out.includes(card));
     await Promise.all([...out.map((card, i) => this.toDiscard(card, { delay: i * 90 })), this.settleList(list, 380)]);
   }
@@ -488,6 +501,7 @@ export class HokmScene extends CardScene {
   async on_peek(e) {
     const card = this.lists.stock.pop();
     if (!card) return;
+    this.drawer = e.p;
     this.lists.peek = [card];
     this.setFace(card, e.card || (e.dark && e.p === this.you ? { id: 'blind' } : null));
     if (e.next) this.showNext(e.next);
@@ -508,19 +522,20 @@ export class HokmScene extends CardScene {
     const ahead = this.lists.next.pop();
     const second = ahead || this.lists.stock.pop();
     if (!first || !second) return;
-    if (e.p !== this.you) {
+    const list = this.handOf(e.p);
+    if (!e.next) {
       const [kept, thrown] = e.take ? [first, second] : [second, first];
-      this.lists.theirs.push(kept);
+      this.lists[list].push(kept);
       await Promise.all([
-        this.settleList('theirs', 340),
+        this.settleList(list, 340),
         this.toDiscard(thrown, { delay: e.take ? 200 : 0 }),
       ]);
       return;
     }
     const intoHand = (card) => {
-      this.lists.mine = this.arrange([...this.lists.mine, card]);
+      this.lists[list] = this.arrange([...this.lists[list], card]);
       playSound('flick');
-      return this.layoutHand(330);
+      return this.settleList(list, 330);
     };
     if (e.first) this.setFace(first, e.first);
     this.setFace(second, e.next);
@@ -545,7 +560,7 @@ export class HokmScene extends CardScene {
     const mine = e.p === this.you;
     const list = this.handOf(e.p);
     const cards = this.lists[list];
-    const card = mine ? cards.find((c) => c.face?.id === (e.slot || e.card.id)) : cards[Math.floor(cards.length / 2)];
+    const card = cards.find((c) => c.face?.id === (e.slot || e.card.id)) || cards[Math.floor(cards.length / 2)];
     if (!card) return;
     this.lists[list] = cards.filter((c) => c !== card);
     this.hovered = null;
@@ -589,7 +604,7 @@ export class HokmScene extends CardScene {
   }
 
   async on_hand(e) {
-    const won = e.winner === teamOf(this.you);
+    const won = this.watching || e.winner === teamOf(this.you);
     this.handlers.onEffect?.(e);
     playSound(won ? 'win' : 'lose');
     if (won) {
@@ -617,10 +632,11 @@ export class HokmScene extends CardScene {
 
   async on_spy(e) {
     this.announce(e);
-    if (e.p !== this.you) {
+    if (!e.hand) {
+      const list = this.handOf(1 - e.p);
       await this.wait(500);
-      await Promise.all(this.lists.mine.map(async (card, i) => {
-        const pose = this.poseOf('mine', i, card);
+      await Promise.all(this.lists[list].map(async (card, i) => {
+        const pose = this.poseOf(list, i, card);
         const up = { ...pose, pos: pose.pos.clone().add(new Vector3(0, 0.14, 0)) };
         await this.move(card, up, { ms: 170, delay: i * 45 });
         await this.move(card, pose, { ms: 220 });
@@ -631,7 +647,7 @@ export class HokmScene extends CardScene {
     cards.forEach((card, i) => this.setFace(card, e.hand[i]));
     await Promise.all(cards.map((card, i) => this.move(card, this.spreadPose(i, cards.length), { ms: 420, delay: i * 26, by: ease.back, curl: -0.3, sound: 'flick' })));
     await new Promise((done) => {
-      const end = performance.now() + SPY_MS;
+      const end = this.now() + SPY_MS;
       this.tweens.add({ done, step: (now) => now >= end });
       this.wake();
     });
@@ -654,8 +670,11 @@ export class HokmScene extends CardScene {
     this.announce(e);
     const { lists } = this;
     const random = (list) => list[Math.floor(Math.random() * list.length)];
-    const out = lists.mine.find((c) => c.face?.id === e.lost?.id) || random(lists.mine);
-    const into = random(lists.theirs);
+    const lost = e.lost ?? e.cards?.[this.you];
+    const gained = e.gained ?? e.cards?.[1 - this.you];
+    const held = (list, face) => lists[list].find((c) => face && c.face?.id === face.id) || random(lists[list]);
+    const out = held('mine', lost);
+    const into = held('theirs', gained);
     if (!out || !into) return;
     const slot = out.face;
     lists.mine = lists.mine.filter((c) => c !== out);
@@ -663,22 +682,23 @@ export class HokmScene extends CardScene {
     const width = Math.min(120, this.h * 0.16);
     this.fade(out, 'uGlow', 0.7, 200);
     await this.wait(350);
-    this.setFace(into, e.gained || null);
+    this.setFace(into, gained || null);
     await Promise.all([
-      this.move(out, this.onScreen(this.w / 2 - side, this.h * 0.43, width, { lift: 1.6, flip: e.lost ? 0 : FACE_DOWN }), { ms: 420, spin: -Math.PI, sound: 'flick' }),
-      this.move(into, this.onScreen(this.w / 2 + side, this.h * 0.43, width, { lift: 1.7, flip: e.gained ? 0 : FACE_DOWN }), { ms: 420, spin: Math.PI, sound: 'flick' }),
+      this.move(out, this.onScreen(this.w / 2 - side, this.h * 0.43, width, { lift: 1.6, flip: lost ? 0 : FACE_DOWN }), { ms: 420, spin: -Math.PI, sound: 'flick' }),
+      this.move(into, this.onScreen(this.w / 2 + side, this.h * 0.43, width, { lift: 1.7, flip: gained ? 0 : FACE_DOWN }), { ms: 420, spin: Math.PI, sound: 'flick' }),
     ]);
     await this.wait(750);
     this.fade(out, 'uGlow', 0, 200);
-    lists.theirs = lists.theirs.map((c) => (c === into ? out : c));
-    if (e.gained) lists.mine = this.arrange([...lists.mine, into]);
+    lists.theirs = this.arrange(lists.theirs.map((c) => (c === into ? out : c)));
+    if (gained) lists.mine = this.arrange([...lists.mine, into]);
+    else if (!slot) lists.mine = [...lists.mine, into];
     else {
       this.setFace(into, slot);
       lists.mine = [...lists.mine, into].sort((a, b) => Number(a.face.id.slice(3)) - Number(b.face.id.slice(3)));
     }
     playSound('sweep');
     await Promise.all([this.settleList('mine', 420, { by: ease.inOut }), this.settleList('theirs', 420, { by: ease.inOut })]);
-    this.setFace(out, null);
+    if (!e.cards) this.setFace(out, null);
   }
 
   async on_hurry(e) {
@@ -692,6 +712,7 @@ export class HokmScene extends CardScene {
   async on_fog(e) {
     this.announce(e);
     await this.wait(200);
+    if (this.open) return;
     await this.blur(e.p === this.you ? 'theirs' : 'mine', 420);
   }
 
@@ -719,24 +740,24 @@ export class HokmScene extends CardScene {
   async trade(e, lost, got) {
     this.announce(e);
     const { lists } = this;
-    const mine = e.p === this.you;
-    const list = mine ? 'mine' : 'theirs';
-    const out = mine ? lists.mine.filter((c) => lost.some((face) => face.id === c.face?.id)) : shuffled(lists.theirs).slice(0, e.t === 'reroll' ? 2 : 1);
+    const shown = Boolean(got[0]);
+    const list = this.handOf(e.p);
+    const out = shown ? lists[list].filter((c) => lost.some((face) => face.id === c.face?.id)) : shuffled(lists[list]).slice(0, e.t === 'reroll' ? 2 : 1);
     const into = lists.discard.splice(-out.length);
     if (into.length < out.length) return;
     lists[list] = lists[list].filter((c) => !out.includes(c));
     into.forEach((card, i) => {
-      this.setFace(card, got?.[i] || null);
+      this.setFace(card, got[i] || null);
       this.fade(card, 'uGlow', 0.6, 250);
     });
     await Promise.all([
       ...out.map((card, i) => this.toDiscard(card, { ms: 460, delay: i * 80, spin: e.t === 'reroll' ? Math.PI * 4 : 2.6 })),
-      ...into.map((card, i) => this.move(card, this.tradePose(i, into.length, mine), { ms: 480, delay: 160 + i * 90, by: ease.back, spin: e.t === 'reroll' ? Math.PI * 4 : -Math.PI, sound: 'flick' })),
+      ...into.map((card, i) => this.move(card, this.tradePose(i, into.length, shown), { ms: 480, delay: 160 + i * 90, by: ease.back, spin: e.t === 'reroll' ? Math.PI * 4 : -Math.PI, sound: 'flick' })),
     ]);
-    await this.wait(mine ? 520 : 200);
+    await this.wait(shown ? 520 : 200);
     into.forEach((card) => this.fade(card, 'uGlow', 0, 200));
     lists[list].push(...into);
-    if (mine) lists.mine = this.arrange(lists.mine);
+    lists[list] = this.arrange(lists[list]);
     playSound('sweep');
     await this.settleList(list, 360, { by: ease.inOut });
   }
@@ -746,7 +767,7 @@ export class HokmScene extends CardScene {
   }
 
   on_reroll(e) {
-    return this.trade(e, e.lost, e.got);
+    return this.trade(e, e.lost ?? [], e.got ?? []);
   }
 
   async on_foresee(e) {
@@ -785,7 +806,7 @@ export class HokmScene extends CardScene {
     const mine = e.p !== this.you;
     const list = mine ? 'mine' : 'theirs';
     const known = new Set(e.cards?.map((c) => c.id));
-    const caught = known.size > 0 ? this.lists.mine.filter((c) => known.has(c.face?.id)) : shuffled(this.lists[list]).slice(0, 2);
+    const caught = known.size > 0 ? this.lists[list].filter((c) => known.has(c.face?.id)) : shuffled(this.lists[list]).slice(0, 2);
     await Promise.all(caught.map(async (card, i) => {
       const pose = this.poseOf(list, this.lists[list].indexOf(card), card);
       const up = { ...pose, pos: pose.pos.clone().add(new Vector3(0, mine ? 0.2 : -0.2, 0.05)) };
@@ -795,7 +816,7 @@ export class HokmScene extends CardScene {
       await this.move(card, pose, { ms: 200, by: ease.slam });
       this.jolt(0.05);
     }));
-    if (!mine) {
+    if (!mine || this.watching) {
       await this.wait(200);
       caught.forEach((card) => this.fade(card, 'uDim', 0, 260));
     }
@@ -810,7 +831,7 @@ export class HokmScene extends CardScene {
   }
 
   async on_clear(e) {
-    if (e.p !== this.you) return;
+    if (e.p !== this.you || !e.hand) return;
     const hand = orderHand(e.hand, this.trump, this.hokmAt);
     this.lists.mine.forEach((card, i) => this.setFace(card, hand[i]));
     playSound('sweep');

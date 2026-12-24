@@ -4,13 +4,15 @@ import { Server } from 'socket.io';
 import cors from 'cors';
 import { toNodeHandler } from 'better-auth/node';
 import scoresRouter from './scores.js';
-import profileRouter, { deleteAccount, loadProfile } from './profile.js';
+import profileRouter, { deleteAccount, hasAcceptedTerms, loadProfile } from './profile.js';
 import { createAdminRouter } from './admin.js';
 import { liveView } from './admin-data.js';
-import { auth, getUserFromHeaders, publicName } from './auth.js';
+import { auth, getUser, getUserFromHeaders, publicName } from './auth.js';
 import { getBalance, recordOnlineHand } from './chips.js';
 import { createGameServer, MAX_MESSAGE_BYTES } from './game-server.js';
 import { createHokmServer } from './hokm/server.js';
+import { createReplayRouter } from './hokm/replay-routes.js';
+import { saveReplay } from './hokm/replays.js';
 import { pageVersion } from './hokm/version.js';
 import { createTableStore } from './table-store.js';
 import { createEmoteStore } from './emotes.js';
@@ -94,6 +96,7 @@ app.delete('/api/me', express.json(), deleteAccount({
   closeAccount: (id) => game.closeAccount(id),
   reopenAccount: (id) => game.reopenAccount(id),
 }));
+app.use('/api/hokm/replays', createReplayRouter({ getUser, hasAcceptedTerms }));
 app.use('/api', profileRouter);
 app.use('/api', scoresRouter);
 
@@ -122,6 +125,7 @@ hokm = createHokmServer(io, {
   isEmoteEnabled: (id) => emotes.isHokmEnabled(id),
   version: pageVersion(clientDist),
   store: createTableStore(pool, 'hokm_tables', site),
+  saveReplay,
 });
 if (process.env.RENDER_SERVICE_ID) stats.start();
 let shuttingDown = false;

@@ -1,5 +1,6 @@
 import { DECKS } from './decks.js';
 
+export const CARD_H = 1.4;
 export const SUITS = ['S', 'H', 'C', 'D'];
 export const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 

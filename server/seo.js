@@ -145,6 +145,13 @@ const PRIVATE_PAGES = [
     description: `You're invited to keep score for a card game at the table. Sign in with Google to join.`,
   },
   { match: /^\/scores\/[a-f0-9]+$/, title: `Score tracker session | ${SITE}` },
+  {
+    match: /^\/hokm\/replay\/[\w-]{16}$/,
+    title: 'Hokm match replay',
+    description: 'Watch a finished Hokm match card by card, with every hand open. Sign in with Google to watch.',
+    game: true,
+    hokm: true,
+  },
   { match: /^\/profile$/, title: `Your profile | ${SITE}` },
   { match: /^\/u\/[A-Za-z0-9_-]+$/, title: `Player profile | ${SITE}` },
   { match: /^\/admin$/, title: `Admin | ${SITE}` },
@@ -162,6 +169,7 @@ const PRIVATE_PATHS = [
   /^\/u\//,
   /^\/room\//,
   /^\/hokm\/[A-Z0-9]{4}$/i,
+  /^\/hokm\/replay\//,
   /^\/scores\/./,
   /^\/api(\/|$)/,
 ];

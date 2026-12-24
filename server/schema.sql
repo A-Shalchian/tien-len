@@ -143,6 +143,26 @@ create table if not exists hokm_tables (
   primary key (site, code)
 );
 
+create table if not exists hokm_replays (
+  id text primary key,
+  version smallint not null,
+  target smallint not null,
+  chaos boolean not null,
+  scores jsonb not null,
+  seats jsonb not null,
+  data bytea not null,
+  played_at timestamptz not null default now()
+);
+create index if not exists hokm_replays_played_at on hokm_replays (played_at);
+
+create table if not exists hokm_replay_players (
+  replay_id text not null references hokm_replays(id) on delete cascade,
+  seat smallint not null,
+  user_id text not null references "user"(id) on delete cascade,
+  primary key (replay_id, seat)
+);
+create index if not exists hokm_replay_players_user on hokm_replay_players (user_id);
+
 create table if not exists user_balances (
   user_id text primary key references "user"(id) on delete cascade,
   balance integer not null default 0

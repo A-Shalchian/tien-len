@@ -45,7 +45,7 @@ test('a finished match is counted once, also for the player who is signed in', a
   await savedCounts();
   const { hokm, url } = await listen({
     getUser: async () => ({ id: 'someone' }),
-    loadPlayer: async (id) => ({ userId: id, name: 'Someone' }),
+    loadPlayer: async (id) => ({ userId: id, name: 'Someone', termsAccepted: true }),
     turnMs: 1,
     hurryMs: 1,
     pickMs: 1,
@@ -62,7 +62,7 @@ test('a finished match is counted once, also for the player who is signed in', a
 
 test('a table keeps its age and signed-in players through an update', async () => {
   const store = memoryStore();
-  const signedIn = { getUser: async () => ({ id: 'someone' }), loadPlayer: async (id) => ({ userId: id, name: 'Someone' }) };
+  const signedIn = { getUser: async () => ({ id: 'someone' }), loadPlayer: async (id) => ({ userId: id, name: 'Someone', termsAccepted: true }) };
   const first = await listen({ store, ...signedIn });
   const socket = await client(first.url);
   socket.emit('create', { nickname: 'Me', bot: true });

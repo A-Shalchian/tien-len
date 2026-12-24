@@ -3,10 +3,10 @@ import {
   InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Quaternion,
   Raycaster, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
-import { drawAtlas, cellOf, ATLAS_COLS, ATLAS_ROWS, ATLAS_INSET, BACK_CELL, BLANK_CELL } from '../hokm/cardArt.js';
+import { CARD_H, drawAtlas, cellOf, ATLAS_COLS, ATLAS_ROWS, ATLAS_INSET, BACK_CELL, BLANK_CELL } from '../hokm/cardArt.js';
 import { playSound } from '../hokm/sound.js';
 
-export const CARD_H = 1.4;
+export { CARD_H };
 export const CORNER = 0.075;
 export const LAYER = 0.0046;
 export const FOV = 40;
@@ -130,6 +130,9 @@ export class CardScene {
     this.shake = 0;
     this.sparks = [];
     this.disposed = false;
+    this.speed = 1;
+    this.clock = performance.now();
+    this.tickedAt = this.clock;
     this.frame = this.frame.bind(this);
     this.lists = { stock: [], mine: [] };
   }
@@ -248,11 +251,41 @@ export class CardScene {
     this.renderer.dispose();
   }
 
+  now() {
+    const at = performance.now();
+    this.clock += (at - this.tickedAt) * this.speed;
+    this.tickedAt = at;
+    return this.clock;
+  }
+
+  setSpeed(speed) {
+    this.now();
+    this.speed = speed;
+    this.wake();
+  }
+
+  cut() {
+    this.tweens.clear();
+    this.sparks = [];
+    this.shake = 0;
+    this.playing = false;
+    for (const card of this.cards) {
+      card.tween = null;
+      card.uniforms.uDim.value = 0;
+      card.uniforms.uGlow.value = 0;
+    }
+  }
+
+  zoomFor() {
+    return 1;
+  }
+
   resize() {
     const w = this.canvas.clientWidth || 1;
     const h = this.canvas.clientHeight || 1;
-    this.w = w;
-    this.h = h;
+    const zoom = this.zoomFor(w, h);
+    this.w = w / zoom;
+    this.h = h / zoom;
     this.renderer.setSize(w, h, false);
     const tan = Math.tan((FOV * Math.PI) / 360);
     const aspect = w / h;
@@ -302,7 +335,7 @@ export class CardScene {
     if (this.calm) ms = Math.min(ms, 160);
     return new Promise((done) => {
       const from = { pos: card.pos.clone(), base: card.base.clone(), flip: card.flip, scale: card.scale, bendX: card.bendX, bendY: card.bendY };
-      const start = performance.now() + delay;
+      const start = this.now() + delay;
       let begun = false;
       const tween = {
         done,
@@ -340,7 +373,7 @@ export class CardScene {
     const uniform = card.uniforms[key];
     const from = uniform.value;
     if (from === value) return;
-    const start = performance.now();
+    const start = this.now();
     this.tweens.add({
       done: () => {},
       step: (now) => {
@@ -353,7 +386,7 @@ export class CardScene {
   }
 
   wait(ms) {
-    const end = performance.now() + (this.calm ? ms * 0.6 : ms);
+    const end = this.now() + (this.calm ? ms * 0.6 : ms);
     return new Promise((done) => {
       this.tweens.add({ done, step: (now) => now >= end });
       this.wake();
@@ -369,10 +402,10 @@ export class CardScene {
   frame(now) {
     this.raf = null;
     if (this.disposed) return;
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const dt = Math.min(0.05, (now - this.last) / 1000) * this.speed;
     this.last = now;
     for (const tween of [...this.tweens]) {
-      if (!tween.step(performance.now())) continue;
+      if (!tween.step(this.now())) continue;
       this.tweens.delete(tween);
       tween.done();
     }
@@ -384,6 +417,7 @@ export class CardScene {
       this.shake *= Math.exp(-dt * 9);
     } else this.shake = 0;
     this.renderer.render(this.scene, this.camera);
+    if (this.speed === 0) return;
     if (this.tweens.size > 0 || this.sparks.length > 0 || this.shake > 0) this.raf = requestAnimationFrame(this.frame);
   }
 

@@ -16,9 +16,11 @@ const Profile = lazy(() => import('./pages/Profile.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const EmoteReview = lazy(() => import('./pages/EmoteReview.jsx'));
 const HokmApp = lazy(() => import('./hokm/HokmApp.jsx'));
+const ReplayPage = lazy(() => import('./hokm/ReplayPage.jsx'));
 
 const ROOM_PATH = /^\/room\/[A-Z0-9]{4}$/i;
 const HOKM_PATH = /^\/hokm(\/[A-Z0-9]{4})?$/i;
+const REPLAY_PATH = /^\/hokm\/replay\/([\w-]{16})$/;
 const SCORES_PATH = /^\/scores(\/join\/[a-f0-9]+|\/[a-f0-9]+)?$/;
 
 function Page({ path }) {
@@ -35,6 +37,7 @@ function Page({ path }) {
   if (profileMatch) return <Profile userId={profileMatch[1]} />;
   if (path === '/play' || ROOM_PATH.test(path)) return <GameApp />;
   if (HOKM_PATH.test(path)) return <HokmApp />;
+  if (REPLAY_PATH.test(path)) return <ReplayPage id={path.match(REPLAY_PATH)[1]} />;
   return <NotFound />;
 }
 
@@ -42,7 +45,7 @@ const DARK_PAGES = ['/play', '/hokm/rules'];
 
 function navTheme(path) {
   if (path === '/' || SCORES_PATH.test(path)) return 'split';
-  return DARK_PAGES.includes(path) || path.startsWith('/room/') || HOKM_PATH.test(path) ? 'dark' : 'lacquer';
+  return DARK_PAGES.includes(path) || path.startsWith('/room/') || HOKM_PATH.test(path) || REPLAY_PATH.test(path) ? 'dark' : 'lacquer';
 }
 
 export default function App({ pathname = window.location.pathname }) {

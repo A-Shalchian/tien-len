@@ -7,6 +7,7 @@ import { playSound, unlockSound, isMuted, setMuted, buzz } from './sound.js';
 import { hasMove, isNewTurn } from './turns.js';
 import { teamOf, partnerOf } from './seats.js';
 import { TURN_BUZZ, useTurnTitle } from '../utils/turnAlert.js';
+import { signIn } from '../utils/api.js';
 import SuitIcon from './SuitIcon.jsx';
 import AbilityIcon, { ABILITY_NAMES } from './AbilityIcon.jsx';
 import { AimPanel, DoubleBadge, NEEDS_CARDS, PickPanel, PowerButtons, whyNot } from './Powers.jsx';
@@ -14,28 +15,19 @@ import { EmoteSheet, EmotePop } from './EmoteSheet.jsx';
 import DeckPicker from './DeckPicker.jsx';
 import { ChatPanel, ChatBubble } from './ChatPanel.jsx';
 import LayoutPanel from './LayoutPanel.jsx';
+import { Crown, Pips, drawClass, seatingOf } from './parts.jsx';
 import { orderHand } from './layout.js';
 import { placesIn, slideFrom } from './slide.js';
 import { saveDeck, savedLayout, saveLayout } from './prefs.js';
 import { Timer, useSecondsLeft } from '../table/Timer.jsx';
 import { useNews } from '../table/useNews.js';
 
-const TRICKS_TO_WIN = 7;
 const cardName = (card, t) => (card.rank ? t('{rank} of {suit}', { rank: card.rank, suit: t(SUIT_NAMES[card.suit]) }) : t('Hidden card'));
 
 const HokmBadge = ({ suit }) => {
   const { t } = useLang();
   return <span className="hk-trump hk-trump-mid" key={suit} role="img" aria-label={t('{suit} is hokm', { suit: t(SUIT_NAMES[suit]) })}><SuitIcon suit={suit} /></span>;
 };
-
-function Pips({ won }) {
-  const { t } = useLang();
-  return (
-    <span className="hk-pips" role="img" aria-label={t('{n} tricks', { n: won })}>
-      {Array.from({ length: TRICKS_TO_WIN }, (_, i) => <i key={i} className={i < won ? 'hk-won' : ''} />)}
-    </span>
-  );
-}
 
 function TeamScore({ view, us, badge }) {
   const { t } = useLang();
@@ -52,12 +44,6 @@ function TeamScore({ view, us, badge }) {
       ))}
     </p>
   );
-}
-
-function drawClass(draw, view, p) {
-  if (!draw) return '';
-  if (draw === 'mate') return p === view.hakem ? 'hk-out' : 'hk-drawing';
-  return teamOf(p) === teamOf(view.you) ? 'hk-ours' : 'hk-theirs';
 }
 
 function TeamReveal({ seats, you }) {
@@ -80,7 +66,7 @@ function Plate({ seat, view, p, place, partner, look, deadline, budget }) {
     <div className={`hk-plate hk-plate-${place} ${active ? 'hk-active' : ''} ${look}`}>
       <span className="hk-name">
         {view.hakem === p && (
-          <svg className="hk-crown" viewBox="0 0 24 18" role="img" aria-label={t('Hakem')}><path d="M2 16 1 4l6 5 5-8 5 8 6-5-1 12Z" /></svg>
+          <Crown />
         )}
         <span>{mine ? t('You') : seat.name}</span>
         {partner && <em className="hk-partner">{t('partner')}</em>}
@@ -97,7 +83,15 @@ function Plate({ seat, view, p, place, partner, look, deadline, budget }) {
   );
 }
 
-function Result({ view, seats, deadline, onReady, onLeave }) {
+function KeepLine({ replay, over }) {
+  const { t } = useLang();
+  if (replay.signedIn) return over && replay.id && <a className="hk-btn" href={`/hokm/replay/${replay.id}`} target="_blank" rel="noreferrer">{t('Watch the replay')}</a>;
+  if (replay.signedIn !== false) return null;
+  if (!over) return <p className="hk-note">{t('Sign in to keep replays of your matches.')}</p>;
+  return <button type="button" className="hk-btn hk-btn-quiet" onClick={() => signIn().catch(() => {})}>{t('Sign in to keep replays')}</button>;
+}
+
+function Result({ view, seats, deadline, replay, onReady, onLeave }) {
   const { t } = useLang();
   const left = useSecondsLeft(deadline);
   const { result, scores, you } = view;
@@ -120,6 +114,7 @@ function Result({ view, seats, deadline, onReady, onLeave }) {
         {seats[you].ready ? (teams ? t('Waiting for the others') : t('Waiting for {name}', { name: them })) : over ? t('Play again') : t('Next hand')}
         {left !== null && !over && ` (${left})`}
       </button>
+      <KeepLine replay={replay} over={over} />
       {over && <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{t('Leave table')}</button>}
     </div>
   );
@@ -169,7 +164,6 @@ function ResetVote({ vote, seats, you, onAgree, onRefuse }) {
 const withEnd = (paused) => (paused?.vote ? { ...paused, endsAt: Date.now() + paused.msLeft } : paused);
 
 const nearest = (a, b) => (Math.abs(a) < Math.abs(b) ? a : b);
-const seatingOf = (events) => events.find((e) => e.t === 'mate')?.from ?? null;
 
 export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const { t } = useLang();
@@ -201,6 +195,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const [pops, setPops] = useState([]);
   const [onMove, setOnMove] = useState(hasMove(first.view));
   const [layout, setLayout] = useState(savedLayout);
+  const [replay, setReplay] = useState({ signedIn: first.signedIn, id: first.replay });
   const partsAt = useRef(null);
 
   const { you } = view;
@@ -401,6 +396,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     const stamped = (update) => ({ ...update, deadline: update.msLeft === null ? null : Date.now() + update.msLeft });
     queue.current = queue.current.map(stamped);
     const onUpdate = (update) => {
+      if ('signedIn' in update) setReplay({ signedIn: update.signedIn, id: update.replay });
       setPaused((now) => (update.paused ? withEnd(update.paused) : now?.until ? now : null));
       if (update.paused) stopped = true;
       else if (!latest.current.paused?.until) stopped = false;
@@ -415,6 +411,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       setToast(latest.current.t(error));
       onUpdate(update);
     };
+    const onReplay = ({ id }) => setReplay((now) => ({ ...now, id }));
     const onSeats = (data) => setSeats(data.seats);
     const onPaused = (pause) => {
       stopped = true;
@@ -466,6 +463,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     socket.on('update', onUpdate);
     socket.on('rejected', onRejected);
     socket.on('seats', onSeats);
+    socket.on('replay', onReplay);
     socket.on('notice', onNotice);
     socket.on('paused', onPaused);
     socket.on('resumed', onResumed);
@@ -502,6 +500,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       socket.off('update', onUpdate);
       socket.off('rejected', onRejected);
       socket.off('seats', onSeats);
+      socket.off('replay', onReplay);
       socket.off('notice', onNotice);
       scene.dispose();
     };
@@ -724,7 +723,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       {toast && <p className="hk-toast" role="status">{toast}</p>}
       {!online && <p className="hk-toast hk-toast-warn" role="status">{t('Connection lost. Reconnecting...')}</p>}
       {!busy && view.result && (
-        <Result view={view} seats={seats} deadline={deadline} onReady={() => socket.emit('ready')} onLeave={onLeave} />
+        <Result view={view} seats={seats} deadline={deadline} replay={replay} onReady={() => socket.emit('ready')} onLeave={onLeave} />
       )}
       {paused?.vote && (
         <ResetVote vote={paused} seats={seats} you={you} onAgree={() => socket.emit('reset', { agree: true })} onRefuse={() => socket.emit('resume')} />

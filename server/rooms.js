@@ -236,7 +236,7 @@ function packRoom(room) {
   const { code, host, players, game, stake, maxPlayers, fillWithBots, isPublic, ranked, readyForNext, lastResult, createdAt, moves, handId, openingHand, deck, cloth, paused } = room;
   return {
     code, host, players, stake, maxPlayers, fillWithBots, isPublic, ranked, lastResult, createdAt, moves, handId, openingHand, deck, cloth,
-    paused: paused?.vote ? null : paused,
+    paused: paused?.until ? null : paused,
     readyForNext: [...readyForNext],
     game: game && { ...game, passed: [...(game.passed || [])] },
   };

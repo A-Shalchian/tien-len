@@ -18,7 +18,7 @@ import { DEFAULT_CLOTH, DEFAULT_DECK, isCloth, isDeck } from '../client/src/tien
 import { dealMs, playMs, resultMs, RESET_VOTE_MS, RESUME_MS } from '../client/src/tienlen/timing.js';
 import { clientIp, SLOW_DOWN } from './security.js';
 import { count } from './stats.js';
-import { createAnnouncer } from './open-tables.js';
+import { createAnnouncer, NO_PAUSES_LEFT, OPEN_PAUSES, OPEN_PAUSE_MS } from './open-tables.js';
 
 export const MAX_MESSAGE_BYTES = 10000;
 export const TURN_MS = 25000;
@@ -117,6 +117,7 @@ export function createGameServer(io, deps) {
   const resumeMs = deps.resumeMs ?? RESUME_MS;
   const resetVoteMs = deps.resetVoteMs ?? RESET_VOTE_MS;
   const askAgainMs = deps.askAgainMs ?? ASK_AGAIN_MS;
+  const openPauseMs = deps.openPauseMs ?? OPEN_PAUSE_MS;
   const isEmoteEnabled = deps.isEmoteEnabled || ((id) => CORE_EMOTE_IDS.includes(id));
   const addresses = new Map();
 
@@ -179,7 +180,7 @@ export function createGameServer(io, deps) {
   }
 
   function stopTimers(room) {
-    for (const timer of [room.botTimer, room.turnTimer, room.nextHandTimer, room.holdTimer, room.voteTimer]) clearTimeout(timer);
+    for (const timer of [room.botTimer, room.turnTimer, room.nextHandTimer, room.holdTimer, room.pauseTimer]) clearTimeout(timer);
   }
 
   function saveOnlineHand(room, result) {
@@ -225,6 +226,7 @@ export function createGameServer(io, deps) {
 
   const broadcastRoomList = createAnnouncer(() => io.to('room-browser').emit('room-list', listOpenRooms()), deps.listEveryMs);
 
+  const withStrangers = (room) => room.ranked || (room.isPublic && room.players.filter((p) => !p.isBot && !p.left).length > 1);
 
   function humans(room) {
     return room.players.filter((p) => !p.isBot && !p.away);
@@ -347,7 +349,7 @@ export function createGameServer(io, deps) {
   }
 
   function pauseInfo({ paused }) {
-    if (!paused?.vote) return paused ?? null;
+    if (!paused?.until) return paused ?? null;
     const { until, ...rest } = paused;
     return { ...rest, msLeft: Math.max(0, until - Date.now()) };
   }
@@ -449,7 +451,7 @@ export function createGameServer(io, deps) {
     const key = `${turn}:${room.moves}`;
     if (room.limitKey !== key) {
       room.limitKey = key;
-      room.turnLimit = room.ranked ? Date.now() + quietMs(room) + turnMs + stallMs : Infinity;
+      room.turnLimit = withStrangers(room) ? Date.now() + quietMs(room) + turnMs + stallMs : Infinity;
     }
     const longest = Math.max(0, room.turnLimit - Date.now());
     if (isAutoPlayed(room, turn)) {
@@ -571,8 +573,9 @@ export function createGameServer(io, deps) {
   function unpause(room) {
     const { vote, by } = room.paused;
     const now = Date.now();
-    clearTimeout(room.voteTimer);
+    clearTimeout(room.pauseTimer);
     room.paused = null;
+    room.limitKey = null;
     for (const p of room.players) {
       if (vote && p.id === by) p.askAgainAt = now + askAgainMs;
       if (p.away) p.awaySince = now;
@@ -608,7 +611,7 @@ export function createGameServer(io, deps) {
 
   function askReset(room, seat) {
     pause(room, { by: seat.id, name: seat.nickname, vote: true, agreed: [seat.id], until: Date.now() + resetVoteMs });
-    room.voteTimer = later(`reset vote in room ${room.code}`, () => unpause(room), resetVoteMs);
+    room.pauseTimer = later(`reset vote in room ${room.code}`, () => unpause(room), resetVoteMs);
   }
 
   function checkAbandoned(room) {
@@ -1029,7 +1032,19 @@ export function createGameServer(io, deps) {
     on(socket, 'pause', () => {
       const found = seatFor(socket);
       if (!found || found.room.ranked || found.room.paused || draining) return;
-      pause(found.room, { by: found.seat.id, name: found.seat.nickname });
+      const { room, seat } = found;
+      const paused = { by: seat.id, name: seat.nickname };
+      if (!withStrangers(room)) {
+        pause(room, paused);
+        return;
+      }
+      if ((seat.pauses ?? 0) >= OPEN_PAUSES) {
+        socket.emit('notice', { text: NO_PAUSES_LEFT });
+        return;
+      }
+      seat.pauses = (seat.pauses ?? 0) + 1;
+      pause(room, { ...paused, until: Date.now() + openPauseMs });
+      room.pauseTimer = later(`pause in room ${room.code}`, () => unpause(room), openPauseMs);
     });
 
     on(socket, 'unpause', () => {

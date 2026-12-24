@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
+import { createGameServer } from './game-server.js';
 import { createHokmServer } from './hokm/server.js';
-import { createAnnouncer, pickListed } from './open-tables.js';
+import { createAnnouncer, NO_PAUSES_LEFT, pickListed } from './open-tables.js';
 
 const closers = [];
 const errors = [];
@@ -12,29 +13,46 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 after(() => closers.forEach((close) => close()));
 
+function memoryStore() {
+  let saved = [];
+  return {
+    save: async (tables) => { saved.push(...JSON.parse(JSON.stringify(tables))); },
+    claim: async () => saved.splice(0),
+  };
+}
+
 const LIMITS = { events: 1e6, rooms: 1e6, addressRooms: 1e6, wrongCodes: 1e6, openRooms: 1e6, connections: 1e6 };
 
 async function listen(create, deps) {
   const http = createServer();
   const io = new Server(http);
   const game = create(io, {
-    onError: (err, where) => errors.push(`${where}: ${err.stack}`), limits: LIMITS, listEveryMs: 0, resumeMs: 5, ...deps,
+    onError: (err, where) => errors.push(`${where}: ${err.stack}`), limits: LIMITS, listEveryMs: 0, openPauseMs: 60, resumeMs: 5, ...deps,
   });
   await new Promise((resolve) => http.listen(0, resolve));
   closers.push(() => { io.close(); http.close(); });
   return { game, url: `http://localhost:${http.address().port}` };
 }
 
+const tienlen = (deps) => listen(createGameServer, {
+  animationMs: 0,
+  botDelay: () => 5000,
+  getUser: async (headers) => (headers['x-test-user'] ? { id: headers['x-test-user'] } : null),
+  loadPlayer: async (id) => ({ userId: id, name: id, termsAccepted: true }),
+  getBalance: async () => 5000,
+  recordOnlineHand: async () => {},
+  ...deps,
+});
 const hokm = async (deps) => {
   const { game, url } = await listen(createHokmServer, { animationMs: () => 0, botThinkMs: () => 5000, nextHandMs: 5, ...deps });
   return { game, url: `${url}/hokm` };
 };
 
 let people = 0;
-async function person(url, { key = `open-key-${people}`, ip = `10.8.0.${people}` } = {}) {
+async function person(url, { user, key = `open-key-${people}`, ip = `10.8.0.${people}` } = {}) {
   people += 1;
   const socket = connect(url, {
-    transports: ['websocket'], forceNew: true, reconnection: false, auth: { key, tab: key }, extraHeaders: { 'cf-connecting-ip': ip },
+    transports: ['websocket'], forceNew: true, reconnection: false, auth: { key, tab: key }, extraHeaders: { 'cf-connecting-ip': ip, ...(user && { 'x-test-user': user }) },
   });
   closers.unshift(() => socket.disconnect());
   socket.got = [];
@@ -65,6 +83,17 @@ async function hokmPair(url, options) {
   guest.emit('join', { code, nickname: 'Guest' });
   await until(host, 'update');
   await until(guest, 'update');
+  return { host, guest, code };
+}
+
+async function tienlenPair(url, options) {
+  const host = await person(url);
+  host.emit('create-room', { nickname: 'Host', maxPlayers: 2, ...options });
+  const { roomCode: code } = await until(host, 'room-created');
+  const guest = await person(url);
+  guest.emit('join-room', { roomCode: code, nickname: 'Guest' });
+  await until(host, 'game-start');
+  await until(guest, 'game-start');
   return { host, guest, code };
 }
 
@@ -115,6 +144,67 @@ test('nobody can watch an open Hokm table until a player allows it', async () =>
   await until(host, 'tv', ({ off }) => !off);
   screen.emit('watch', { code });
   assert.equal((await until(screen, 'watch')).code, code);
+});
+
+const GAMES = [
+  { name: 'Tiến Lên', open: tienlen, pair: tienlenPair, resume: 'unpause', resumed: 'unpaused' },
+  { name: 'Hokm', open: hokm, pair: hokmPair, resume: 'resume', resumed: 'resumed' },
+];
+
+for (const { name, open, pair, resume, resumed } of GAMES) {
+  test(`${name}: at an open table each player gets 2 pauses that end by themselves`, async () => {
+    const { url } = await open();
+    const { host, guest } = await pair(url, { isPublic: true });
+    for (let i = 0; i < 2; i++) {
+      host.emit('pause');
+      const paused = await until(guest, 'paused');
+      assert.ok(paused.msLeft > 0 && paused.msLeft <= 60 && !('until' in paused));
+      await until(guest, resumed);
+    }
+    host.emit('pause');
+    assert.equal((await until(host, 'notice')).text, NO_PAUSES_LEFT);
+    assert.equal(heard(guest, 'paused').length, 0);
+    guest.emit('pause');
+    await until(host, 'paused');
+    host.emit(resume);
+    await until(guest, resumed);
+    await wait(90);
+    assert.equal(heard(guest, resumed).length, 0);
+  });
+
+  test(`${name}: with friends a pause has no limit`, async () => {
+    const { url } = await open();
+    const { host, guest } = await pair(url, {});
+    for (let i = 0; i < 4; i++) {
+      host.emit('pause');
+      assert.equal('msLeft' in (await until(guest, 'paused')), false);
+      if (i === 0) {
+        await wait(90);
+        assert.equal(heard(guest, resumed).length, 0);
+      }
+      guest.emit(resume);
+      await until(guest, resumed);
+    }
+  });
+}
+
+test('a server update keeps an open Hokm table open, its pauses counted, and does not leave it paused', async () => {
+  const store = memoryStore();
+  const old = await hokm({ store, claimEveryMs: 5, openPauseMs: 60000 });
+  const { host, guest } = await hokmPair(old.url, { isPublic: true });
+  for (let i = 0; i < 2; i++) {
+    host.emit('pause');
+    await until(guest, 'paused');
+    if (i === 0) guest.emit('resume');
+  }
+  await old.game.handOff(1000);
+  const next = await hokm({ store, claimEveryMs: 5 });
+  const [host2, guest2] = [await person(next.url, { key: host.auth.key }), await person(next.url, { key: guest.auth.key })];
+  for (const socket of [host2, guest2]) socket.emit('rejoin', { playing: true });
+  await until(host2, 'resumed');
+  host2.emit('pause');
+  assert.equal((await until(host2, 'notice')).text, NO_PAUSES_LEFT);
+  assert.equal(next.game.live()[0].isPublic, true);
 });
 
 test('one network cannot fill the list, and the list is not sent on every change', async () => {

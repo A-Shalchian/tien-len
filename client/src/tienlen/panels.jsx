@@ -111,16 +111,18 @@ export function Result({ view, nextAt, ready, onNext, onLeave }) {
 
 export function Paused({ paused, you, onResume, onLeave }) {
   const { t } = useLang();
-  const left = useSecondsLeft(paused.until);
+  const { until, endsAt } = paused;
+  const left = useSecondsLeft(until ?? endsAt);
   useEffect(() => {
-    if (left > 0) playSound('tick');
-  }, [left]);
-  if (paused.until) return <p className="hk-countdown" key={left} role="status">{left || ''}</p>;
+    if (until && left > 0) playSound('tick');
+  }, [until, left]);
+  if (until) return <p className="hk-countdown" key={left} role="status">{left || ''}</p>;
   return (
     <div className="hk-veil">
       <div className="hk-result" role="dialog" aria-label={t('Paused')}>
         <h2>{t('Paused')}</h2>
-        <p className="hk-note">{paused.by === you ? t('You paused the game. Take your time.') : t('{name} paused the game', { name: paused.name })}</p>
+        <p className="hk-note">{paused.by === you ? t(endsAt ? 'You paused the game.' : 'You paused the game. Take your time.') : t('{name} paused the game', { name: paused.name })}</p>
+        {left !== null && <p className="hk-note">{t('The game goes on in {n} seconds.', { n: left })}</p>}
         <button type="button" className="hk-btn hk-btn-main" onClick={onResume}>{t('Resume')}</button>
         <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{t('Leave table')}</button>
       </div>

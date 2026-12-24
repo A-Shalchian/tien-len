@@ -3,7 +3,7 @@ import { allow, isSpent, UPDATING } from '../game-server.js';
 import { sanitizeNickname, NO_ROOM } from '../rooms.js';
 import { clientIp, SLOW_DOWN } from '../security.js';
 import { count, countMatch } from '../stats.js';
-import { createAnnouncer, pickListed } from '../open-tables.js';
+import { createAnnouncer, NO_PAUSES_LEFT, OPEN_PAUSES, OPEN_PAUSE_MS, pickListed } from '../open-tables.js';
 import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, PICK_MS, RESUME_MS, RESET_VOTE_MS } from '../../client/src/hokm/timing.js';
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
 import { EMOJIS } from '../../client/src/hokm/emojis.js';
@@ -76,6 +76,7 @@ export function createHokmServer(io, deps = {}) {
   const timeoutSlackMs = deps.timeoutSlackMs ?? 500;
   const saveReplay = deps.saveReplay ?? null;
   const saveAgainMs = deps.saveAgainMs ?? SAVE_AGAIN_MS;
+  const openPauseMs = deps.openPauseMs ?? OPEN_PAUSE_MS;
   const saving = new Set();
   let draining = false;
   let handedOff = false;
@@ -97,6 +98,8 @@ export function createHokmServer(io, deps = {}) {
   }
 
   const isHere = (seat) => !seat.isBot && !seat.left && Boolean(seat.socketId);
+  const withStrangers = (room) => room.isPublic && room.seats.filter((s) => !s.isBot && !s.left).length > 1;
+
   const openTables = () => pickListed([...rooms.values()].filter((room) => room.isPublic && !room.match && room.seats.length < room.size && isHere(room.seats[0])))
     .map(({ code, seats, size, target, chaos }) => ({ code, host: seats[0].name, players: seats.length, size, target, chaos }));
 
@@ -199,8 +202,9 @@ export function createHokmServer(io, deps = {}) {
   }
 
   function pauseInfo({ paused }) {
-    if (!paused?.vote) return paused;
-    return { by: paused.by, vote: true, agreed: paused.agreed, msLeft: Math.max(0, paused.until - Date.now()) };
+    if (!paused?.until) return paused;
+    const { until, ...rest } = paused;
+    return { ...rest, msLeft: Math.max(0, until - Date.now()) };
   }
 
   function clock(room) {
@@ -220,7 +224,7 @@ export function createHokmServer(io, deps = {}) {
     clearTimeout(room.timer);
     clearTimeout(room.emptyTimer);
     clearTimeout(room.holdTimer);
-    clearTimeout(room.voteTimer);
+    clearTimeout(room.pauseTimer);
     for (const seat of room.seats) {
       clearTimeout(seat.awayTimer);
       if (reason) emitTo(seat, 'closed', { reason });
@@ -308,7 +312,7 @@ export function createHokmServer(io, deps = {}) {
 
   function unpause(room) {
     const { pending, deadline } = room.frozen;
-    clearTimeout(room.voteTimer);
+    clearTimeout(room.pauseTimer);
     if (room.paused?.vote) room.seats[room.paused.by].askAgainAt = Date.now() + askAgainMs;
     room.paused = null;
     room.holding = false;
@@ -427,7 +431,7 @@ export function createHokmServer(io, deps = {}) {
   function askReset(room, p) {
     room.paused = { by: p, vote: true, agreed: [p], until: Date.now() + resetVoteMs };
     freeze(room);
-    room.voteTimer = later('reset vote', () => unpause(room), resetVoteMs);
+    room.pauseTimer = later('reset vote', () => unpause(room), resetVoteMs);
     broadcast(room, 'paused', pauseInfo(room));
   }
 
@@ -440,7 +444,7 @@ export function createHokmServer(io, deps = {}) {
   }
 
   function resetHand(room) {
-    clearTimeout(room.voteTimer);
+    clearTimeout(room.pauseTimer);
     room.paused = null;
     room.frozen = null;
     const events = startHand(room.match);
@@ -455,6 +459,7 @@ export function createHokmServer(io, deps = {}) {
   }
 
   function openMatch(room) {
+    for (const seat of room.seats) seat.pauses = 0;
     room.record = saveReplay && newRecord();
     room.replay = null;
     const events = startMatch(room.match);
@@ -548,7 +553,7 @@ export function createHokmServer(io, deps = {}) {
     clearTimeout(room.emptyTimer);
     room.emptyTimer = later('empty room', () => {
       if (!room.seats.some(isHere)) closeRoom(room);
-    }, room.paused ? pausedRoomMs : emptyRoomMs);
+    }, room.paused && !room.paused.until ? pausedRoomMs : emptyRoomMs);
   }
 
   function release(room, late = false) {
@@ -605,8 +610,8 @@ export function createHokmServer(io, deps = {}) {
   function pack(room) {
     if (room.match && !room.frozen) freeze(room);
     const { code, createdAt, size, target, chaos, isPublic, deck, match, budget, paused, frozen, chat, record, replay, tvOff } = room;
-    const seats = room.seats.map(({ name, key, tab, userId, isBot, left, autoplay, ready }) => ({ name, key, tab, userId, isBot, left, autoplay, ready }));
-    return { code, createdAt, size, target, chaos, isPublic, deck, match, budget, paused: paused?.vote ? null : paused, frozen, chat, record, replay, tvOff, seats };
+    const seats = room.seats.map(({ name, key, tab, userId, isBot, left, autoplay, ready, pauses }) => ({ name, key, tab, userId, isBot, left, autoplay, ready, pauses }));
+    return { code, createdAt, size, target, chaos, isPublic, deck, match, budget, paused: paused?.until ? null : paused, frozen, chat, record, replay, tvOff, seats };
   }
 
   function unpack(saved) {
@@ -832,11 +837,21 @@ export function createHokmServer(io, deps = {}) {
     pause(socket) {
       const room = roomOfSocket.get(socket.id);
       if (!room?.match || room.paused || draining || room.match.phase === 'matchOver') return;
-      room.paused = { by: seatOf(room, socket) };
+      const by = seatOf(room, socket);
+      const limited = withStrangers(room);
+      if (limited && (room.seats[by].pauses ?? 0) >= OPEN_PAUSES) {
+        socket.emit('notice', { text: NO_PAUSES_LEFT });
+        return;
+      }
+      room.paused = { by, ...(limited && { until: Date.now() + openPauseMs }) };
       room.holding = false;
       clearTimeout(room.holdTimer);
       if (!room.frozen) freeze(room);
-      broadcast(room, 'paused', room.paused);
+      if (limited) {
+        room.seats[by].pauses = (room.seats[by].pauses ?? 0) + 1;
+        room.pauseTimer = later('pause over', () => unpause(room), openPauseMs);
+      }
+      broadcast(room, 'paused', pauseInfo(room));
     },
 
     resume(socket) {
@@ -991,7 +1006,7 @@ export function createHokmServer(io, deps = {}) {
     for (const room of open) {
       clearTimeout(room.emptyTimer);
       clearTimeout(room.holdTimer);
-      clearTimeout(room.voteTimer);
+      clearTimeout(room.pauseTimer);
       for (const seat of room.seats) clearTimeout(seat.awayTimer);
     }
     try {

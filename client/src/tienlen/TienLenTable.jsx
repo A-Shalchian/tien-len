@@ -32,7 +32,7 @@ function whyNot(view, ids) {
   return canBeat(combo, view.table && identify(view.table.cards)) ? null : 'Play does not beat the current cards on the table';
 }
 
-const withEnd = (paused) => (paused?.vote ? { ...paused, endsAt: Date.now() + paused.msLeft } : paused ?? null);
+const withEnd = (paused) => (paused?.msLeft != null ? { ...paused, endsAt: Date.now() + paused.msLeft } : paused ?? null);
 
 const Icon = ({ children }) => <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
 

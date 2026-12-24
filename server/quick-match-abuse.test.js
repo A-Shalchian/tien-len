@@ -61,6 +61,7 @@ async function quickMatch(url, one, two) {
   await until(() => pair.every((socket) => heard(socket, 'game-start')));
   const room = [...rooms.values()].find((r) => r.players.some((p) => p.userId === one));
   const turn = room.players.findIndex((p) => p.id === room.game.turn);
+  if (turn < 0) return quickMatch(url, `${one}-again`, `${two}-again`);
   return { room, slow: room.players[turn], slowIp: turn === 0 ? '10.7.0.1' : '10.7.0.2', slowSocket: pair[turn] };
 }
 

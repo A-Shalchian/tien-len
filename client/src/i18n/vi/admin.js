@@ -82,7 +82,7 @@ export default {
   'Data sent': 'Dữ liệu đã gửi',
   'Database size': 'Dung lượng cơ sở dữ liệu',
   'Hours awake': 'Số giờ hoạt động',
-  'A full month has up to 744 hours, so one server alone cannot run out.': 'Một tháng có nhiều nhất 744 giờ, nên một máy chủ không thể dùng hết.',
+  'This server only. Other services on the same Render account use the same 750 hours, so the real total can be higher.': 'Chỉ tính máy chủ này. Các dịch vụ khác trên cùng tài khoản Render dùng chung 750 giờ này, nên tổng thật có thể cao hơn.',
   'Data and hours are counted from {date}.': 'Dữ liệu và số giờ được đếm từ {date}.',
   Server: 'Máy chủ',
   'Live commit': 'Commit đang chạy',

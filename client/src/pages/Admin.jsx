@@ -425,7 +425,7 @@ function Site({ plan, health, server }) {
           label={t('Hours awake')}
           meter={plan.awake}
           value={of(hours(plan.awake.used), '750')}
-          note={t('A full month has up to 744 hours, so one server alone cannot run out.')}
+          note={t('This server only. Other services on the same Render account use the same 750 hours, so the real total can be higher.')}
         />
         {plan.since && <p className="st-small st-muted">{t('Data and hours are counted from {date}.', { date: formatDateTime(locale, `${plan.since}T12:00:00`) })}</p>}
       </section>

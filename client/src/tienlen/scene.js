@@ -6,7 +6,7 @@ import { SORTS } from './combos.js';
 import { CLOTHS, DECKS } from './decks.js';
 import { BOMB_MS, CHOP_MS, MOMENT_MS, PLACE_MS, REVEAL_MS, dealStepMs, isBombType } from './timing.js';
 
-const SEATS = { 2: ['mine', 'top'], 3: ['mine', 'right', 'left'], 4: ['mine', 'right', 'top', 'left'] };
+const SEATS = { 1: ['mine'], 2: ['mine', 'top'], 3: ['mine', 'right', 'left'], 4: ['mine', 'right', 'top', 'left'] };
 const HANDS = ['mine', 'right', 'top', 'left'];
 const FROM = { mine: [0, -1], right: [1, 0], top: [0, 1], left: [-1, 0] };
 const TABLE = new Plane(UP, 0);

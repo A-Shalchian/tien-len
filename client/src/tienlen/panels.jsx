@@ -102,7 +102,7 @@ export function Result({ view, nextAt, ready, onNext, onLeave }) {
       {events.length > 0 && <ul className="tl-events">{events.map((e) => <li key={e}>{e}</li>)}</ul>}
       <button type="button" className="hk-btn hk-btn-main" disabled={ready} onClick={onNext}>
         {ready ? t('Waiting for the others') : t('Next hand')}
-        {secondsLeft !== null && ` (${secondsLeft})`}
+        {secondsLeft > 0 && ` (${secondsLeft})`}
       </button>
       <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{t('Leave table')}</button>
     </div>

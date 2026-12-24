@@ -193,6 +193,7 @@ for (const { name, open, pair, resume, resumed } of GAMES) {
       const { host, guest } = await pair(url, { isPublic });
       for (let i = 0; i < 30; i++) host.emit('chat', { text: `message ${i}` });
       if (isPublic) assert.equal((await until(host, 'notice')).text, CHAT_TOO_FAST);
+      for (let i = 0; i < 100 && heard(guest, 'chat').length < arrived; i++) await wait(30);
       await wait(60);
       assert.equal(heard(guest, 'chat').length, arrived);
     }

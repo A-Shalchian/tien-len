@@ -337,7 +337,7 @@ export class CardScene {
     card.tween = null;
   }
 
-  move(card, to, { ms = 400, delay = 0, arc = 0, spin = 0, twist = 0, by = ease.out, curl = 0, sound = null, light = false } = {}) {
+  move(card, to, { ms = 400, delay = 0, arc = 0, spin = 0, twist = 0, by = ease.out, curl = 0, peak = 1, sound = null, light = false } = {}) {
     this.stop(card);
     if (this.calm) ms = Math.min(ms, 160);
     return new Promise((done) => {
@@ -356,7 +356,7 @@ export class CardScene {
           }
           const t = Math.min(1, (now - start) / ms);
           const e = by(t);
-          const hump = Math.sin(Math.PI * t);
+          const hump = Math.sin(Math.PI * t ** peak);
           card.pos.lerpVectors(from.pos, to.pos, e);
           card.pos.z += arc * hump;
           card.base.slerpQuaternions(from.base, to.base, Math.min(1, e));

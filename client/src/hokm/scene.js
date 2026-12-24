@@ -574,9 +574,9 @@ export class HokmScene extends CardScene {
     this.fade(card, 'uDim', 0, 80);
     const cut = next?.t === 'trick' && next.cut;
     playSound('flick');
-    this.settleList(list, 260);
+    this.settleList(list, 260, { by: ease.glide });
     await this.move(card, this.poseOf('trick', this.lists.trick.length - 1, card), {
-      ms: cut ? 400 : 320, arc: cut ? 2.2 : 0.9, spin: cut ? Math.PI * 2 : mine ? 0.5 : -0.5, by: ease.slam, curl: -0.5,
+      ms: cut ? 400 : 320, arc: cut ? 2.2 : 0.9, spin: cut ? Math.PI * 2 : 0, twist: cut ? 0 : mine ? 0.8 : -0.8, by: ease.slam, curl: -0.5, peak: 1.5,
     });
     playSound(cut ? 'cut' : 'slam');
     this.jolt(cut ? 0.14 : 0.03);

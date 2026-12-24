@@ -796,13 +796,10 @@ export class HokmScene extends CardScene {
     this.announce(e);
     const deck = this.lists.stock;
     deck.forEach((card) => this.fade(card, 'uDim', 1, 260));
-    await Promise.all(deck.map((card, i) => this.move(card, { ...this.poseOf('stock', i, card), base: turned(Math.PI + jitter(card.seed) * 0.012) }, { ms: 520, delay: (i % 8) * 12, by: ease.inOut, arc: 0.5 })));
+    await Promise.all(deck.map((card, i) => this.move(card, this.poseOf('stock', i, card), { ms: 640, delay: (i % 8) * 12, by: ease.inOut, arc: 0.5, spin: Math.PI * 2 })));
     this.jolt(0.04);
     await this.wait(300);
-    deck.forEach((card, i) => {
-      this.fade(card, 'uDim', 0, 300);
-      card.base = this.poseOf('stock', i, card).base;
-    });
+    deck.forEach((card) => this.fade(card, 'uDim', 0, 300));
   }
 
   async on_chain(e) {

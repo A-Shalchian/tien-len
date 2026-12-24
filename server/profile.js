@@ -318,6 +318,7 @@ router.get('/me/export', handle(async (req, res) => {
     sessionHistory(user.id),
   ]);
   const online = await onlineHistory(user.id, 100000);
+  const hokm = await pool.query('select matches from hokm_player_matches where user_id = $1', [user.id]);
   const data = {
     exportedAt: new Date().toISOString(),
     account: {
@@ -338,6 +339,7 @@ router.get('/me/export', handle(async (req, res) => {
     sessions: sessions.rows,
     games: history.flatMap((s) => s.games.map((g) => ({ sessionId: s.id, sessionName: s.name, ...g }))),
     onlineHands: online,
+    hokmMatchesFinished: hokm.rows[0]?.matches || 0,
     chipHistory: ledger.rows,
     loginSessions: logins.rows,
   };

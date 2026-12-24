@@ -175,3 +175,29 @@ $$;
 create or replace trigger chip_ledger_balance
   after insert or delete on chip_ledger
   for each row execute function apply_chip_ledger();
+
+
+create table if not exists site_counts (
+  day date not null,
+  name text not null,
+  count bigint not null default 0,
+  primary key (day, name)
+);
+
+create table if not exists site_errors (
+  message text not null,
+  place text not null,
+  version text,
+  count integer not null default 1,
+  first_at timestamptz not null default now(),
+  last_at timestamptz not null default now(),
+  primary key (message, place)
+);
+
+create table if not exists hokm_player_matches (
+  user_id text primary key references "user"(id) on delete cascade,
+  matches integer not null default 0
+);
+
+create index if not exists online_hands_created_idx on online_hands (created_at);
+create index if not exists games_created_idx on games (created_at);

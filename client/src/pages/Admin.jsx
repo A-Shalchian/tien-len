@@ -1,56 +1,95 @@
-import { useState, useEffect, useCallback } from 'react';
-import { api, signIn } from '../utils/api.js';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { api } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
 import { formatDateTime } from '../i18n/describe.js';
+import { DayChart, Meter } from './AdminCharts.jsx';
+import Players, { Change, Fact } from './AdminPlayers.jsx';
+import { ago, lasted, signed, size, REASONS } from './adminText.js';
 import './scores.css';
 import './admin.css';
 
-const REFRESH_MS = 10000;
+const LIVE_MS = 10000;
+const OVERVIEW_MS = 60000;
+const IDLE_MS = 15 * 60000;
 
-const REASONS = {
-  signup: 'Welcome chips',
-  daily: 'Daily top-ups',
-  refill: 'Weekly refills',
-  online: 'Online matches',
-  admin: 'Admin adjustments',
-};
+const TABS = { now: 'Now', players: 'Players', games: 'Games', site: 'Site', chips: 'Chips', history: 'History' };
 
 const STATUS = {
   waiting: 'Waiting for players',
   playing: 'Hand in play',
   between: 'Between hands',
+  paused: 'Paused',
+  over: 'Match over',
 };
+
+const BLOCKS = {
+  page: 'Pages and files',
+  api: 'Page data',
+  'sign-in': 'Sign-in',
+  invite: 'Invite links',
+  connect: 'New game connections',
+  open: 'Open game connections',
+  rooms: 'Opening and joining rooms',
+  codes: 'Wrong room codes',
+  events: 'Moves in a game',
+  account: 'Daily limit of an account',
+  download: 'Downloads of one network',
+};
+
+const PLAN = { data: 'Data sent', database: 'Database size', awake: 'Hours awake' };
+
+function useWatching() {
+  const [watching, setWatching] = useState(true);
+  useEffect(() => {
+    let timer;
+    const wake = () => {
+      clearTimeout(timer);
+      setWatching(!document.hidden);
+      if (!document.hidden) timer = setTimeout(() => setWatching(false), IDLE_MS);
+    };
+    const events = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+    wake();
+    document.addEventListener('visibilitychange', wake);
+    for (const name of events) window.addEventListener(name, wake, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', wake);
+      for (const name of events) window.removeEventListener(name, wake);
+    };
+  }, []);
+  return watching;
+}
+
+function usePolled(path, ms, watching) {
+  const [state, setState] = useState({ data: null, error: null });
+  const load = useCallback(() => api(path)
+    .then((data) => setState({ data, error: null }))
+    .catch((e) => setState((old) => ({ data: e.message === 'Not found' ? null : old.data, error: e.message }))), [path]);
+  useEffect(() => {
+    if (!watching) return undefined;
+    load();
+    const id = setInterval(load, ms);
+    return () => clearInterval(id);
+  }, [load, ms, watching]);
+  return { ...state, load };
+}
+
+function fromHash() {
+  const [tab, id] = window.location.hash.slice(1).split('/');
+  return { tab: Object.hasOwn(TABS, tab) ? tab : 'now', playerId: (tab === 'players' && id) || null };
+}
 
 export default function Admin() {
   const { t } = useLang();
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
-
-  const load = useCallback(() => {
-    api('/admin/overview')
-      .then((d) => {
-        setData(d);
-        setError(null);
-      })
-      .catch((e) => setError(e.message));
-  }, []);
-
-  useEffect(() => {
-    load();
-    const id = setInterval(() => {
-      if (!document.hidden) load();
-    }, REFRESH_MS);
-    return () => clearInterval(id);
-  }, [load]);
+  const watching = useWatching();
+  const live = usePolled('/admin/live', LIVE_MS, watching);
+  const totals = usePolled('/admin/overview', OVERVIEW_MS, watching);
+  const error = live.error || totals.error;
 
   let body;
-  if (!data && error) {
-    body = <p className="st-lead">{error === 'Not found' ? t('This page is only for admins.') : t(error)}</p>;
-  } else if (!data) {
-    body = <p className="st-muted">{t('Loading...')}</p>;
-  } else {
-    body = <Dashboard data={data} error={error} onRefresh={load} />;
-  }
+  if (error === 'Not found') body = <p className="st-lead">{t('This page is only for admins.')}</p>;
+  else if (live.data && totals.data) body = <Dashboard live={live} totals={totals} error={error} watching={watching} />;
+  else body = <p className="st-lead">{t(error || 'Loading...')}</p>;
 
   return (
     <div className="st">
@@ -59,172 +98,160 @@ export default function Admin() {
   );
 }
 
-function Dashboard({ data, error, onRefresh }) {
+function Dashboard({ live, totals, error, watching }) {
   const { t, locale } = useLang();
-  const { live, users, chips, online, tracker } = data;
+  const [{ tab, playerId }, setPlace] = useState(fromHash);
+  const now = live.data;
+  const all = totals.data;
   const n = (v) => Number(v).toLocaleString(locale);
-  const queued = live.queues.reduce((sum, q) => sum + q.players.length, 0);
+
+  const panel = useRef(null);
+  const tabs = useRef(null);
+  const arrived = useRef(false);
+
+  useEffect(() => {
+    if (arrived.current) panel.current.scrollIntoView({ block: 'start' });
+    arrived.current = true;
+    const strip = tabs.current;
+    const on = strip.querySelector('[aria-current]');
+    strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
+  }, [tab, playerId]);
+
+  useEffect(() => {
+    const follow = () => setPlace(fromHash());
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
+
+  const go = (next, id) => { window.location.hash = id ? `${next}/${id}` : next; };
+  const openPlayer = (id) => go('players', id);
+  const refresh = () => Promise.all([live.load(), totals.load()]);
+
+  const count = (days) => days.reduce((sum, d) => sum + d.counts.reduce((a, b) => a + b, 0), 0);
+  const played = (days) => count(all.games.tienlen.days.slice(-days)) + count(all.games.hokm.days.slice(-days));
+  const meters = Object.keys(PLAN).map((key) => ({ key, ...all.plan[key], share: all.plan[key].used / all.plan[key].limit }));
+  const fullest = meters.reduce((a, b) => (b.share > a.share ? b : a));
+  const memory = now.server.memory;
+
+  const alerts = [
+    ...meters.filter((m) => m.level !== 'ok').map((m) => ({ tab: 'site', level: m.level, text: t('{name} is at {n}% of the free plan', { name: t(PLAN[m.key]), n: Math.floor(m.share * 100) }) })),
+    ...(memory.level === 'ok' ? [] : [{ tab: 'site', level: memory.level, text: t('Memory is at {n}%', { n: Math.floor((memory.used / memory.limit) * 100) }) }]),
+    ...(all.chips.farms.length ? [{ tab: 'chips', level: 'warn', text: t('Possible chip farming: {n}', { n: all.chips.farms.length }) }] : []),
+  ];
 
   return (
-    <div className="st-wide st-stack ad">
-      <header className="st-header">
+    <div className="st-wide ad">
+      <header className="ad-head">
         <h1 className="st-title">{t('Admin')}</h1>
-        <div className="ad-refresh">
-          <span className="st-small st-muted">{t('Updated {time}', { time: formatDateTime(locale, data.at, true) })}</span>
-          <button className="st-btn st-btn-ghost" onClick={onRefresh}>{t('Refresh')}</button>
-        </div>
+        <span className="st-small st-muted">
+          {watching ? t('Updated {time}', { time: new Date(now.at).toLocaleTimeString(locale) }) : t('Paused. Tap anywhere to go on.')}
+        </span>
+        <button className="st-btn st-btn-ghost" onClick={refresh}>{t('Refresh')}</button>
       </header>
-      {error && <p className="st-error">{t(error)}</p>}
+      {error && <p className="st-error" role="alert">{t(error)}</p>}
 
-      <dl className="ad-tiles">
-        <Tile label={t('Connected now')} value={n(live.connections)} note={t('{n} in the Quick Match queue', { n: queued })} />
-        <Tile label={t('Live rooms')} value={n(live.rooms.length)} note={t('{n} playing a hand', { n: live.rooms.filter((r) => r.status === 'playing').length })} />
-        <Tile label={t('Users')} value={n(users.total)} note={t('{n} new today', { n: users.today })} />
-        <Tile label={t('Active this week')} value={n(users.activeWeek)} note={t('{n} today', { n: users.activeToday })} />
-        <Tile label={t('Chips in circulation')} value={n(chips.circulation)} note={t('{n} top-ups today', { n: chips.topUpsToday })} />
-        <Tile label={t('Online hands today')} value={n(online.today)} note={t('{n} this week', { n: online.week })} />
-      </dl>
+      <div className="ad-tiles">
+        <Tile label={t('People online')} value={n(now.connections)} note={t('{n} at a table', { n: n(now.tienlen.people + now.hokm.people) })} onClick={() => go('now')} />
+        <Tile label={t('Open tables')} value={n(now.tienlen.rooms.length + now.hokm.rooms.length)} note={t('{a} Tiến Lên, {b} Hokm', { a: now.tienlen.rooms.length, b: now.hokm.rooms.length })} onClick={() => go('now')} />
+        <Tile label={t('Active this week')} value={n(all.players.activeWeek)} note={t('{n} today, {m} new', { n: n(all.players.activeToday), m: n(all.players.today) })} onClick={() => go('players')} />
+        <Tile label={t('Games today')} value={n(played(1))} note={t('{n} this week', { n: n(played(7)) })} onClick={() => go('games')} />
+        <Tile label={t('Free plan')} value={`${Math.floor(fullest.share * 100)}%`} note={t(PLAN[fullest.key])} level={fullest.level} onClick={() => go('site')} />
+        <Tile label={t('Errors in 24 hours')} value={n(all.health.errorsToday)} note={t('Memory at {n}%', { n: Math.floor((memory.used / memory.limit) * 100) })} level={all.health.errorsToday ? 'warn' : 'ok'} onClick={() => go('site')} />
+      </div>
 
-      <section className="st-stack">
-        <h2 className="st-h2">{t('Live rooms')}</h2>
-        {live.rooms.length === 0 && <p className="st-lead">{t('No rooms open right now.')}</p>}
-        <ul className="ad-rooms">
-          {live.rooms.map((room) => <RoomCard key={room.code} room={room} onClosed={onRefresh} />)}
+      {alerts.length > 0 && (
+        <ul className="ad-alerts">
+          {alerts.map((a) => (
+            <li key={a.text}>
+              <button type="button" className={`ad-alert ad-${a.level}`} onClick={() => go(a.tab)}>{a.text}</button>
+            </li>
+          ))}
         </ul>
-        {live.queues.length > 0 && (
-          <div className="st-card ad-queue">
-            <h3 className="st-strong">{t('Quick Match queue')}</h3>
-            <ul>
-              {live.queues.map((q) => (
-                <li key={`${q.stake}-${q.maxPlayers}`}>
+      )}
+
+      <nav className="ad-tabs" ref={tabs} aria-label={t('Admin')}>
+        {Object.entries(TABS).map(([key, label]) => (
+          <a key={key} href={`#${key}`} aria-current={tab === key ? 'page' : undefined}>{t(label)}</a>
+        ))}
+      </nav>
+
+      <div className="ad-panel" ref={panel}>
+        {tab === 'now' && <Now live={now} onChanged={refresh} onOpen={openPlayer} />}
+        {tab === 'players' && <Players data={all.players} playerId={playerId} onOpen={openPlayer} onChanged={totals.load} />}
+        {tab === 'games' && <Games games={all.games} />}
+        {tab === 'site' && <Site plan={all.plan} health={all.health} server={now.server} />}
+        {tab === 'chips' && <Chips chips={all.chips} onOpen={openPlayer} />}
+        {tab === 'history' && <History actions={all.actions} onOpen={openPlayer} />}
+      </div>
+    </div>
+  );
+}
+
+function Tile({ label, value, note, level = 'ok', onClick }) {
+  return (
+    <button type="button" className={`st-card ad-tile ad-${level}`} onClick={onClick}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <span className="ad-tile-note">{note}</span>
+    </button>
+  );
+}
+
+function Now({ live, onChanged, onOpen }) {
+  const { t } = useLang();
+  const { rooms, queues } = live.tienlen;
+  const list = (game, tables) => (
+    <section className="ad-group">
+      <h2 className="st-h2">{game === 'hokm' ? 'Hokm' : 'Tiến Lên'}</h2>
+      {tables.length === 0 && <p className="st-lead">{t('No tables open right now.')}</p>}
+      <ul className="ad-rooms">
+        {tables.map((room) => <Room key={room.code} game={game} room={room} onClosed={onChanged} onOpen={onOpen} />)}
+      </ul>
+    </section>
+  );
+  return (
+    <>
+      {queues.length > 0 && (
+        <section className="st-card ad-block">
+          <h2 className="st-strong">{t('Quick Match queue')}</h2>
+          <ul className="ad-rows">
+            {queues.map((q) => (
+              <li key={`${q.stake}-${q.maxPlayers}`}>
+                <span>{q.players.map((p) => p.nickname).join(', ')}</span>
+                <span className="ad-tags">
                   <span className="st-badge">{t('{n} per point', { n: q.stake })}</span>
                   <span className="st-badge">{t('{n} players', { n: q.maxPlayers })}</span>
-                  <span>{q.players.map((p) => p.nickname).join(', ')}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
-
-      <div className="ad-charts">
-        <BarChart title={t('Signups, last 30 days')} rows={users.signups} />
-        <BarChart title={t('Online hands, last 30 days')} rows={online.hands} />
-      </div>
-
-      <div className="ad-split">
-        <section className="st-card ad-chips">
-          <h2 className="st-strong">{t('Chip flow')}</h2>
-          <table className="st-table">
-            <thead>
-              <tr>
-                <th>{t('Source')}</th>
-                <th className="ad-num">{t('Last 7 days')}</th>
-                <th className="ad-num">{t('All time')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {chips.reasons.map((r) => (
-                <tr key={r.reason}>
-                  <td>{t(REASONS[r.reason] || r.reason)}</td>
-                  <td className="ad-num">{n(r.week)}</td>
-                  <td className="ad-num">{n(r.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <h3 className="st-strong">{t('Top balances')}</h3>
-          <ol className="ad-top">
-            {chips.top.map((u) => (
-              <li key={u.id}>
-                <a className="st-link" href={`/u/${u.id}`}>{u.name}</a>
-                <span className="ad-num">{n(u.balance)}</span>
+                </span>
               </li>
             ))}
-          </ol>
+          </ul>
         </section>
-
-        <section className="st-card ad-tracker">
-          <h2 className="st-strong">{t('Score tracker')}</h2>
-          <dl className="ad-facts">
-            <Fact label={t('Sessions')} value={n(tracker.sessions)} />
-            <Fact label={t('Games recorded')} value={n(tracker.games)} />
-            <Fact label={t('Games this week')} value={n(tracker.gamesWeek)} />
-            <Fact label={t('Sessions played this week')} value={n(tracker.activeWeek)} />
-          </dl>
-          <p className="st-small st-muted">{t('Counts only. Session names and players stay private.')}</p>
-        </section>
-      </div>
-
-      <a className="st-btn st-btn-primary ad-review-link" href="/admin/emotes">{t('Review emotes')}</a>
-
-      <UserSearch />
-
-      <section className="st-stack">
-        <h2 className="st-h2">{t('Recent admin actions')}</h2>
-        {data.actions.length === 0 && <p className="st-lead">{t('No admin actions yet.')}</p>}
-        {data.actions.length > 0 && (
-          <div className="st-card ad-users">
-            <table className="st-table">
-              <tbody>
-                {data.actions.map((a, i) => (
-                  <tr key={i}>
-                    <td className="ad-when">{formatDateTime(locale, a.at, true)}</td>
-                    <td>
-                      {a.action === 'chips'
-                        ? t('{amount} chips for {name}, balance now {balance}', {
-                          amount: a.details.amount > 0 ? `+${n(a.details.amount)}` : n(a.details.amount),
-                          name: a.targetName || t('a deleted account'),
-                          balance: n(a.details.balance),
-                        })
-                        : a.action === 'emote'
-                          ? t('Marked emote {id} as {status}', { id: a.target, status: a.details?.status })
-                          : t('Closed room {code}', { code: a.target })}
-                    </td>
-                    <td className="ad-email">{a.by}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </div>
+      )}
+      {list('tienlen', rooms)}
+      {list('hokm', live.hokm.rooms)}
+    </>
   );
 }
 
-function Tile({ label, value, note }) {
-  return (
-    <div className="st-card ad-tile">
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-      <p className="st-small st-muted">{note}</p>
-    </div>
-  );
+function badgesOf(t, game, room) {
+  if (game === 'hokm') {
+    return [room.size === 4 ? t('2 vs 2') : t('1 vs 1'), room.chaos && t('Chaos'), t('First to {n}', { n: room.target })].filter(Boolean);
+  }
+  const kind = room.ranked ? 'Quick Match' : room.isPublic ? 'Public room' : 'Private room';
+  return [t(kind), t('{n} per point', { n: room.stake })];
 }
 
-function Fact({ label, value }) {
-  return (
-    <div className="ad-fact">
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
-}
-
-function RoomCard({ room, onClosed }) {
+function Room({ game, room, onClosed, onOpen }) {
   const { t, locale } = useLang();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState(null);
-  const minutes = Math.max(0, Math.round((Date.now() - room.createdAt) / 60000));
-  const kind = room.ranked ? 'Quick Match' : room.isPublic ? 'Public room' : 'Private room';
 
   const close = () => {
     if (!confirm) {
       setConfirm(true);
       return;
     }
-    api(`/admin/rooms/${room.code}/close`, { method: 'POST', body: {} })
+    api(`/admin/${game === 'hokm' ? 'hokm' : 'rooms'}/${room.code}/close`, { method: 'POST', body: {} })
       .then(onClosed)
       .catch((e) => {
         setError(e.message);
@@ -234,195 +261,232 @@ function RoomCard({ room, onClosed }) {
 
   return (
     <li className="st-card ad-room">
-      <div className="ad-room-head">
-        <span className="ad-code">{room.code}</span>
-        <span className="st-badge">{t(kind)}</span>
-        <span className="st-badge">{t('{n} per point', { n: room.stake })}</span>
+      <div className="ad-tags">
+        <strong className="ad-code">{room.code}</strong>
+        {badgesOf(t, game, room).map((text) => <span key={text} className="st-badge">{text}</span>)}
       </div>
       <p className="st-small st-muted">
-        {t(STATUS[room.status])}. {t('Open for {n} min', { n: minutes })}
+        {[t(STATUS[room.status]), room.scores?.join(' : '), t('open for {time}', { time: lasted(t, room.createdAt) })].filter(Boolean).join(', ')}
       </p>
-      <ul className="ad-seats">
+      <ul className="ad-rows">
         {room.players.map((p, i) => (
           <li key={i}>
-            <span className="ad-seat-name">
-              {p.userId ? <a className="st-link" href={`/u/${p.userId}`}>{p.nickname}</a> : p.nickname}
+            <span className="ad-tags">
+              {p.userId ? <button type="button" className="ad-name" onClick={() => onOpen(p.userId)}>{p.nickname}</button> : p.nickname}
               {p.isBot && <span className="ad-tag">{t('Bot')}</span>}
               {p.away && <span className="ad-tag ad-tag-away">{t('Away')}</span>}
             </span>
-            <span className="st-small st-muted">
-              {p.cards !== null && t('{n} cards', { n: p.cards })}
-              {p.cards !== null && p.balance !== null && ', '}
-              {p.balance !== null && t('{n} chips', { n: p.balance.toLocaleString(locale) })}
-            </span>
+            {game === 'tienlen' && (
+              <span className="st-small st-muted">
+                {[p.cards !== null && t('{n} cards', { n: p.cards }), p.balance !== null && t('{n} chips', { n: p.balance.toLocaleString(locale) })].filter(Boolean).join(', ')}
+              </span>
+            )}
           </li>
         ))}
       </ul>
       {error && <p className="st-error">{t(error)}</p>}
       <button className="st-btn st-btn-danger" onClick={close} onBlur={() => setConfirm(false)}>
-        {confirm ? t('Tap again to close it') : t('Close room')}
+        {confirm ? t('Tap again to close it') : t('Close table')}
       </button>
     </li>
   );
 }
 
-function BarChart({ title, rows }) {
+function Games({ games }) {
   const { t, locale } = useLang();
-  const [hover, setHover] = useState(null);
-  const max = Math.max(1, ...rows.map((r) => r.count));
-  const total = rows.reduce((sum, r) => sum + r.count, 0);
-  const width = 600;
-  const height = 140;
-  const step = width / rows.length;
-  const bar = Math.max(2, step - 3);
-  const day = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
-  const shown = hover === null ? null : rows[hover];
-
+  const n = (v) => v.toLocaleString(locale);
+  const { tienlen, hokm, tracker } = games;
+  const rows = [
+    [t('Quick Match'), tienlen.totals[0]],
+    [t('Other rooms'), tienlen.totals[1]],
+    [t('1 vs 1'), hokm.totals[0]],
+    [t('2 vs 2'), hokm.totals[1]],
+    [t('Chaos'), hokm.totals[2]],
+  ];
   return (
-    <figure className="st-card ad-chart">
-      <figcaption className="ad-chart-head">
-        <span className="st-strong">{title}</span>
-        <span className="st-small st-muted">
-          {shown ? t('{date}: {n}', { date: day(shown.day), n: shown.count }) : t('{n} total', { n: total })}
-        </span>
-      </figcaption>
-      <svg viewBox={`0 0 ${width} ${height + 20}`} role="img" aria-label={`${title}: ${t('{n} total', { n: total })}`} onMouseLeave={() => setHover(null)}>
-        <line x1="0" x2={width} y1={height} y2={height} className="ad-axis" />
-        {rows.map((r, i) => {
-          const h = r.count === 0 ? 0 : Math.max(3, (r.count / max) * (height - 8));
-          return (
-            <g key={r.day} onMouseEnter={() => setHover(i)}>
-              <rect x={i * step} y="0" width={step} height={height} fill="transparent" />
-              <rect
-                x={i * step + (step - bar) / 2}
-                y={height - h}
-                width={bar}
-                height={h}
-                rx="2"
-                className={`ad-bar ${hover === i ? 'ad-bar-on' : ''}`}
-              />
-            </g>
-          );
-        })}
-        <text x="0" y={height + 16} className="ad-tick">{day(rows[0].day)}</text>
-        <text x={width} y={height + 16} className="ad-tick" textAnchor="end">{day(rows[rows.length - 1].day)}</text>
-        <text x="0" y="10" className="ad-tick">{max}</text>
-      </svg>
-    </figure>
-  );
-}
-
-function UserSearch() {
-  const { t } = useLang();
-  const [query, setQuery] = useState('');
-  const [users, setUsers] = useState(null);
-  const [error, setError] = useState(null);
-
-  const search = useCallback((q) => {
-    api(`/admin/users?q=${encodeURIComponent(q)}`)
-      .then((rows) => {
-        setUsers(rows);
-        setError(null);
-      })
-      .catch((e) => setError(e.message));
-  }, []);
-
-  useEffect(() => {
-    const id = setTimeout(() => search(query), 300);
-    return () => clearTimeout(id);
-  }, [query, search]);
-
-  const updateBalance = (id, balance) => setUsers((list) => list.map((u) => (u.id === id ? { ...u, balance } : u)));
-
-  return (
-    <section className="st-stack">
-      <div className="ad-users-head">
-        <h2 className="st-h2">{t('Users')}</h2>
-        <input
-          className="st-input ad-search"
-          type="search"
-          value={query}
-          placeholder={t('Search by name or email')}
-          aria-label={t('Search by name or email')}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
-      {error && <p className="st-error">{t(error)}</p>}
-      {users?.length === 0 && <p className="st-lead">{t('No users match.')}</p>}
-      {users?.length > 0 && (
-        <div className="st-card ad-users">
+    <>
+      <div className="ad-two">
+        <DayChart title={t('Tiến Lên hands')} days={tienlen.days} series={['Quick Match', 'Other rooms']} />
+        <DayChart title={t('Hokm matches finished')} days={hokm.days} series={['1 vs 1', '2 vs 2', 'Chaos']} />
+        <DayChart title={t('Score tracker sessions played')} days={tracker.days} series={['Tiến Lên', 'Hokm']} />
+        <section className="st-card ad-block">
+          <h2 className="st-strong">{t('All time')}</h2>
+          <ul className="ad-rows">
+            {rows.map(([label, value], i) => (
+              <li key={label}><span>{i < 2 ? 'Tiến Lên' : 'Hokm'}: {label}</span><strong>{n(value)}</strong></li>
+            ))}
+          </ul>
+          <h3 className="st-strong">{t('Score tracker')}</h3>
           <table className="st-table">
-            <thead>
-              <tr>
-                <th>{t('Name')}</th>
-                <th>{t('Joined')}</th>
-                <th>{t('Last seen')}</th>
-                <th className="ad-num">{t('Hands')}</th>
-                <th className="ad-num">{t('Chips')}</th>
-                <th>{t('Adjust chips')}</th>
-              </tr>
-            </thead>
+            <thead><tr><th className="st-left">{t('Game')}</th><th>{t('Sessions')}</th><th>{t('Games')}</th><th>{t('This week')}</th></tr></thead>
             <tbody>
-              {users.map((u) => <UserRow key={u.id} user={u} onBalance={(b) => updateBalance(u.id, b)} />)}
+              {[['Tiến Lên', tracker.tienlen], ['Hokm', tracker.hokm]].map(([label, row]) => (
+                <tr key={label}><td className="st-left">{label}</td><td>{n(row.sessions)}</td><td>{n(row.games)}</td><td>{n(row.gamesWeek)}</td></tr>
+              ))}
             </tbody>
           </table>
-        </div>
-      )}
-    </section>
+        </section>
+      </div>
+      <p className="st-small st-muted">{t('Counts only. Rooms outside Quick Match and Hokm matches are counted from December 24, 2026.')}</p>
+    </>
   );
 }
 
-function UserRow({ user, onBalance }) {
+function Site({ plan, health, server }) {
   const { t, locale } = useLang();
-  const [amount, setAmount] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(null);
-
-  const apply = (e) => {
-    e.preventDefault();
-    const value = Number(amount);
-    if (!Number.isInteger(value) || value === 0) {
-      setMessage({ error: true, text: t('Enter a whole number, like 500 or -200.') });
-      return;
-    }
-    setBusy(true);
-    api('/admin/chips', { method: 'POST', body: { userId: user.id, amount: value } })
-      .then(({ balance }) => {
-        onBalance(balance);
-        setAmount('');
-        setMessage({ text: t('Done') });
-      })
-      .catch((err) => setMessage({ error: true, text: t(err.message), reauth: Boolean(err.data?.reauth) }))
-      .finally(() => setBusy(false));
-  };
-
+  const n = (v) => v.toLocaleString(locale);
+  const hours = (v) => v.toLocaleString(locale, { maximumFractionDigits: 1 });
+  const of = (used, limit) => t('{used} of {limit}', { used, limit });
+  const blocked = Object.keys(BLOCKS).map((key) => [key, health.blocked[key] || { today: 0, week: 0, month: 0 }]);
   return (
-    <tr>
-      <td>
-        <a className="st-link" href={`/u/${user.id}`}>{user.name}</a>
-        <span className="ad-email">{user.email}</span>
-      </td>
-      <td className="ad-when">{formatDateTime(locale, user.joinedAt)}</td>
-      <td className="ad-when">{user.lastSeen ? formatDateTime(locale, user.lastSeen, true) : t('Never')}</td>
-      <td className="ad-num">{user.hands.toLocaleString(locale)}</td>
-      <td className="ad-num">{user.balance.toLocaleString(locale)}</td>
-      <td>
-        <form className="ad-adjust" onSubmit={apply}>
-          <input
-            className="st-input"
-            inputMode="numeric"
-            value={amount}
-            placeholder="+500"
-            aria-label={t('Chips to add or remove for {name}', { name: user.name })}
-            onChange={(e) => setAmount(e.target.value.trim())}
-          />
-          <button className="st-btn st-btn-primary" disabled={busy || !amount}>{t('Apply')}</button>
-        </form>
-        {message && <span className={`st-small ${message.error ? 'ad-msg-error' : 'ad-msg-ok'}`}>{message.text}</span>}
-        {message?.reauth && (
-          <button type="button" className="st-btn st-btn-ghost ad-reauth" onClick={() => signIn('/admin')}>{t('Sign in again')}</button>
-        )}
-      </td>
-    </tr>
+    <div className="ad-two">
+      <section className="st-card ad-block">
+        <h2 className="st-strong">{t('Free plan this month')}</h2>
+        <Meter label={t('Data sent')} meter={plan.data} value={of(size(locale, plan.data.used), '5 GB')} />
+        <Meter label={t('Database size')} meter={plan.database} value={of(size(locale, plan.database.used), '1 GB')} />
+        <Meter
+          label={t('Hours awake')}
+          meter={plan.awake}
+          value={of(hours(plan.awake.used), '750')}
+          note={t('A full month has up to 744 hours, so one server alone cannot run out.')}
+        />
+        {plan.since && <p className="st-small st-muted">{t('Data and hours are counted from {date}.', { date: formatDateTime(locale, `${plan.since}T12:00:00`) })}</p>}
+      </section>
+
+      <section className="st-card ad-block">
+        <h2 className="st-strong">{t('Server')}</h2>
+        <dl className="ad-facts">
+          <Fact label={t('Live commit')} value={server.version || t('Unknown')} small />
+          <Fact label={t('Running for')} value={lasted(t, server.startedAt)} note={formatDateTime(locale, server.startedAt, true)} small />
+        </dl>
+        <Meter label={t('Memory')} meter={server.memory} value={of(`${Math.round(server.memory.used / 1048576)} MB`, '512 MB')} />
+      </section>
+
+      <section className="st-card ad-block">
+        <h2 className="st-strong">{t('Server errors')}</h2>
+        {health.errors.length === 0 && <p className="st-muted">{t('None in the last 14 days.')}</p>}
+        <ul className="ad-errors">
+          {health.errors.map((e) => (
+            <li key={`${e.message}${e.place}`}>
+              <code>{e.message}</code>
+              <span className="st-small st-muted">
+                {[t('{n}×', { n: n(e.count) }), ago(locale, e.lastAt), e.place, e.version].filter(Boolean).join(', ')}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="st-small st-muted">{t('Kept for 14 days, without names, addresses or anything players typed.')}</p>
+      </section>
+
+      <section className="st-card ad-block">
+        <h2 className="st-strong">{t('Blocked by a rate limit')}</h2>
+        <table className="st-table">
+          <thead><tr><th className="st-left">{t('Limit')}</th><th>{t('Today')}</th><th>{t('7 days')}</th><th>{t('30 days')}</th></tr></thead>
+          <tbody>
+            {blocked.map(([key, row]) => (
+              <tr key={key}><td className="st-left">{t(BLOCKS[key])}</td><td>{n(row.today)}</td><td>{n(row.week)}</td><td>{n(row.month)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
+
+function Chips({ chips, onOpen }) {
+  const { t, locale } = useLang();
+  const n = (v) => v.toLocaleString(locale);
+  const name = (p) => <button type="button" className="ad-name" onClick={() => onOpen(p.id)}>{p.name}</button>;
+  return (
+    <div className="ad-two">
+      <section className="st-card ad-block ad-full">
+        <h2 className="st-strong">{t('Possible farming')}</h2>
+        {chips.farms.length === 0 && <p className="st-muted">{t('Nothing looks odd.')}</p>}
+        <ul className="ad-rows">
+          {chips.farms.map((f) => (
+            <li key={`${f.winner.id}${f.loser.id}`}>
+              <span>
+                {name(f.loser)} {t('lost to')} {name(f.winner)}
+                <span className="st-small st-muted ad-line-note">
+                  {t('{lost} of {hands} hands, losing account opened {time}', { lost: f.lost, hands: f.hands, time: ago(locale, f.loser.joinedAt) })}
+                </span>
+              </span>
+              <strong>{t('{n} chips', { n: n(f.chips) })}</strong>
+            </li>
+          ))}
+        </ul>
+        <p className="st-small st-muted">
+          {t('Pairs with {hands} or more Quick Match hands together in {days} days, where one lost at least {share}% of them and {chips} chips. It can also be bad luck.', { ...chips.rule, share: chips.rule.share * 100 })}
+        </p>
+      </section>
+
+      <section className="st-card ad-block">
+        <h2 className="st-strong">{t('Chips in circulation')}</h2>
+        <strong className="ad-big">{n(chips.circulation)}</strong>
+        <table className="st-table">
+          <thead><tr><th className="st-left">{t('Source')}</th><th>{t('Last 7 days')}</th><th>{t('All time')}</th></tr></thead>
+          <tbody>
+            {chips.reasons.map((r) => (
+              <tr key={r.reason}><td className="st-left">{t(REASONS[r.reason] || r.reason)}</td><td>{signed(locale, r.week)}</td><td>{signed(locale, r.total)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="st-card ad-block">
+        <h2 className="st-strong">{t('Biggest movers in 7 days')}</h2>
+        {chips.movers.length === 0 && <p className="st-muted">{t('No Quick Match hands this week.')}</p>}
+        <ul className="ad-rows">
+          {chips.movers.map((m) => (
+            <li key={m.id}>
+              <span>{name(m)} <span className="st-small st-muted">{t('Hands: {n}', { n: n(m.hands) })}</span></span>
+              <Change amount={m.change} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="st-card ad-block">
+        <h2 className="st-strong">{t('Top balances')}</h2>
+        <ol className="ad-rows">
+          {chips.top.map((u) => <li key={u.id}><span>{name(u)}</span><strong>{n(u.balance)}</strong></li>)}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+function History({ actions, onOpen }) {
+  const { t, locale } = useLang();
+  const describe = (a) => {
+    if (a.action === 'chips') {
+      return t('{amount} chips for {name}, balance now {balance}', {
+        amount: signed(locale, a.details.amount), name: a.targetName || t('a deleted account'), balance: a.details.balance.toLocaleString(locale),
+      });
+    }
+    if (a.action === 'emote') return t('Marked emote {id} as {status}', { id: a.target, status: a.details?.status });
+    return t(a.action === 'close-hokm' ? 'Closed Hokm table {code}' : 'Closed room {code}', { code: a.target });
+  };
+  return (
+    <>
+      <a className="st-btn st-btn-primary ad-review" href="/admin/emotes">{t('Review emotes')}</a>
+      <section className="st-card ad-block">
+        <h2 className="st-strong">{t('Recent admin actions')}</h2>
+        {actions.length === 0 && <p className="st-muted">{t('No admin actions yet.')}</p>}
+        <ul className="ad-rows">
+          {actions.map((a) => (
+            <li key={a.id}>
+              <span>
+                {a.action === 'chips' && a.targetName
+                  ? <button type="button" className="ad-name" onClick={() => onOpen(a.target)}>{describe(a)}</button>
+                  : describe(a)}
+                <span className="st-small st-muted ad-line-note">{a.by}</span>
+              </span>
+              <span className="ad-when">{formatDateTime(locale, a.at, true)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }

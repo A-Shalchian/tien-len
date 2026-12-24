@@ -2,10 +2,13 @@ import express from 'express';
 import { pool, transaction } from './db.js';
 import { getSession, isAdmin } from './auth.js';
 import { getBalance } from './chips.js';
+import { overview, searchPlayers, playerDetails } from './admin-data.js';
 
 const MAX_ADJUSTMENT = 100000;
 const FRESH_SIGN_IN_MS = 24 * 60 * 60 * 1000;
 const STALE_SIGN_IN = 'Sign in again to change chips. Your last sign-in was more than a day ago.';
+const OVERVIEW_TTL_MS = 55000;
+const FAILED = 'Something went wrong on the server. Try again.';
 
 function logAction(db, admin, action, target, details) {
   return db.query(
@@ -22,132 +25,31 @@ function fromOurSite(req) {
 
 const handle = (fn) => (req, res) => fn(req, res).catch((err) => {
   console.error(err);
-  res.status(500).json({ error: 'Something went wrong on the server. Try again.' });
+  res.status(500).json({ error: FAILED });
 });
 
-function perDay(rows) {
-  return rows.map((r) => ({ day: r.day, count: r.count }));
-}
-
-async function overview() {
-  const [users, active, signups, chips, reasons, top, online, hands, tracker, actions] = await Promise.all([
-    pool.query(
-      `select count(*)::int as total,
-              count(*) filter (where "createdAt" > now() - interval '1 day')::int as today,
-              count(*) filter (where "createdAt" > now() - interval '7 days')::int as week
-       from "user"`,
-    ),
-    pool.query(
-      `select count(distinct "userId") filter (where "updatedAt" > now() - interval '1 day')::int as today,
-              count(distinct "userId") filter (where "updatedAt" > now() - interval '7 days')::int as week
-       from "session"`,
-    ),
-    pool.query(
-      `select to_char(d, 'YYYY-MM-DD') as day, count(u.id)::int as count
-       from generate_series(current_date - 29, current_date, interval '1 day') d
-       left join "user" u on u."createdAt"::date = d::date
-       group by d order by d`,
-    ),
-    pool.query(
-      `select (select coalesce(sum(balance), 0) from user_balances)::bigint as circulation,
-              count(*) filter (where reason = 'daily' and day = (now() at time zone 'utc')::date)::int as top_ups_today
-       from chip_ledger`,
-    ),
-    pool.query(
-      `select reason, coalesce(sum(amount), 0)::bigint as total, count(*)::int as entries,
-              coalesce(sum(amount) filter (where created_at > now() - interval '7 days'), 0)::bigint as week
-       from chip_ledger group by reason order by reason`,
-    ),
-    pool.query(
-      `select u.id, coalesce(pr.display_name, u.name) as name, b.balance
-       from user_balances b
-       join "user" u on u.id = b.user_id
-       left join profiles pr on pr.user_id = u.id
-       order by b.balance desc limit 10`,
-    ),
-    pool.query(
-      `select count(*)::int as total,
-              count(*) filter (where created_at > now() - interval '1 day')::int as today,
-              count(*) filter (where created_at > now() - interval '7 days')::int as week
-       from online_hands`,
-    ),
-    pool.query(
-      `select to_char(d, 'YYYY-MM-DD') as day, count(h.id)::int as count
-       from generate_series(current_date - 29, current_date, interval '1 day') d
-       left join online_hands h on h.created_at::date = d::date
-       group by d order by d`,
-    ),
-    pool.query(
-      `select (select count(*) from tracker_sessions)::int as sessions,
-              (select count(*) from games where undone_by is null)::int as games,
-              (select count(*) from games where undone_by is null and created_at > now() - interval '7 days')::int as games_week,
-              (select count(distinct session_id) from games where undone_by is null and created_at > now() - interval '7 days')::int as active_week`,
-    ),
-    pool.query(
-      `select a.action, a.target, a.details, a.created_at, a.admin_email,
-              coalesce(pr.display_name, u.name) as target_name
-       from admin_log a
-       left join "user" u on a.action = 'chips' and u.id = a.target
-       left join profiles pr on pr.user_id = u.id
-       order by a.created_at desc limit 20`,
-    ),
-  ]);
-  return {
-    users: { ...users.rows[0], activeToday: active.rows[0].today, activeWeek: active.rows[0].week, signups: perDay(signups.rows) },
-    chips: {
-      circulation: Number(chips.rows[0].circulation),
-      topUpsToday: chips.rows[0].top_ups_today,
-      reasons: reasons.rows.map((r) => ({ reason: r.reason, total: Number(r.total), entries: r.entries, week: Number(r.week) })),
-      top: top.rows,
-    },
-    online: { ...online.rows[0], hands: perDay(hands.rows) },
-    tracker: {
-      sessions: tracker.rows[0].sessions,
-      games: tracker.rows[0].games,
-      gamesWeek: tracker.rows[0].games_week,
-      activeWeek: tracker.rows[0].active_week,
-    },
-    actions: actions.rows.map((r) => ({
-      action: r.action,
-      target: r.target,
-      targetName: r.target_name,
-      details: r.details,
-      at: r.created_at,
-      by: r.admin_email,
-    })),
-  };
-}
-
-async function searchUsers(query) {
-  const q = String(query || '').trim().slice(0, 60);
-  const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  const { rows } = await pool.query(
-    `select u.id, coalesce(pr.display_name, u.name) as name, u.email, u."createdAt" as joined_at,
-            (select max(s."updatedAt") from "session" s where s."userId" = u.id) as last_seen,
-            coalesce((select b.balance from user_balances b where b.user_id = u.id), 0)::int as balance,
-            (select count(*) from online_hand_players h where h.user_id = u.id)::int as hands
-     from "user" u
-     left join profiles pr on pr.user_id = u.id
-     where $1::text = '' or u.name ilike $2 or u.email ilike $2 or pr.display_name ilike $2
-     order by u."createdAt" desc
-     limit 50`,
-    [q, like],
-  );
-  return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    email: r.email,
-    joinedAt: r.joined_at,
-    lastSeen: r.last_seen,
-    balance: r.balance,
-    hands: r.hands,
-  }));
-}
-
-export function createAdminRouter({ live, closeRoom, emotes }) {
+export function createAdminRouter({ live, close, emotes, saveCounts }) {
   const router = express.Router();
+  const cache = { at: 0, data: null };
+
+  function freshOverview() {
+    if (cache.data && Date.now() - cache.at < OVERVIEW_TTL_MS) return cache.data;
+    cache.at = Date.now();
+    cache.data = saveCounts()
+      .catch((err) => console.error('Could not save the counts', err))
+      .then(() => overview(pool));
+    cache.data.catch(() => { cache.data = null; });
+    return cache.data;
+  }
+
+  async function change(work) {
+    const result = await transaction(work);
+    cache.data = null;
+    return result;
+  }
 
   router.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store');
     getSession(req).then((found) => {
       if (!isAdmin(found?.user)) return res.status(404).json({ error: 'Not found' });
       req.admin = found.user;
@@ -155,7 +57,7 @@ export function createAdminRouter({ live, closeRoom, emotes }) {
       next();
     }).catch((err) => {
       console.error(err);
-      res.status(500).json({ error: 'Something went wrong on the server. Try again.' });
+      res.status(500).json({ error: FAILED });
     });
   });
   router.use((req, res, next) => {
@@ -164,12 +66,22 @@ export function createAdminRouter({ live, closeRoom, emotes }) {
   });
   router.use(express.json({ limit: '10kb' }));
 
+  router.get('/live', (req, res) => {
+    res.json(live());
+  });
+
   router.get('/overview', handle(async (req, res) => {
-    res.json({ live: live(), ...(await overview()), at: new Date().toISOString() });
+    res.json(await freshOverview());
   }));
 
   router.get('/users', handle(async (req, res) => {
-    res.json(await searchUsers(req.query.q));
+    res.json(await searchPlayers(pool, req.query.q));
+  }));
+
+  router.get('/users/:id', handle(async (req, res) => {
+    const player = await playerDetails(pool, req.params.id);
+    if (!player) return res.status(404).json({ error: 'That user does not exist.' });
+    res.json(player);
   }));
 
   router.post('/chips', handle(async (req, res) => {
@@ -181,25 +93,32 @@ export function createAdminRouter({ live, closeRoom, emotes }) {
     if (!(Date.now() - req.signedInAt < FRESH_SIGN_IN_MS)) {
       return res.status(403).json({ error: STALE_SIGN_IN, reauth: true });
     }
-    const result = await transaction(async (db) => {
-      const found = await db.query('select id from "user" where id = $1 for update', [userId]);
-      if (!found.rowCount) return { status: 404, error: 'That user does not exist.' };
-      const balance = await getBalance(userId, db);
+    const result = await change(async (tx) => {
+      const found = await tx.query('select id from "user" where id = $1 for update', [userId]);
+      if (!found.rows.length) return { status: 404, error: 'That user does not exist.' };
+      const balance = await getBalance(userId, tx);
       if (balance + amount < 0) return { status: 400, error: 'That would put the balance below zero.' };
-      await db.query(`insert into chip_ledger (user_id, amount, reason) values ($1, $2, 'admin')`, [userId, amount]);
-      await logAction(db, req.admin, 'chips', userId, { amount, balance: balance + amount });
+      await tx.query(`insert into chip_ledger (user_id, amount, reason) values ($1, $2, 'admin')`, [userId, amount]);
+      await logAction(tx, req.admin, 'chips', userId, { amount, balance: balance + amount });
       return { balance: balance + amount };
     });
     if (result.error) return res.status(result.status).json({ error: result.error });
     res.json(result);
   }));
 
-  router.post('/rooms/:code/close', handle(async (req, res) => {
-    const code = String(req.params.code).toUpperCase();
-    if (!closeRoom(code)) return res.status(404).json({ error: 'That room is already closed.' });
-    await logAction(pool, req.admin, 'close-room', code, null);
+  const closeRoute = (game, action) => handle(async (req, res) => {
+    const code = String(req.params.code).toUpperCase().slice(0, 8);
+    const open = live()[game].rooms.some((room) => room.code === code);
+    if (!open) return res.status(404).json({ error: 'That room is already closed.' });
+    await change(async (tx) => {
+      await logAction(tx, req.admin, action, code, null);
+      close[game](code);
+    });
     res.json({ ok: true });
-  }));
+  });
+
+  router.post('/rooms/:code/close', closeRoute('tienlen', 'close-room'));
+  router.post('/hokm/:code/close', closeRoute('hokm', 'close-hokm'));
 
   router.get('/emotes', (req, res) => {
     res.json(emotes.list());
@@ -207,9 +126,9 @@ export function createAdminRouter({ live, closeRoom, emotes }) {
 
   router.post('/emotes/:id', handle(async (req, res) => {
     const status = req.body?.status;
-    const saved = await transaction(async (db) => {
-      const ok = await emotes.setStatus(req.params.id, status, req.admin.id, db);
-      if (ok) await logAction(db, req.admin, 'emote', req.params.id, { status });
+    const saved = await change(async (tx) => {
+      const ok = await emotes.setStatus(req.params.id, status, req.admin.id, tx);
+      if (ok) await logAction(tx, req.admin, 'emote', req.params.id, { status });
       return ok;
     });
     if (!saved) return res.status(400).json({ error: 'That emote or status does not exist.' });

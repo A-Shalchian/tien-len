@@ -6,6 +6,7 @@ import { toNodeHandler } from 'better-auth/node';
 import scoresRouter from './scores.js';
 import profileRouter, { deleteAccount, loadProfile } from './profile.js';
 import { createAdminRouter } from './admin.js';
+import { liveView } from './admin-data.js';
 import { auth, getUserFromHeaders, publicName } from './auth.js';
 import { getBalance, recordOnlineHand } from './chips.js';
 import { createGameServer, MAX_MESSAGE_BYTES } from './game-server.js';
@@ -14,7 +15,8 @@ import { pageVersion } from './hokm/version.js';
 import { createTableStore } from './table-store.js';
 import { createEmoteStore } from './emotes.js';
 import { createCleanup } from './cleanup.js';
-import { pool } from './db.js';
+import { pool, transaction } from './db.js';
+import { captureErrors, createStats, measureTraffic } from './stats.js';
 import {
   clientIp, securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, smallJson, authLimiter, inviteLimiter, apiLimiter, pageLimiter,
 } from './security.js';
@@ -26,6 +28,7 @@ import { migrate } from './migrate.js';
 import { fileURLToPath } from 'url';
 import path from 'path';
 
+captureErrors();
 process.on('unhandledRejection', (err) => console.error('Unhandled promise rejection', err));
 process.on('uncaughtException', (err) => console.error('Uncaught exception', err));
 
@@ -50,6 +53,10 @@ app.use('/api', apiLimiter);
 app.all('/api/auth/*', toNodeHandler(auth));
 
 const httpServer = createServer(app);
+const version = process.env.RENDER_GIT_COMMIT?.slice(0, 7) || null;
+const stats = createStats({ run: transaction, traffic: measureTraffic(httpServer), version });
+const saveCounts = process.env.RENDER_SERVICE_ID ? stats.flush : async () => {};
+pool.on('acquire', stats.usedDatabase);
 const io = new Server(httpServer, {
   maxHttpBufferSize: MAX_MESSAGE_BYTES,
   cors: {
@@ -70,10 +77,16 @@ async function loadPlayer(userId) {
 
 const emotes = createEmoteStore(pool);
 
+const CLOSED_BY_ADMIN = 'An admin closed this room.';
 let game;
+let hokm;
 app.use('/api/admin', createAdminRouter({
-  live: () => game.live(),
-  closeRoom: (code) => game.closeRoomFor(code, 'An admin closed this room.'),
+  live: () => liveView({ game, hokm, version }),
+  close: {
+    tienlen: (code) => game.closeRoomFor(code, CLOSED_BY_ADMIN),
+    hokm: (code) => hokm.closeRoomFor(code, CLOSED_BY_ADMIN),
+  },
+  saveCounts,
   emotes,
 }));
 app.get('/api/emotes', (req, res) => res.json({ enabled: emotes.enabledIds(), hokm: emotes.hokmIds() }));
@@ -103,13 +116,14 @@ game = createGameServer(io, {
   version: pageVersion(clientDist),
   store: createTableStore(pool, 'tienlen_tables', site),
 });
-const hokm = createHokmServer(io, {
+hokm = createHokmServer(io, {
   getUser: getUserFromHeaders,
   loadPlayer,
   isEmoteEnabled: (id) => emotes.isHokmEnabled(id),
   version: pageVersion(clientDist),
   store: createTableStore(pool, 'hokm_tables', site),
 });
+if (process.env.RENDER_SERVICE_ID) stats.start();
 let shuttingDown = false;
 process.on('SIGTERM', () => {
   if (shuttingDown) return;
@@ -118,6 +132,8 @@ process.on('SIGTERM', () => {
   Promise.all([game.handOff(290000), hokm.handOff(290000)])
     .then(([tienLen, hokmRooms]) => console.log(`Shutting down with ${tienLen.unfinished + hokmRooms.unfinished} unfinished hands`))
     .catch((err) => console.error('Drain failed', err))
+    .then(() => Promise.race([saveCounts(), new Promise((resolve) => setTimeout(resolve, 10000))]))
+    .catch((err) => console.error('Could not save the counts', err))
     .finally(() => process.exit(0));
 });
 

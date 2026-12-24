@@ -17,6 +17,7 @@ import { EMOJIS } from '../client/src/hokm/emojis.js';
 import { DEFAULT_CLOTH, DEFAULT_DECK, isCloth, isDeck } from '../client/src/tienlen/decks.js';
 import { dealMs, playMs, resultMs, RESET_VOTE_MS, RESUME_MS } from '../client/src/tienlen/timing.js';
 import { clientIp, SLOW_DOWN } from './security.js';
+import { count } from './stats.js';
 
 export const MAX_MESSAGE_BYTES = 10000;
 export const TURN_MS = 25000;
@@ -130,9 +131,13 @@ export function createGameServer(io, deps) {
     socket.on(event, (payload) => safely(event, () => {
       if (handedOff) return undefined;
       if (event !== 'disconnect') {
-        if (!allow(socket.data, 'events', limits.events, limits.eventWindowMs)) return undefined;
+        if (!allow(socket.data, 'events', limits.events, limits.eventWindowMs)) {
+          count('limit:events');
+          return undefined;
+        }
         if (ROOM_EVENTS[event] && !(allow(socket.data, 'rooms', limits.rooms, limits.roomWindowMs)
           && allowAddress(addressOf(socket), 'rooms', limits.addressRooms, limits.roomWindowMs))) {
+          count('limit:rooms');
           socket.emit(ROOM_EVENTS[event], { error: SLOW_DOWN });
           return undefined;
         }
@@ -253,6 +258,7 @@ export function createGameServer(io, deps) {
     clearTimeout(room.turnTimer);
     room.turnDeadline = null;
     if (room.ranked) saveOnlineHand(room, result);
+    else count('tienlen:room');
     room.lastResult = {
       data: result.data,
       instantWinType: result.instantWinType,
@@ -774,6 +780,7 @@ export function createGameServer(io, deps) {
       return;
     }
     if (!allowAddress(addressOf(socket), 'connections', limits.connections, limits.connectionWindowMs)) {
+      count('limit:connect');
       next(new Error(SLOW_DOWN));
       return;
     }
@@ -844,6 +851,7 @@ export function createGameServer(io, deps) {
       }
       const address = addressOf(socket);
       if (isSpent(addresses.get(address), 'wrongCodes', limits.wrongCodes)) {
+        count('limit:codes');
         socket.emit('join-error', { error: SLOW_DOWN });
         return;
       }

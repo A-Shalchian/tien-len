@@ -440,7 +440,7 @@ function liveSnapshot() {
       isPublic: room.isPublic,
       stake: room.stake,
       maxPlayers: room.maxPlayers,
-      status: !game ? 'waiting' : live ? 'playing' : 'between',
+      status: !game ? 'waiting' : room.paused ? 'paused' : live ? 'playing' : 'between',
       createdAt: room.createdAt,
       players: room.players.map((p) => ({
         nickname: p.nickname,

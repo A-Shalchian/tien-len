@@ -50,12 +50,20 @@ export default function Privacy() {
           {t('your display name and privacy settings, the score sessions you start or join, the player you claim in each session, every game recorded in those sessions, the Quick Match hands you play (your display name, place, points and chips), and your chip history.')}
         </li>
         <li>
+          <strong>{t('Hokm matches:')}</strong>{' '}
+          {t('if you are signed in, how many Hokm matches you finished. Only the number, not when or against whom.')}
+        </li>
+        <li>
           <strong>{t('Sign-in records:')}</strong>{' '}
           {t("for each sign-in we store when it started, when it expires, your IP address and your browser's user agent. These keep your account secure and are deleted when they expire or when you delete your account.")}
         </li>
         <li>
           <strong>{t('Server logs:')}</strong>{' '}
           {t('our host keeps short-lived technical logs of requests, such as IP addresses and error messages, to keep the site running.')}
+        </li>
+        <li>
+          <strong>{t('Site totals and errors:')}</strong>{' '}
+          {t('we count games, data sent and blocked requests as daily totals that do not say who. We keep server error messages for 14 days, with emails, IP addresses and typed text removed.')}
         </li>
       </ul>
       <p className="lp-text">
@@ -87,7 +95,11 @@ export default function Privacy() {
           <strong>{t('Score tracker sessions are private.')}</strong>{' '}
           {t('Only the leader and people who joined with the invite link can see the players, games and chips in a session. Session games never show on public profiles, and session chips never count toward your chip balance or the leaderboard.')}
         </li>
-        <li>{t('Your email address is never shown to anyone.')}</li>
+        <li>
+          <strong>{t('The person who runs the site')}</strong>{' '}
+          {t('can see your email address, chip history, number of games, when you were last seen and which browser you use on a private admin page, to keep the site running and stop cheating.')}
+        </li>
+        <li>{t('Your email address is never shown to other players.')}</li>
       </ul>
 
       <h2 className="lp-h3">{t('Who stores it')}</h2>

@@ -17,12 +17,18 @@ export default {
   'What you create on the site:': 'Những gì bạn tạo trên trang:',
   'your display name and privacy settings, the score sessions you start or join, the player you claim in each session, every game recorded in those sessions, the Quick Match hands you play (your display name, place, points and chips), and your chip history.':
     'tên hiển thị và cài đặt quyền riêng tư, các phiên ghi điểm bạn tạo hoặc tham gia, người chơi bạn nhận là mình trong mỗi phiên, mọi ván được ghi trong các phiên đó, các ván Ghép trận nhanh bạn chơi (tên hiển thị, hạng, điểm và chip của bạn), và lịch sử chip của bạn.',
+  'Hokm matches:': 'Trận Hokm:',
+  'if you are signed in, how many Hokm matches you finished. Only the number, not when or against whom.':
+    'nếu bạn đã đăng nhập, số trận Hokm bạn đã chơi xong. Chỉ lưu con số, không lưu thời điểm hay đối thủ.',
   'Sign-in records:': 'Bản ghi đăng nhập:',
   "for each sign-in we store when it started, when it expires, your IP address and your browser's user agent. These keep your account secure and are deleted when they expire or when you delete your account.":
     'với mỗi lần đăng nhập, chúng tôi lưu thời điểm bắt đầu, thời điểm hết hạn, địa chỉ IP và user agent của trình duyệt. Các bản ghi này giúp bảo vệ tài khoản của bạn và sẽ bị xóa khi hết hạn hoặc khi bạn xóa tài khoản.',
   'Server logs:': 'Nhật ký máy chủ:',
   'our host keeps short-lived technical logs of requests, such as IP addresses and error messages, to keep the site running.':
     'nhà cung cấp hosting của chúng tôi lưu nhật ký kỹ thuật ngắn hạn về các yêu cầu, như địa chỉ IP và thông báo lỗi, để duy trì hoạt động của trang.',
+  'Site totals and errors:': 'Tổng số liệu và lỗi của trang:',
+  'we count games, data sent and blocked requests as daily totals that do not say who. We keep server error messages for 14 days, with emails, IP addresses and typed text removed.':
+    'chúng tôi đếm số ván, dữ liệu đã gửi và yêu cầu bị chặn theo tổng mỗi ngày, không ghi là của ai. Chúng tôi lưu thông báo lỗi máy chủ trong 14 ngày, sau khi đã bỏ email, địa chỉ IP và nội dung đã nhập.',
   "We don't collect payment details, your location, your contacts, or anything from other Google services.":
     'Chúng tôi không thu thập thông tin thanh toán, vị trí, danh bạ của bạn, hay bất cứ thứ gì từ các dịch vụ Google khác.',
 
@@ -46,7 +52,10 @@ export default {
   'Score tracker sessions are private.': 'Các phiên Ghi điểm là riêng tư.',
   'Only the leader and people who joined with the invite link can see the players, games and chips in a session. Session games never show on public profiles, and session chips never count toward your chip balance or the leaderboard.':
     'Chỉ chủ phiên và những người đã vào bằng link mời mới xem được người chơi, các ván và chip trong phiên. Ván trong phiên không bao giờ hiện trên hồ sơ công khai, và chip trong phiên không bao giờ được tính vào số chip của bạn hay bảng xếp hạng.',
-  'Your email address is never shown to anyone.': 'Địa chỉ email của bạn không bao giờ được hiển thị cho bất kỳ ai.',
+  'The person who runs the site': 'Người vận hành trang',
+  'can see your email address, chip history, number of games, when you were last seen and which browser you use on a private admin page, to keep the site running and stop cheating.':
+    'có thể xem địa chỉ email, lịch sử chip, số ván đã chơi, lần cuối bạn truy cập và trình duyệt bạn dùng trên một trang quản trị riêng, để vận hành trang và ngăn gian lận.',
+  'Your email address is never shown to other players.': 'Địa chỉ email của bạn không bao giờ được hiển thị cho người chơi khác.',
 
   'Who stores it': 'Ai lưu trữ dữ liệu',
   'We use three service providers, and each handles your data only to provide its service:':

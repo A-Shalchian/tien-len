@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { allow, isSpent, UPDATING } from '../game-server.js';
 import { sanitizeNickname, NO_ROOM } from '../rooms.js';
 import { clientIp, SLOW_DOWN } from '../security.js';
+import { count, countMatch } from '../stats.js';
 import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, PICK_MS, RESUME_MS, RESET_VOTE_MS } from '../../client/src/hokm/timing.js';
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
 import { EMOJIS } from '../../client/src/hokm/emojis.js';
@@ -101,6 +102,7 @@ export function createHokmServer(io, deps = {}) {
       name: sanitizeNickname(socket.data.name || nickname),
       key: socket.data.key,
       tab: socket.data.tab,
+      userId: socket.data.userId ?? null,
       socketId: socket.id,
       isBot: false,
       left: false,
@@ -161,6 +163,9 @@ export function createHokmServer(io, deps = {}) {
 
   function push(room, events, budget) {
     const delayMs = animation(events);
+    if (events.some((e) => e.t === 'hand' && e.matchOver)) {
+      countMatch(room.size === 4 ? 'teams' : room.chaos ? 'chaos' : 'duel', room.seats.map((s) => !s.left && s.userId).filter(Boolean));
+    }
     schedule(room, delayMs, budget);
     const reseated = events.some((e) => e.t === 'mate') && room.chat.length > 0;
     room.seats.forEach((seat, p) => emitTo(seat, 'update', { ...payload(room, p, events), ...(reseated && { chat: room.chat }) }));
@@ -487,9 +492,9 @@ export function createHokmServer(io, deps = {}) {
 
   function pack(room) {
     if (room.match && !room.frozen) freeze(room);
-    const { code, size, target, chaos, deck, match, budget, paused, frozen, chat } = room;
-    const seats = room.seats.map(({ name, key, tab, isBot, left, autoplay, ready }) => ({ name, key, tab, isBot, left, autoplay, ready }));
-    return { code, size, target, chaos, deck, match, budget, paused: paused?.vote ? null : paused, frozen, chat, seats };
+    const { code, createdAt, size, target, chaos, deck, match, budget, paused, frozen, chat } = room;
+    const seats = room.seats.map(({ name, key, tab, userId, isBot, left, autoplay, ready }) => ({ name, key, tab, userId, isBot, left, autoplay, ready }));
+    return { code, createdAt, size, target, chaos, deck, match, budget, paused: paused?.vote ? null : paused, frozen, chat, seats };
   }
 
   function unpack(saved) {
@@ -543,6 +548,7 @@ export function createHokmServer(io, deps = {}) {
   function newRoom() {
     return {
       code: null,
+      createdAt: Date.now(),
       size: 2,
       seats: [],
       target: 7,
@@ -597,7 +603,10 @@ export function createHokmServer(io, deps = {}) {
 
     join(socket, { code, nickname }) {
       const { ip } = socket.data;
-      if (isSpent(visitors.get(ip), 'wrongCodes', limits.wrongCodes)) return socket.emit('problem', { error: SLOW_DOWN });
+      if (isSpent(visitors.get(ip), 'wrongCodes', limits.wrongCodes)) {
+        count('limit:codes');
+        return socket.emit('problem', { error: SLOW_DOWN });
+      }
       const room = rooms.get(typeof code === 'string' ? code.slice(0, 8).toUpperCase() : '');
       if (!room) {
         allowVisitor(ip, 'wrongCodes', limits.wrongCodes, limits.wrongCodeWindowMs);
@@ -740,6 +749,7 @@ export function createHokmServer(io, deps = {}) {
     }
     socket.data.ip = clientIp(socket.handshake.headers, socket.handshake.address);
     if (!allowVisitor(socket.data.ip, 'connections', limits.connections, limits.connectionWindowMs)) {
+      count('limit:connect');
       next(new Error(SLOW_DOWN));
       return;
     }
@@ -748,7 +758,9 @@ export function createHokmServer(io, deps = {}) {
     socket.data.version = socket.handshake.auth?.version;
     try {
       const user = await getUser(socket.request.headers);
-      socket.data.name = user ? (await loadPlayer(user.id))?.name : null;
+      const player = user ? await loadPlayer(user.id) : null;
+      socket.data.name = player?.name;
+      socket.data.userId = player?.userId;
     } catch (err) {
       onError(err, 'user lookup');
     }
@@ -765,9 +777,13 @@ export function createHokmServer(io, deps = {}) {
     for (const [event, handler] of Object.entries(handlers)) {
       socket.on(event, (data) => safely(event, () => {
         if (handedOff) return;
-        if (!allow(socket.data, 'events', limits.events, limits.eventWindowMs)) return;
+        if (!allow(socket.data, 'events', limits.events, limits.eventWindowMs)) {
+          count('limit:events');
+          return;
+        }
         if (ROOM_EVENTS.includes(event) && !(allow(socket.data, 'rooms', limits.rooms, limits.roomWindowMs)
           && allowVisitor(socket.data.ip, 'rooms', limits.addressRooms, limits.roomWindowMs))) {
+          count('limit:rooms');
           socket.emit('problem', { error: SLOW_DOWN });
           return;
         }
@@ -827,5 +843,29 @@ export function createHokmServer(io, deps = {}) {
 
   if (store) keepClaiming();
 
-  return { drain, handOff };
+  function statusOf(room) {
+    if (!room.match) return 'waiting';
+    if (room.paused) return 'paused';
+    if (handLive(room)) return 'playing';
+    return room.match.phase === 'matchOver' ? 'over' : 'between';
+  }
+
+  const live = () => [...rooms.values()].map((room) => ({
+    code: room.code,
+    size: room.size,
+    target: room.target,
+    chaos: room.chaos,
+    status: statusOf(room),
+    scores: room.match ? [...room.match.scores] : null,
+    createdAt: room.createdAt,
+    players: room.seats.map((s) => ({ nickname: s.name, userId: s.userId ?? null, isBot: s.isBot, away: !s.isBot && !isHere(s) })),
+  }));
+
+  function closeRoomFor(code, reason) {
+    const room = rooms.get(code);
+    if (room) closeRoom(room, reason);
+    return Boolean(room);
+  }
+
+  return { drain, handOff, live, closeRoomFor };
 }

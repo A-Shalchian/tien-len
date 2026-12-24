@@ -1,4 +1,5 @@
 import { clientIp } from './security.js';
+import { count } from './stats.js';
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -39,6 +40,7 @@ export function createTraffic({ perHour = 100e6, perDay = 250e6, now = Date.now 
     if (!req.headers['cf-connecting-ip']) return next();
     const ip = clientIp(req.headers, req.ip);
     if (isUsedUp(ip)) {
+      count('limit:download');
       return res.status(429).set('Cache-Control', 'no-store').json({ error: USED_UP });
     }
     add(ip, OVERHEAD_BYTES);
@@ -62,7 +64,10 @@ export function createTraffic({ perHour = 100e6, perDay = 250e6, now = Date.now 
       const ip = clientIp(conn.request.headers, conn.remoteAddress);
       conn.on('packetCreate', ({ data }) => {
         add(ip, sizeOf(data));
-        if (isUsedUp(ip)) conn.close();
+        if (isUsedUp(ip)) {
+          count('limit:download');
+          conn.close();
+        }
       });
     });
   }

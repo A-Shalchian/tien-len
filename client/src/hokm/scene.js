@@ -367,7 +367,7 @@ export class HokmScene extends CardScene {
     playSound('hakem');
     buzz(40);
     this.fade(ace, 'uGlow', 1, 300);
-    await this.move(ace, this.heroPose(), { ms: 480, by: ease.back, spin: Math.PI * 2 });
+    await this.move(ace, this.heroPose(), { ms: 480, by: ease.lift, spin: Math.PI * 2 });
     this.burst(new Vector3(0, 0.3, 1.2), GOLD, 90, 3.6);
     this.jolt(0.05);
     await this.wait(1150);
@@ -387,7 +387,7 @@ export class HokmScene extends CardScene {
       card.pile = shown.filter((c) => c.owner === card.owner).length;
       shown.push(card);
       this.setFace(card, face);
-      return this.move(card, this.poseOf('shown', shown.length - 1, card), { ms: 330, delay: i * step, arc: 0.7, spin: jitter(i) * 1.5, curl: 0.5, sound: 'flick' });
+      return this.move(card, this.poseOf('shown', shown.length - 1, card), { ms: 330, delay: i * step, arc: 0.7, twist: jitter(i) * 1.8, by: ease.glide, curl: 0.5, sound: 'flick' });
     }));
   }
 
@@ -409,8 +409,8 @@ export class HokmScene extends CardScene {
     playSound('mate');
     buzz(40);
     await Promise.all([
-      this.move(crown, this.heroPose(-1), { ms: 480, by: ease.back }),
-      this.move(ace, this.heroPose(1), { ms: 480, by: ease.back, spin: Math.PI * 2 }),
+      this.move(crown, this.heroPose(-1), { ms: 480, by: ease.lift }),
+      this.move(ace, this.heroPose(1), { ms: 480, by: ease.lift, spin: Math.PI * 2 }),
     ]);
     this.burst(new Vector3(0, 0.3, 1.2), PARTY, 110, 3.8);
     this.jolt(0.05);

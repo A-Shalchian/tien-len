@@ -339,7 +339,11 @@ export class CardScene {
 
   move(card, to, { ms = 400, delay = 0, arc = 0, spin = 0, twist = 0, by = ease.out, curl = 0, peak = 1, sound = null, light = false } = {}) {
     this.stop(card);
-    if (this.calm) ms = Math.min(ms, 160);
+    if (this.calm) {
+      ms = Math.min(ms, 160);
+      spin = 0;
+      twist = 0;
+    }
     return new Promise((done) => {
       const from = { pos: card.pos.clone(), base: card.base.clone(), flip: card.flip, scale: card.scale, bendX: card.bendX, bendY: card.bendY };
       const start = this.now() + delay;

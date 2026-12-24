@@ -1,5 +1,5 @@
 import { randomInt } from 'crypto';
-import { teamOf } from '../../client/src/hokm/seats.js';
+import { teamOf, partnerOf } from '../../client/src/hokm/seats.js';
 
 export const SUITS = ['S', 'H', 'C', 'D'];
 export const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
@@ -112,11 +112,24 @@ export function restoreMatch(saved) {
 }
 
 export function startMatch(match, deck = shuffle(createDeck()), first = randomInt(match.players)) {
-  const cards = deck.slice(0, deck.findIndex((c) => c.rank === 'A') + 1);
+  const cards = untilAce(deck);
   match.scores = [0, 0];
   match.hakem = (first + cards.length - 1) % match.players;
   const reveal = [{ t: 'shuffle' }, { t: 'ace', first, cards, hakem: match.hakem }];
+  if (match.players === 4) reveal.push(drawMate(match, deck.slice(cards.length)));
   return [...reveal, ...startHand(match)];
+}
+
+const untilAce = (deck) => deck.slice(0, deck.findIndex((c) => c.rank === 'A') + 1);
+
+function drawMate({ hakem }, deck) {
+  const cards = untilAce(deck);
+  const found = (hakem + 1 + ((cards.length - 1) % 3)) % 4;
+  const mate = partnerOf(hakem);
+  const from = [0, 1, 2, 3];
+  from[mate] = found;
+  from[found] = mate;
+  return { t: 'mate', hakem, mate, cards, from };
 }
 
 const newDeck = () => shuffle(createDeck());

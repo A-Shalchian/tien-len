@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
 import { HokmScene } from './scene.js';
 import { TURN_MS } from './timing.js';
@@ -99,19 +99,36 @@ function TeamScore({ view, us }) {
   );
 }
 
-function Plate({ seat, view, p, place, deadline, budget }) {
+function drawClass(draw, view, p) {
+  if (!draw) return '';
+  if (draw === 'mate') return p === view.hakem ? 'hk-out' : 'hk-drawing';
+  return teamOf(p) === teamOf(view.you) ? 'hk-ours' : 'hk-theirs';
+}
+
+function TeamReveal({ seats, you }) {
+  const { t } = useLang();
+  const them = you % 2 ? 0 : 1;
+  return (
+    <div className="hk-teams" role="status">
+      <p><span>{t('You')}</span><i>+</i><span>{seats[partnerOf(you)].name}</span></p>
+      <p><span>{seats[them].name}</span><i>+</i><span>{seats[partnerOf(them)].name}</span></p>
+    </div>
+  );
+}
+
+function Plate({ seat, view, p, place, partner, look, deadline, budget }) {
   const { t } = useLang();
   const mine = p === view.you;
   const active = view.turn === p;
   const teams = view.counts.length === 4;
   return (
-    <div className={`hk-plate hk-plate-${place} ${active ? 'hk-active' : ''}`}>
+    <div className={`hk-plate hk-plate-${place} ${active ? 'hk-active' : ''} ${look}`}>
       <span className="hk-name">
         {view.hakem === p && (
           <svg className="hk-crown" viewBox="0 0 24 18" role="img" aria-label={t('Hakem')}><path d="M2 16 1 4l6 5 5-8 5 8 6-5-1 12Z" /></svg>
         )}
         <span>{mine ? t('You') : seat.name}</span>
-        {teams && place === 'them' && <em>{t('partner')}</em>}
+        {partner && <em>{t('partner')}</em>}
         {seat.away && <em>{t('away')}</em>}
       </span>
       {!teams && <Pips won={view.tricks[p]} />}
@@ -196,6 +213,9 @@ function ResetVote({ vote, seats, you, onAgree, onRefuse }) {
 
 const withEnd = (paused) => (paused?.vote ? { ...paused, endsAt: Date.now() + paused.msLeft } : paused);
 
+const nearest = (a, b) => (Math.abs(a) < Math.abs(b) ? a : b);
+const seatingOf = (events) => events.find((e) => e.t === 'mate')?.from ?? null;
+
 export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const { t } = useLang();
   const tableRef = useRef(null);
@@ -205,6 +225,9 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const latest = useRef({});
   const [view, setView] = useState({ ...first.view, phase: 'intro', turn: null, hakem: null, trump: null, tricks: [0, 0], result: null });
   const [seats, setSeats] = useState(first.seats);
+  const [seating, setSeating] = useState(() => seatingOf(first.events));
+  const [draw, setDraw] = useState(null);
+  const platesAt = useRef(null);
   const [deadline, setDeadline] = useState(null);
   const [busy, setBusy] = useState(true);
   const [sent, setSent] = useState(false);
@@ -228,7 +251,8 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const us = teamOf(you);
   const others = seats.filter((_, p) => p !== you);
   const friend = others.some((s) => !s.isBot);
-  const placeOf = (p) => (teams ? ['me', 'right', 'them', 'left'][(p - you + 4) % 4] : p === you ? 'me' : 'them');
+  const seatNow = (p) => seating?.[p] ?? p;
+  const placeOf = (p) => (teams ? ['me', 'right', 'them', 'left'][(seatNow(p) - seatNow(you) + 4) % 4] : p === you ? 'me' : 'them');
   const { unread, bubble } = useNews(chat, first.code, you, sheet === 'chat');
   const myTurn = !busy && !sent && !paused && view.turn === you;
   useTurnTitle(onMove && !paused, t('Your turn'));
@@ -267,6 +291,19 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   };
 
   latest.current = { view, myTurn, picked, send, t, seats, deck, paused, aim, sent };
+
+  useLayoutEffect(() => {
+    const before = platesAt.current;
+    platesAt.current = null;
+    if (!before || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    tableRef.current.querySelectorAll('.hk-plate').forEach((plate, p) => {
+      const now = plate.getBoundingClientRect();
+      const x = nearest(before[p].left - now.left, before[p].right - now.right);
+      const y = before[p].top - now.top;
+      if (Math.abs(x) + Math.abs(y) < 2) return;
+      plate.animate([{ translate: `${x}px ${y}px`, zIndex: 1 }, { translate: `${x / 2}px ${y / 2}px`, scale: '1.12', zIndex: 1 }, { translate: '0 0', zIndex: 1 }], { duration: 750, easing: 'ease-in-out' });
+    });
+  }, [seating]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -327,6 +364,12 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         if (e.t === 'hakem') setView((v) => ({ ...v, hakem: e.p }));
         if (e.t === 'trump') setView((v) => ({ ...v, trump: e.suit }));
       },
+      onDraw: (stage) => {
+        setDraw(stage);
+        if (stage !== 'seated') return;
+        platesAt.current = [...tableRef.current.querySelectorAll('.hk-plate')].map((plate) => plate.getBoundingClientRect());
+        setSeating(null);
+      },
     }, first.deck);
     sceneRef.current = scene;
 
@@ -351,6 +394,13 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         setAim(null);
         setSeats(update.seats);
         const { events, view: next } = update;
+        const from = backlog ? null : seatingOf(events);
+        setSeating(from);
+        setDraw(null);
+        if (from) {
+          setPops([]);
+          setView((v) => ({ ...v, you: next.you, hakem: null, scores: next.scores }));
+        }
         if (events[0]?.t === 'picked' && latest.current.view.offers?.length > 0 && !latest.current.sent) {
           setToast(latest.current.t('Time ran out, so the game picked for you'));
         }
@@ -367,6 +417,8 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         changeDeck(update.deck);
         await scene.play(backlog ? [] : events, next);
         if (!alive) return;
+        setSeating(null);
+        setDraw(null);
         setView(next);
         setSent(false);
         setBusy(false);
@@ -438,7 +490,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       popTimers.add(timer);
     };
     const onChat = ({ p }) => {
-      if (p !== first.view.you) playSound('pop');
+      if (p !== newest.you) playSound('pop');
     };
     const onNotice = ({ text }) => setToast(latest.current.t(text));
     socket.on('update', onUpdate);
@@ -563,7 +615,9 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         </button>
       </div>
 
-      {seats.map((seat, p) => <Plate key={p} seat={seat} view={view} p={p} place={placeOf(p)} deadline={deadline} budget={budget} />)}
+      {seats.map((seat, p) => <Plate key={p} seat={seat} view={view} p={p} place={placeOf(p)} partner={teams && !seating && p === partnerOf(you)} look={drawClass(draw, view, p)} deadline={deadline} budget={budget} />)}
+      {draw === 'mate' && <p className="hk-draw-note" role="status">{view.hakem === you ? t('The next ace is your partner') : t("The next ace is {name}'s partner", { name: seats[view.hakem].name })}</p>}
+      {(draw === 'teams' || draw === 'seated') && <TeamReveal seats={seats} you={you} />}
 
       {view.trump && (
         <div className="hk-trump" key={view.trump}>

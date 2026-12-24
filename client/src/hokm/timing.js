@@ -10,6 +10,9 @@ export const SHUFFLE_MS = 2500;
 export const WEAK_HAND_MS = 1100;
 export const RESHUFFLE_MS = WEAK_HAND_MS + 1200;
 export const ACE_FINALE_MS = 2300;
+export const MATE_OPENING_MS = 700;
+export const MATE_FINALE_MS = 2600;
+export const RESEAT_MS = 1100;
 export const DEAL_STEP_MS = 85;
 export const TEAM_DEAL_STEP_MS = 60;
 export const REST_STEP_MS = 38;
@@ -18,9 +21,12 @@ export function aceStepMs(count) {
   return Math.round(Math.min(300, Math.max(90, 3200 / count)));
 }
 
+export const isReseated = ({ from }) => from.some((seat, p) => seat !== p);
+
 const DURATIONS = {
   shuffle: (e) => (e.weak ? RESHUFFLE_MS : SHUFFLE_MS),
   ace: (e) => e.cards.length * aceStepMs(e.cards.length) + ACE_FINALE_MS,
+  mate: (e) => MATE_OPENING_MS + e.cards.length * aceStepMs(e.cards.length) + MATE_FINALE_MS + (isReseated(e) ? RESEAT_MS : 0),
   deal: (e) => (e.hands.length === 4 ? 20 * TEAM_DEAL_STEP_MS : 12 * DEAL_STEP_MS) + 900,
   rest: () => 32 * REST_STEP_MS + 1000,
   keep: () => 650,

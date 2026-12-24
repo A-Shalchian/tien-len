@@ -78,7 +78,7 @@ Open `/hokm` for a second game: Hokm, the Persian trump game, 1 vs 1 or 2 vs 2. 
 
 2 vs 2:
 
-- Partners sit opposite. Pick sides in the waiting room, then the host starts. Bots take the free seats.
+- The cards pick the teams: the first ace is hakem, the next ace among the other 3 is the partner. Partners sit opposite. Bots take the free seats.
 - Hakem gets 5 cards and names hokm, then everyone is dealt 13. There is no draw stage and no chaos mode.
 - Hakem stays while their side wins. If not, the next player is hakem.
 - A reset needs everyone at the table to agree.

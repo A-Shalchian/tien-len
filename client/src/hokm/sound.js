@@ -70,6 +70,10 @@ const SOUNDS = {
   turn: (at) => chord(at, [587, 880], 0.09, { gain: 0.09, length: 0.22 }),
   tick: (at) => tone(at, { freq: 1050, length: 0.05, gain: 0.08, type: 'square' }),
   hakem: (at) => chord(at, [392, 466, 587, 784], 0.1, { gain: 0.12, type: 'triangle' }),
+  mate: (at) => {
+    chord(at, [392, 494, 587], 0.09, { gain: 0.12, type: 'triangle' });
+    chord(at + 0.3, [784, 988, 1175], 0.02, { gain: 0.09, length: 0.9, type: 'triangle' });
+  },
   trump: (at) => chord(at, [294, 440, 587, 740], 0.05, { gain: 0.11, length: 0.7, type: 'triangle' }),
   power: (at) => {
     tone(at, { freq: 220, to: 1240, length: 0.32, gain: 0.12, type: 'triangle' });

@@ -6,7 +6,8 @@ import './landing.css';
 import './rules.css';
 
 const TEAM_DEAL = [
-  'Four players make two teams. Partners sit opposite each other and play goes to the right.',
+  "The cards pick the teams. After the first ace makes hakem, the other 3 players draw on. The next ace is hakem's partner.",
+  'Partners sit opposite each other and play goes to the right.',
   'Each player gets 5 cards. If anyone has nothing above 10, all hands are dealt again.',
   'Hakem looks at those 5 cards and names the hokm suit. The others wait to see theirs.',
   'The rest of the deck is dealt, 13 cards each. Nobody draws or throws cards away.',
@@ -95,7 +96,7 @@ export default function HokmRules() {
         <Section title={t('How do you play Hokm online here?')}>
           <List items={[
             '1 vs 1: send the link to a friend, or play the bot.',
-            '2 vs 2: send the link to up to 3 friends and pick sides. Bots take the free seats.',
+            '2 vs 2: send the link to up to 3 friends, then start. Bots take the free seats.',
             'It runs in the browser on a phone or computer. No download and no account needed.',
             'You have 10 seconds a move, then the game picks for you.',
           ]} />

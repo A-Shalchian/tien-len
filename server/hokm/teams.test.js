@@ -35,6 +35,38 @@ test('four seats: the first ace makes hakem, who names hokm from 5 cards, then e
   opening.forEach((five, p) => assert.ok(five.every((id) => match.hands[p].some((c) => c.id === id))));
 });
 
+test('the draw goes on without hakem, and the next ace is the partner, seated opposite', () => {
+  const drawn = (others, last) => startMatch(createMatch(7, false, 4), rigged(['2S', 'AH', ...others, last]), 0).find((e) => e.t === 'mate');
+  const second = drawn([], 'AS');
+  assert.deepEqual([second.hakem, second.mate, second.from], [1, 3, [0, 1, 3, 2]]);
+  assert.deepEqual(second.cards.map((c) => c.id), ['AS']);
+  assert.deepEqual(drawn(['3S'], 'AS').from, [0, 1, 2, 3]);
+  assert.deepEqual(drawn(['3S', '4S'], 'AS').from, [3, 1, 2, 0]);
+  assert.deepEqual(drawn(['3S', '4S', '5S'], 'AS').from, [0, 1, 3, 2]);
+});
+
+test('over many draws hakem never draws the partner card and every seat can be the partner', () => {
+  const found = [0, 0, 0, 0];
+  for (let i = 0; i < 2000; i++) {
+    const match = createMatch(7, false, 4);
+    const events = startMatch(match);
+    assert.deepEqual(events.slice(0, 3).map((e) => e.t), ['shuffle', 'ace', 'mate']);
+    const [, ace, { hakem, mate, cards, from }] = events;
+    const seen = [...ace.cards, ...cards].map((c) => c.id);
+    assert.equal(new Set(seen).size, seen.length);
+    assert.equal(seen.filter((id) => id.startsWith('A')).length, 2);
+    assert.equal(cards.at(-1).rank, 'A');
+    assert.deepEqual([...from].sort(), SEATS);
+    assert.deepEqual([ace.hakem, match.hakem, from[hakem], mate], [hakem, hakem, hakem, (hakem + 2) % 4]);
+    assert.notEqual(from[mate], hakem);
+    const inDraw = [1, 2, 3].map((k) => (hakem + k) % 4);
+    assert.equal(from[mate], inDraw[(cards.length - 1) % 3]);
+    found[(from[mate] - hakem + 4) % 4]++;
+  }
+  assert.equal(found[0], 0);
+  assert.ok(Math.min(...found.slice(1)) > 400, found.join());
+});
+
 test('a weak first 5 cards at any seat is dealt again', () => {
   const strong = [['AS', '2S', '3S', '4S', '5S'], ['AH', '2H', '3H', '4H', '5H'], ['AC', '2C', '3C', '4C', '5C'], ['AD', '2D', '3D', '4D', '5D']];
   for (const p of SEATS) {
@@ -94,7 +126,7 @@ test('no seat is ever sent a card it should not see, partner included', () => {
         if (e.t === 'play') played.add(e.card.id);
       }
       for (const viewer of SEATS) {
-        const shown = events.filter((e) => e.t !== 'ace').map((e) => eventFor(e, viewer));
+        const shown = events.filter((e) => !['ace', 'mate'].includes(e.t)).map((e) => eventFor(e, viewer));
         const seen = JSON.stringify([viewFor(match, viewer), shown]);
         const deals = events.filter((e) => e.t === 'deal');
         const own = match.phase === 'trump' && viewer !== match.hakem ? [] : [match.hands[viewer], ...deals.map((e) => e.hands[viewer])].flat();
@@ -143,62 +175,122 @@ async function friends(target, names = ['Ana', 'Ben', 'Cy', 'Dee']) {
   return { players, code };
 }
 
-async function begin(target, names) {
+async function begin(target, names = ['Ana', 'Ben', 'Cy', 'Dee']) {
   const { players, code } = await friends(target, names);
   const started = players.map((s) => until(s, 'update'));
   players[0].emit('start');
   const states = await Promise.all(started);
   const seats = [];
-  states.forEach((state, i) => { seats[state.view.you] = { socket: players[i], state }; });
+  states.forEach((state, i) => {
+    assert.equal(state.seats[state.view.you].name, names[i]);
+    seats[state.view.you] = { socket: players[i], state };
+  });
   return { players, code, states, seats };
 }
 
 const leaks = (seats, update, you) => {
-  const text = JSON.stringify({ ...update, events: update.events.filter((e) => e.t !== 'ace') });
+  const text = JSON.stringify({ ...update, events: update.events.filter((e) => !['ace', 'mate'].includes(e.t)) });
   return seats.flatMap((s, p) => (p === you ? [] : s.state.view.hand)).filter((c) => c.rank && text.includes(`"${c.id}"`));
 };
 
-test('friends pick sides, the host starts, and partners sit opposite', async () => {
+test('the cards pick the teams: the host starts, everyone keeps their own seat, partners sit opposite', async () => {
   const { url } = await listen();
-  const { players: [ana, ben, cy, dee] } = await friends(url);
+  const { players: [ana, ben, cy, dee], code } = await friends(url);
   const early = [];
   ana.on('update', (u) => early.push(u));
-  let state = until(ana, 'waiting');
   ben.emit('side');
-  let { seats, you, size } = await state;
-  assert.deepEqual([you, size], [0, 4]);
-  assert.deepEqual(seats.map((s) => [s.name, s.side]), [['Ana', 0], ['Ben', 0], ['Cy', 0], ['Dee', 1]]);
-  const uneven = until(ana, 'problem');
-  ana.emit('start');
-  assert.match((await uneven).error, /Each side/);
-  state = until(ana, 'waiting');
-  cy.emit('side');
-  await state;
   ben.emit('start');
   await wait(60);
   assert.equal(early.length, 0);
   const started = [ana, ben, cy, dee].map((s) => until(s, 'update'));
   ana.emit('start');
   const views = await Promise.all(started);
-  assert.deepEqual(views[0].seats.map((s) => s.name), ['Ana', 'Cy', 'Ben', 'Dee']);
-  assert.deepEqual(views.map((u) => u.view.you), [0, 2, 1, 3]);
+  const joined = ['Ana', 'Ben', 'Cy', 'Dee'];
+  const { hakem, mate, from } = views[0].events.find((e) => e.t === 'mate');
+  assert.deepEqual(views[0].seats.map((s) => s.name), from.map((p) => joined[p]));
+  assert.deepEqual(views.map((u) => u.seats[u.view.you].name), joined);
+  assert.equal(new Set(views.map((u) => u.view.you)).size, 4);
+  assert.equal(teamOf(hakem), teamOf(mate));
+  for (const u of views) {
+    assert.deepEqual([u.events.find((e) => e.t === 'mate').from, u.view.hakem], [from, hakem]);
+    assert.ok(u.view.hand.every((c) => Boolean(c.rank) === (u.view.you === hakem)));
+  }
   assert.equal(views[0].view.chaos, false);
   const fifth = await client(url);
-  fifth.emit('join', { code: views[0].code });
+  fifth.emit('join', { code });
   assert.equal((await until(fifth, 'problem')).error, 'Room is full');
+  assert.deepEqual(errors, []);
 });
 
-test('bots fill the empty seats, on either side or at once', async () => {
+test('bots fill the empty seats and take part in the draw', async () => {
   const { url } = await listen({ turnMs: 10 });
+  const partners = new Set();
+  for (let i = 0; i < 25; i++) {
+    const solo = await client(url);
+    const started = until(solo, 'update');
+    solo.emit('create', { nickname: 'Solo', teams: true, bot: true, target: 3 });
+    const { seats, view, events } = await started;
+    assert.deepEqual([seats[view.you].name, seats.filter((s) => s.isBot).length], ['Solo', 3]);
+    assert.equal(new Set(seats.map((s) => s.name)).size, 4);
+    partners.add(events.find((e) => e.t === 'mate').from[(view.you + 2) % 4]);
+    if (i === 24) assert.equal(Math.max(...(await until(solo, 'update', (u) => u.view.result)).view.tricks), 7);
+    solo.emit('leave');
+  }
+  assert.ok(partners.size > 1);
   const { states } = await begin(url, ['Ana', 'Ben']);
-  assert.deepEqual(states[0].seats.map((s) => s.isBot), [false, false, true, true]);
-  assert.equal(new Set(states[0].seats.map((s) => s.name)).size, 4);
-  const solo = await client(url);
-  const over = until(solo, 'update', (u) => u.view.result);
-  solo.emit('create', { nickname: 'Solo', teams: true, bot: true, target: 3 });
-  const first = await until(solo, 'update');
-  assert.deepEqual(first.seats.map((s) => s.isBot), [false, true, true, true]);
-  assert.equal(Math.max(...(await over).view.tricks), 7);
+  assert.equal(states[0].seats.filter((s) => s.isBot).length, 2);
+});
+
+test('play again draws hakem and teams again, and seats, hands and chat stay with their person', async () => {
+  const names = ['Ana', 'Ben', 'Cy', 'Dee'];
+  let moved = 0;
+  for (let round = 0; round < 8 && moved < 1; round++) {
+    const { url, hokm } = await listen({ turnMs: 3, limits: { events: 1e6, rooms: 1e6, connections: 1e6 } });
+    const { players } = await begin(url);
+    const ends = players.map((s) => until(s, 'update', (u) => u.view.phase === 'matchOver', 20000));
+    const heard = players.map((s) => until(s, 'chat', (m) => m.text === 'from Dee'));
+    for (const [i, s] of players.entries()) s.emit('chat', { text: `from ${names[i]}` });
+    await Promise.all([...ends, ...heard]);
+    const again = players.map((s) => until(s, 'update', (u) => u.events.some((e) => e.t === 'mate')));
+    const next = players.map((s) => until(s, 'update', (u) => u.events.some((e) => e.t === 'rest')));
+    players.forEach((s) => s.emit('ready'));
+    const states = await Promise.all(again);
+    const { from, hakem } = states[0].events.find((e) => e.t === 'mate');
+    if (from.some((seat, p) => seat !== p)) moved++;
+    states.forEach((u, i) => {
+      assert.equal(u.seats[u.view.you].name, names[i]);
+      assert.deepEqual([u.view.scores, u.view.hakem], [[0, 0], hakem]);
+      assert.deepEqual(u.chat.map((m) => m.text), u.chat.map((m) => `from ${u.seats[m.p].name}`));
+      assert.equal(u.chat.length, 4);
+    });
+    const hands = await Promise.all(next);
+    assert.equal(new Set(hands.flatMap((u) => u.view.hand.map((c) => c.id))).size, 52);
+    players.forEach((s) => s.disconnect());
+    await hokm.drain(0);
+  }
+  assert.ok(moved > 0);
+  assert.deepEqual(errors, []);
+});
+
+test('leaving, dropping out or an update in the middle of the draw keeps every person in their seat', async () => {
+  const store = memoryStore();
+  const slow = { store, claimEveryMs: 20, animationMs: () => 20000 };
+  const old = await listen(slow);
+  const { players: [ana, ben, cy, dee], states } = await begin(old.url);
+  const left = until(ana, 'seats', (d) => d.seats.some((s) => s.away));
+  dee.emit('leave');
+  assert.deepEqual((await left).seats.filter((s) => s.away).map((s) => s.name), ['Dee']);
+  ben.disconnect();
+  await old.hokm.handOff(1000);
+  const fresh = await listen(slow);
+  for (const [i, socket] of [ana, ben, cy].entries()) {
+    const back = await client(fresh.url, socket.auth.key);
+    const update = until(back, 'update');
+    back.emit('rejoin', { playing: true });
+    const { view, seats, events } = await update;
+    assert.deepEqual([view.you, seats[view.you].name, view.hand, events], [states[i].view.you, ['Ana', 'Ben', 'Cy'][i], states[i].view.hand, []]);
+  }
+  assert.deepEqual(errors, []);
 });
 
 test('no seat is sent another hand at the start, on the way back in or after an update', async () => {
@@ -237,48 +329,53 @@ test('no seat is sent another hand at the start, on the way back in or after an 
   assert.deepEqual(errors, []);
 });
 
-test('a waiting table keeps its sides through an update', async () => {
+test('a waiting table saved with sides opens, and the cards pick the teams there too', async () => {
   const store = memoryStore();
+  const { save } = store;
+  store.save = (tables) => save(tables.map((room) => ({ ...room, seats: room.seats.map((seat) => ({ ...seat, side: 1 })) })));
   const old = await listen({ store, claimEveryMs: 20 });
-  const { players: [ana, ben] } = await friends(old.url, ['Ana', 'Ben']);
+  const { players: [ana, ben, cy] } = await friends(old.url, ['Ana', 'Ben', 'Cy']);
   const fresh = await listen({ store, claimEveryMs: 20 });
   await old.hokm.handOff(1000);
   const a = await client(fresh.url, ana.auth.key);
   a.emit('rejoin', {});
   await until(a, 'waiting');
   const b = await client(fresh.url, ben.auth.key);
-  const both = until(a, 'waiting', (w) => w.seats.every((s) => !s.away));
+  const c = await client(fresh.url, cy.auth.key);
+  const all = until(a, 'waiting', (w) => w.seats.every((s) => !s.away));
   b.emit('rejoin', {});
-  assert.deepEqual((await both).seats.map((s) => [s.name, s.side]), [['Ana', 0], ['Ben', 1]]);
-  const started = until(b, 'update');
+  c.emit('rejoin', {});
+  assert.deepEqual((await all).seats.map((s) => s.name), ['Ana', 'Ben', 'Cy']);
+  const started = [a, b, c].map((s) => until(s, 'update'));
   a.emit('start');
-  assert.equal((await started).view.you, 1);
+  assert.deepEqual((await Promise.all(started)).map((u) => u.seats[u.view.you].name), ['Ana', 'Ben', 'Cy']);
 });
 
 test('when one player leaves, a bot takes the seat and the other three play on', async () => {
   const { url } = await listen({ turnMs: 15 });
-  const { players } = await begin(url);
+  const { players, states } = await begin(url);
   const over = players.slice(1).map((s) => until(s, 'update', (u) => u.view.result));
   players[1].on('closed', () => assert.fail('the table closed'));
   players[0].emit('leave');
   const [state] = await Promise.all(over);
-  assert.equal(state.seats[0].away, true);
+  assert.equal(state.seats[states[0].view.you].away, true);
   assert.equal(Math.max(...state.view.tricks), 7);
 });
 
 test('a reset needs every person at the table, and one no is enough to stop it', async () => {
   const { url } = await listen({ resumeMs: 0, askAgainMs: 0 });
-  const { players: [ana, ben, cy, dee] } = await begin(url);
+  const { players: [ana, ben, cy, dee], states } = await begin(url);
+  const [a, b, c] = states.map((u) => u.view.you);
   const updates = [];
   ana.on('update', (u) => updates.push(u));
   let asked = until(dee, 'paused');
   ana.emit('reset');
-  assert.deepEqual((await asked).agreed, [0]);
+  assert.deepEqual((await asked).agreed, [a]);
   const second = until(dee, 'agreed', (v) => v.agreed.length === 3);
   ben.emit('reset', { agree: true });
   ben.emit('reset', { agree: true });
   cy.emit('reset', { agree: true });
-  assert.deepEqual((await second).agreed, [0, 1, 2]);
+  assert.deepEqual((await second).agreed, [a, b, c]);
   assert.equal(updates.length, 0);
   const no = until(ana, 'resumed');
   dee.emit('resume');
@@ -294,7 +391,7 @@ test('a reset needs every person at the table, and one no is enough to stop it',
 
 test('chat, emotes, the deck and the pause reach all four, and chat stays with bots at the table', async () => {
   const { url } = await listen({ resumeMs: 0 });
-  const { players } = await begin(url);
+  const { players, states } = await begin(url);
   for (const [event, data] of [['chat', { text: 'hi' }], ['emote', { id: '😂' }], ['deck', { deck: 'neon' }]]) {
     const heard = players.map((s) => until(s, event));
     players[2].emit(event, data);
@@ -302,11 +399,11 @@ test('chat, emotes, the deck and the pause reach all four, and chat stays with b
   }
   const paused = players.map((s) => until(s, 'paused'));
   players[3].emit('pause');
-  assert.deepEqual((await Promise.all(paused)).map((x) => x.by), [3, 3, 3, 3]);
-  const { players: [ana, ben] } = await begin(url, ['Ana', 'Ben']);
+  assert.deepEqual((await Promise.all(paused)).map((x) => x.by), SEATS.map(() => states[3].view.you));
+  const { players: [ana, ben], states: [first] } = await begin(url, ['Ana', 'Ben']);
   const heard = until(ben, 'chat');
   ana.emit('chat', { text: 'only us and bots' });
-  assert.equal((await heard).p, 0);
+  assert.equal((await heard).p, first.view.you);
 });
 
 test('a 1 vs 1 table saved before 2 vs 2 existed opens and plays on', async () => {
@@ -324,7 +421,7 @@ test('a 1 vs 1 table saved before 2 vs 2 existed opens and plays on', async () =
   const before = await until(socket, 'update');
   await old.hokm.handOff(1000);
   const [table] = await store.claim();
-  assert.ok(!('size' in table) && !('players' in table.match) && !('side' in table.seats[0]));
+  assert.ok(!('size' in table) && !('players' in table.match) );
   assert.equal(restoreMatch(table.match).players, 2);
   await save([table]);
   const fresh = await listen({ store, claimEveryMs: 20, resumeMs: 0, turnMs: 10 });

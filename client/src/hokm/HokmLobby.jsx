@@ -20,7 +20,8 @@ const HOW_TO = [
   'Made a mistake? Ask to reset the hand. The other player has to agree.',
 ];
 const TEAM_HOW_TO = [
-  'Partners sit opposite each other. Play goes to the right.',
+  "The first ace makes hakem. The other 3 draw on, and the next ace is hakem's partner.",
+  'Seats move so partners sit opposite each other. Play goes to the right.',
   'Hakem gets 5 cards and names hokm. Then everyone is dealt 13.',
   'If any player gets 5 cards with nothing above 10, all hands are dealt again.',
   'The first side to 7 tricks wins the hand. 7 to 0 is a kot and worth 2 points.',
@@ -49,24 +50,15 @@ function Fan() {
   );
 }
 
-function Sides({ waiting, onSwitch }) {
+function AtTable({ waiting: { seats, you } }) {
   const { t } = useLang();
-  const mine = waiting.seats[waiting.you].side;
   return (
-    <div className="hk-sides">
-      {[mine, 1 - mine].map((side) => {
-        const seated = waiting.seats.map((seat, p) => ({ ...seat, p })).filter((s) => s.side === side);
-        return (
-          <section key={side} className={side === mine ? 'hk-side-mine' : ''}>
-            <h2>{side === mine ? t('Your side') : t('Other side')}</h2>
-            <ul>
-              {seated.map((s) => <li key={s.p}>{s.p === waiting.you ? t('You') : s.name}{s.away && <em> {t('away')}</em>}</li>)}
-              {Array.from({ length: Math.max(0, 2 - seated.length) }, (_, i) => <li key={`free${i}`} className="hk-seat-free">{t('Free seat')}</li>)}
-            </ul>
-          </section>
-        );
-      })}
-      <button type="button" className="hk-btn" onClick={onSwitch}>{t('Change sides')}</button>
+    <div className="hk-seats">
+      <ul>
+        {seats.map((s, p) => <li key={p} className={p === you ? 'hk-seat-mine' : ''}>{p === you ? t('You') : s.name}{s.away && <em> {t('away')}</em>}</li>)}
+        {Array.from({ length: 4 - seats.length }, (_, i) => <li key={`free${i}`} className="hk-seat-free">{t('Free seat')}</li>)}
+      </ul>
+      <p className="hk-note">{t('The cards pick the teams when you start.')}</p>
     </div>
   );
 }
@@ -74,16 +66,14 @@ function Sides({ waiting, onSwitch }) {
 function TeamStart({ waiting, onStart }) {
   const { t } = useLang();
   const { seats, you } = waiting;
-  const uneven = seats.filter((s) => s.side === 0).length > 2 || seats.filter((s) => s.side === 1).length > 2;
   const away = seats.find((s) => s.away);
   let note = t('Waiting for {name} to start', { name: seats[0].name });
   if (you === 0) note = seats.length < 4 ? t('Bots take the free seats.') : t('Everyone is here.');
-  if (uneven) note = t('Too many on one side. Someone has to change.');
   if (away) note = t('Waiting for {name} to come back', { name: away.name });
   return (
     <>
       {you === 0 && (
-        <button type="button" className="hk-btn hk-btn-main" disabled={uneven || Boolean(away)} onClick={onStart}>
+        <button type="button" className="hk-btn hk-btn-main" disabled={Boolean(away)} onClick={onStart}>
           {seats.length === 1 ? t('Start with 3 bots') : t('Start')}
         </button>
       )}
@@ -120,7 +110,7 @@ function Waiting({ waiting, socket, onLeave }) {
       <button type="button" className={`hk-btn ${teams ? '' : 'hk-btn-main'}`} onClick={share}>{copied ? t('Link copied') : t('Send the link')}</button>
       {teams ? (
         <>
-          <Sides waiting={waiting} onSwitch={() => socket.emit('side')} />
+          <AtTable waiting={waiting} />
           <TeamStart waiting={waiting} onStart={() => { unlockSound(); socket.emit('start'); }} />
         </>
       ) : (

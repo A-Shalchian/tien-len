@@ -214,36 +214,28 @@
 
 .hk-waiting { text-align: center; }
 
-.hk-sides {
+.hk-seats ul {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  margin-bottom: 10px;
+  list-style: none;
 }
 
-.hk-sides section {
-  min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--hk-line);
-  border-radius: 14px;
-}
-
-.hk-sides .hk-side-mine { border-color: var(--hk-turquoise); background: rgba(47, 181, 170, 0.16); }
-.hk-sides h2 { margin-bottom: 8px; color: var(--hk-soft); font-size: 0.88rem; font-weight: 400; }
-.hk-sides ul { display: grid; gap: 6px; list-style: none; }
-
-.hk-sides li {
+.hk-seats li {
   overflow: hidden;
-  padding: 8px 6px;
-  border-radius: 10px;
+  padding: 11px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
   background: rgba(7, 22, 49, 0.6);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.hk-sides em { color: var(--hk-soft); font-size: 0.8rem; font-weight: 400; }
-.hk-sides .hk-seat-free { background: rgba(7, 22, 49, 0.3); color: var(--hk-soft); font-weight: 400; }
-.hk-sides .hk-btn { grid-column: 1 / -1; }
+.hk-seats em { color: var(--hk-soft); font-size: 0.8rem; font-weight: 400; }
+.hk-seats .hk-seat-mine { border-color: var(--hk-turquoise); background: rgba(47, 181, 170, 0.16); }
+.hk-seats .hk-seat-free { border: 1px dashed var(--hk-line); background: none; color: var(--hk-soft); font-weight: 400; }
 
 .hk-code {
   font: 800 3.4rem 'Bricolage Grotesque', system-ui, sans-serif;
@@ -1423,6 +1415,60 @@
 .hk-team-scores .hk-pips i { width: 6px; height: 6px; border-width: 1px; }
 .hk-team-scores b { line-height: 1; }
 
+.hk-drawing { border-color: var(--hk-turquoise); animation: hk-drawing 1.1s ease-in-out infinite alternate; }
+.hk-out { opacity: 0.6; }
+.hk-ours { border-color: var(--hk-turquoise); background: #0f6f6d; }
+.hk-theirs { border-color: var(--hk-red); background: #8c1d2c; }
+.hk-ours em, .hk-theirs em { color: inherit; }
+
+.hk-draw-note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 62px);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border: 1px solid var(--hk-turquoise);
+  border-radius: 18px;
+  background: rgba(7, 22, 49, 0.88);
+  text-align: center;
+  pointer-events: none;
+}
+
+.hk-teams {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 62px);
+  width: min(340px, calc(100% - 24px));
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hk-teams p {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #0f6f6d;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  font: 800 1.15rem 'Bricolage Grotesque', system-ui, sans-serif;
+  animation: hk-side-in 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.hk-teams p + p { background: #8c1d2c; animation-name: hk-side-in-right; animation-delay: 0.18s; }
+.hk-teams span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hk-teams span:first-child { text-align: right; }
+.hk-teams i { font-style: normal; opacity: 0.7; }
+
+@keyframes hk-drawing { to { box-shadow: 0 0 0 4px rgba(47, 181, 170, 0.35); } }
+@keyframes hk-side-in { from { transform: translateX(-60%); opacity: 0; } }
+@keyframes hk-side-in-right { from { transform: translateX(60%); opacity: 0; } }
+
 .hk-four .hk-plate-them { top: calc(max(8px, env(safe-area-inset-top)) + 58px); }
 .hk-four .hk-trump { top: calc(max(8px, env(safe-area-inset-top)) + 58px); }
 .hk-four .hk-reset { right: auto; left: 12px; top: calc(max(8px, env(safe-area-inset-top)) + 108px); }
@@ -1502,10 +1548,13 @@
   .hk-thrown .hk-suit { width: 20px; }
   .hk-double { right: 84px; top: 62px; }
   .hk-effect .hk-suit { width: 84px; padding: 14px; }
+  .hk-draw-note { bottom: 8px; max-width: calc(100% - 340px); padding: 6px 14px; font-size: 0.9rem; }
+  .hk-teams { bottom: 8px; width: min(400px, calc(100% - 340px)); gap: 5px; }
+  .hk-teams p { padding: 5px 12px; font-size: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hk-fan-card, .hk-crown, .hk-trump, .hk-suits button, .hk-result, .hk-effect, .hk-powers button, .hk-sheet, .hk-chat, .hk-bubble, .hk-pop, .hk-pop i, .hk-countdown,
-  .hk-pick, .hk-aim, .hk-chips li, .hk-double, .hk-mist, .hk-cast .hk-power-icon { animation: none; }
+  .hk-drawing, .hk-teams p, .hk-pick, .hk-aim, .hk-chips li, .hk-double, .hk-mist, .hk-cast .hk-power-icon { animation: none; }
   .hk-fx { display: none; }
 }

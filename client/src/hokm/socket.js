@@ -4,7 +4,7 @@ const SERVER_URL = import.meta.env.VITE_SERVER_URL || globalThis.location?.origi
 
 export const fresh = () => globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
-function stored(storage, name) {
+export function stored(storage, name) {
   try {
     let value = window[storage].getItem(name);
     if (!value) {

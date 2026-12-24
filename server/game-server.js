@@ -769,7 +769,7 @@ export function createGameServer(io, deps) {
   function changeLook(socket, name, value, isKnown) {
     const room = getRoomBySocket(socket.id);
     const seat = seatOf(room, socket.id);
-    if (!seat || !isKnown(value) || room[name] === value || cooling(socket.data, 'lookAt', LOOK_COOLDOWN_MS)) return;
+    if (!seat || !isKnown(value) || room[name] === value || cooling(socket.data, `${name}At`, LOOK_COOLDOWN_MS)) return;
     room[name] = value;
     emitToHumans(room, name, { [name]: value, by: seat.id, name: seat.nickname });
   }
@@ -953,7 +953,7 @@ export function createGameServer(io, deps) {
     on(socket, 'rejoin', ({ playing }) => {
       if (getRoomBySocket(socket.id) || returnToSeat(socket)) return;
       if (claiming) seeking.set(socket, playing === true);
-      socket.emit('rejoin-none');
+      socket.emit('rejoin-none', { searching: claiming });
     });
 
     on(socket, 'find-match', async ({ bet, maxPlayers }) => {

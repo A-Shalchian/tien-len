@@ -161,12 +161,12 @@ test('cards and cloth change for the whole table, with a wait between changes', 
   assert.equal(starts[0].cloth, 'lacquer');
   ben.emit('deck', { deck: 'nope' });
   ben.emit('deck', { deck: 'lotus' });
-  ben.emit('cloth', { cloth: 'jade' });
+  ben.emit('deck', { deck: 'tet' });
   ana.emit('cloth', { cloth: 'night' });
   assert.deepEqual(await until(ana, 'deck'), { deck: 'lotus', by: starts[1].you, name: 'Ben' });
   assert.deepEqual(await until(ben, 'cloth'), { cloth: 'night', by: starts[0].you, name: 'Ana' });
   await wait(50);
-  assert.equal(heard(ana, 'cloth').filter((c) => c.cloth === 'jade').length, 0);
+  assert.equal(heard(ana, 'deck').filter((c) => c.deck === 'tet').length, 0);
 });
 
 test('a pause stops the clock and every play until someone resumes', async () => {

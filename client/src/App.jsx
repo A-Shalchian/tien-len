@@ -6,7 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { SITE_NAME } from './utils/site.js';
 import { splitPath, isPublicPath } from './i18n/routes.js';
 
-const GameApp = lazy(() => import('./GameApp.jsx'));
+const TienLenApp = lazy(() => import('./tienlen/TienLenApp.jsx'));
 const ScoreTracker = lazy(() => import('./pages/ScoreTracker.jsx'));
 const Privacy = lazy(() => import('./pages/Privacy.jsx'));
 const Terms = lazy(() => import('./pages/Terms.jsx'));
@@ -35,7 +35,7 @@ function Page({ path }) {
   if (path === '/admin/emotes') return <EmoteReview />;
   const profileMatch = path.match(/^\/u\/([A-Za-z0-9_-]+)$/);
   if (profileMatch) return <Profile userId={profileMatch[1]} />;
-  if (path === '/play' || ROOM_PATH.test(path)) return <GameApp />;
+  if (path === '/play' || ROOM_PATH.test(path)) return <TienLenApp />;
   if (HOKM_PATH.test(path)) return <HokmApp />;
   if (REPLAY_PATH.test(path)) return <ReplayPage id={path.match(REPLAY_PATH)[1]} />;
   return <NotFound />;

@@ -2,6 +2,7 @@ import express from 'express';
 import { pool, transaction } from './db.js';
 import { getUser, isAdmin, cleanImage, cleanName, publicName } from './auth.js';
 import { stripControls } from './names.js';
+import { createQuota, SLOW_DOWN } from './security.js';
 import { rememberFormerAccount } from './former-accounts.js';
 import { getBalance, chipClaims, claimDaily, claimRefill } from './chips.js';
 import { gameChips } from './game/payout.js';
@@ -289,9 +290,12 @@ router.patch('/me/settings', handle(async (req, res) => {
   res.json({ profile: await loadProfile(user.id) });
 }));
 
+const mayExport = createQuota(10, 3600000);
+
 router.get('/me/export', handle(async (req, res) => {
   const user = await getUser(req);
   if (!user) return res.status(401).json({ error: 'Sign in with Google to continue.' });
+  if (!mayExport(user.id)) return res.status(429).json({ error: SLOW_DOWN });
   const profile = await loadProfile(user.id);
   const [sessions, ledger, logins, history] = await Promise.all([
     pool.query(

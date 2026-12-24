@@ -5,7 +5,7 @@ import {
   packRoom, unpackRoom, everyoneBack,
   leaveSeat, rejoinSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,
   joinMatchmaking, leaveMatchmaking, drainMatchmaking, rooms,
-  listOpenRooms, busyReason, closeRoom, liveSnapshot, STILL_FINISHING, roomsHostedBy, roomsOpenedFrom, REJOIN_GRACE_MS,
+  listOpenRooms, busyReason, closeRoom, liveSnapshot, NO_ROOM, STILL_FINISHING, roomsHostedBy, roomsOpenedFrom, REJOIN_GRACE_MS,
 } from './rooms.js';
 import { playCards, pass, getGameState, mustPlay3S } from './game/engine.js';
 import { findBotPlay } from './game/bot.js';
@@ -28,6 +28,8 @@ export const DEFAULT_LIMITS = {
   rooms: 5,
   roomWindowMs: 10000,
   addressRooms: 30,
+  wrongCodes: 10,
+  wrongCodeWindowMs: 60000,
   openRooms: 25,
   connections: 30,
   connectionWindowMs: 60000,
@@ -64,6 +66,11 @@ export function allow(store, name, limit, windowMs) {
   }
   bucket.count += 1;
   return bucket.count <= limit;
+}
+
+export function isSpent(store, name, limit) {
+  const bucket = store?.[name];
+  return Boolean(bucket) && Date.now() < bucket.reset && bucket.count >= limit;
 }
 
 function cardList(value) {
@@ -656,6 +663,11 @@ export function createGameServer(io, deps) {
         socket.emit('join-error', { error: UPDATING });
         return;
       }
+      const address = addressOf(socket);
+      if (isSpent(addresses.get(address), 'wrongCodes', limits.wrongCodes)) {
+        socket.emit('join-error', { error: SLOW_DOWN });
+        return;
+      }
       leaveMatchmaking(socket.id);
       const code = text(roomCode, 8).toUpperCase();
       const current = getRoomBySocket(socket.id);
@@ -663,6 +675,7 @@ export function createGameServer(io, deps) {
       const result = joinRoom(code, connOf(socket, text(nickname, 40)));
 
       if (result.error) {
+        if (result.error === NO_ROOM) allowAddress(address, 'wrongCodes', limits.wrongCodes, limits.wrongCodeWindowMs);
         socket.emit('join-error', { error: result.error });
         return;
       }

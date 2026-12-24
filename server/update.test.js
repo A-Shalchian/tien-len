@@ -29,7 +29,7 @@ async function listen(deps = {}) {
     getBalance: async () => 5000,
     recordOnlineHand: async () => {},
     onError: (err, where) => errors.push(`${where}: ${err.stack}`),
-    limits: { events: 1e6, rooms: 1e6, addressRooms: 1e6, openRooms: 1e6, connections: 1e6 },
+    limits: { events: 1e6, rooms: 1e6, addressRooms: 1e6, wrongCodes: 1e6, openRooms: 1e6, connections: 1e6 },
     botDelay: () => 1,
     claimEveryMs: 10,
     ...deps,

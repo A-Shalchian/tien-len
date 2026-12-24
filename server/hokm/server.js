@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { allow, UPDATING } from '../game-server.js';
-import { sanitizeNickname } from '../rooms.js';
+import { allow, isSpent, UPDATING } from '../game-server.js';
+import { sanitizeNickname, NO_ROOM } from '../rooms.js';
 import { clientIp, SLOW_DOWN } from '../security.js';
 import { animationMs, TURN_MS, NEXT_HAND_MS, HURRY_MS, PICK_MS, RESUME_MS, RESET_VOTE_MS } from '../../client/src/hokm/timing.js';
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
@@ -15,7 +15,7 @@ import { botAction, botPower } from './bot.js';
 const MAX_ROOMS = 300;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const BOT_NAMES = ['Rostam', 'Shirin', 'Cyrus', 'Laleh', 'Babak', 'Yalda'];
-const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, roomWindowMs: 10000, connections: 30, connectionWindowMs: 60000, openRooms: 25 };
+const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, addressRooms: 30, roomWindowMs: 10000, wrongCodes: 10, wrongCodeWindowMs: 60000, connections: 30, connectionWindowMs: 60000, openRooms: 25 };
 const ROOM_EVENTS = ['create', 'join'];
 const EMOTE_COOLDOWN_MS = 800;
 const DECK_COOLDOWN_MS = 1000;
@@ -596,8 +596,13 @@ export function createHokmServer(io, deps = {}) {
     },
 
     join(socket, { code, nickname }) {
+      const { ip } = socket.data;
+      if (isSpent(visitors.get(ip), 'wrongCodes', limits.wrongCodes)) return socket.emit('problem', { error: SLOW_DOWN });
       const room = rooms.get(typeof code === 'string' ? code.slice(0, 8).toUpperCase() : '');
-      if (!room) return socket.emit('problem', { error: 'Room not found' });
+      if (!room) {
+        allowVisitor(ip, 'wrongCodes', limits.wrongCodes, limits.wrongCodeWindowMs);
+        return socket.emit('problem', { error: NO_ROOM });
+      }
       if (roomOfSocket.get(socket.id) === room) return undefined;
       const mine = ownSeat(room, socket);
       if (!mine && draining) return socket.emit('problem', { error: UPDATING });
@@ -761,7 +766,8 @@ export function createHokmServer(io, deps = {}) {
       socket.on(event, (data) => safely(event, () => {
         if (handedOff) return;
         if (!allow(socket.data, 'events', limits.events, limits.eventWindowMs)) return;
-        if (ROOM_EVENTS.includes(event) && !allowVisitor(socket.data.ip, 'rooms', limits.rooms, limits.roomWindowMs)) {
+        if (ROOM_EVENTS.includes(event) && !(allow(socket.data, 'rooms', limits.rooms, limits.roomWindowMs)
+          && allowVisitor(socket.data.ip, 'rooms', limits.addressRooms, limits.roomWindowMs))) {
           socket.emit('problem', { error: SLOW_DOWN });
           return;
         }

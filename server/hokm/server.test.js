@@ -801,7 +801,7 @@ test('an update during the vote ends it as a no and the clock goes on', async ()
 });
 
 test('one address can keep only so many tables open', async () => {
-  const { url: small } = await listen({ limits: { events: 1e6, rooms: 1e6, connections: 1e6, openRooms: 2 } });
+  const { url: small } = await listen({ limits: { events: 1e6, rooms: 1e6, addressRooms: 1e6, wrongCodes: 1e6, connections: 1e6, openRooms: 2 } });
   for (let i = 0; i < 2; i++) {
     const socket = await client(small);
     socket.emit('create', {});

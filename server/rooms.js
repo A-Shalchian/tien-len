@@ -2,17 +2,18 @@ import crypto from 'crypto';
 import { createGame, dealHand } from './game/engine.js';
 import { createBotId, pickBotName } from './game/bot.js';
 import { minBalance } from './game/payout.js';
-import { stripControls } from './names.js';
+import { shortText } from './names.js';
 
 export const REJOIN_GRACE_MS = 60000;
 export const MAX_ROOMS = 500;
+export const NO_ROOM = 'Room not found';
 
 const rooms = new Map();
 const socketToRoom = new Map();
 
 export function sanitizeNickname(name) {
   const raw = typeof name === 'string' ? name : '';
-  return stripControls(raw).replace(/[<>&"'/]/g, '').trim().slice(0, 20) || 'Player';
+  return shortText(raw.replace(/[<>&"'/]/g, ''), 20) || 'Player';
 }
 
 function generateCode() {
@@ -85,7 +86,7 @@ function roomsOpenedFrom(ip) {
 
 function joinRoom(code, conn) {
   const room = rooms.get(code);
-  if (!room || room.ranked) return { error: 'Room not found' };
+  if (!room || room.ranked) return { error: NO_ROOM };
   if (room.game) return { error: 'Game already in progress' };
   if (seatOf(room, conn.socketId)) return { error: 'Already in room' };
 
@@ -105,7 +106,7 @@ function joinRoom(code, conn) {
 
 function startManually(socketId) {
   const room = getRoomBySocket(socketId);
-  if (!room) return { error: 'Room not found' };
+  if (!room) return { error: NO_ROOM };
   if (room.host !== seatOf(room, socketId)?.id) return { error: 'Only the host can start the game' };
   if (room.game) return { error: 'Game already in progress' };
 

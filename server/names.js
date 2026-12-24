@@ -2,12 +2,21 @@ export function cleanImage(url) {
   return typeof url === 'string' && url.startsWith('https://lh3.googleusercontent.com/') ? url : null;
 }
 
+const HIDDEN = /[\p{Cc}\p{Cs}\u00ad\u061c\u115f\u1160\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\u{e0000}-\u{e007f}]/gu;
+const PILED_MARKS = /(\p{Mn}{4})\p{Mn}+/gu;
+const VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
+
 export function stripControls(text) {
-  return text.replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, '');
+  const clean = text.replace(HIDDEN, '').replace(PILED_MARKS, '$1');
+  return VISIBLE.test(clean) ? clean : '';
+}
+
+export function shortText(text, max) {
+  return stripControls(stripControls(String(text ?? '')).trim().slice(0, max));
 }
 
 export function cleanName(name) {
-  return typeof name === 'string' ? stripControls(name).trim().slice(0, 40) || 'Player' : 'Player';
+  return (typeof name === 'string' && shortText(name, 40)) || 'Player';
 }
 
 export function publicName(displayName, googleName) {

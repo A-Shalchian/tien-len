@@ -3,12 +3,21 @@ import crypto from 'crypto';
 import { pool, transaction } from './db.js';
 import { getUser, cleanImage, cleanName } from './auth.js';
 import { hasAcceptedTerms } from './profile.js';
+import { shortText } from './names.js';
+import { createQuota } from './security.js';
 import { gameChips } from './game/payout.js';
 import { HOKM_DEFAULTS, HOKM_TARGETS, MAX_KOT, hokmSides, isHokm } from '../client/src/utils/hokmScoring.js';
 import { DEFAULT_PLACE_POINTS, DEFAULT_PENALTIES, gameDeltas } from '../client/src/utils/scoring.js';
 
 const DEFAULT_CHIP_RATE = 10;
 const MAX_CHOPS = 50;
+const MAX_SESSIONS = 200;
+const MAX_GAMES = 1000;
+const MAX_RULE_POINTS = 100000;
+const DAY = 24 * 3600 * 1000;
+const maySaveGame = createQuota(500, DAY);
+const mayOpenSession = createQuota(50, DAY);
+const TOO_MUCH_TODAY = 'You saved a lot today. Try again tomorrow.';
 
 function newId(bytes = 6) {
   return crypto.randomBytes(bytes).toString('hex');
@@ -17,6 +26,10 @@ function newId(bytes = 6) {
 function toInt(value, fallback) {
   const n = Number(value);
   return Number.isInteger(n) ? n : fallback;
+}
+
+function rulePoints(value, fallback) {
+  return Math.min(MAX_RULE_POINTS, Math.max(-MAX_RULE_POINTS, toInt(value, fallback)));
 }
 
 function cleanHokmRules(input, base) {
@@ -32,11 +45,11 @@ export function cleanRules(input, playerCount, previous) {
   if (isHokm(previous || input)) return cleanHokmRules(input, previous || HOKM_DEFAULTS);
   const base = previous || { place: DEFAULT_PLACE_POINTS[playerCount], ...DEFAULT_PENALTIES };
   const place = Array.isArray(input?.place) && input.place.length === playerCount
-    ? input.place.map((v, i) => toInt(v, base.place[i]))
+    ? input.place.map((v, i) => rulePoints(v, base.place[i]))
     : base.place;
   const rules = { place };
   for (const key of Object.keys(DEFAULT_PENALTIES)) {
-    rules[key] = Math.max(0, toInt(input?.[key], base[key] ?? DEFAULT_PENALTIES[key]));
+    rules[key] = Math.max(0, rulePoints(input?.[key], base[key] ?? DEFAULT_PENALTIES[key]));
   }
   return rules;
 }
@@ -249,7 +262,7 @@ router.get('/sessions', requireUser(async (req, res, user) => {
 
 router.post('/sessions', requireUser(async (req, res, user) => {
   const players = (Array.isArray(req.body?.players) ? req.body.players : [])
-    .map((p) => String(p).trim().slice(0, 20))
+    .map((p) => shortText(p, 20))
     .filter(Boolean);
   if (players.length < 2 || players.length > 4) {
     return res.status(400).json({ error: 'Need 2 to 4 players' });
@@ -261,8 +274,11 @@ router.post('/sessions', requireUser(async (req, res, user) => {
     return res.status(400).json({ error: 'Player names must be different' });
   }
   const meIndex = toInt(req.body?.me, -1);
-  const name = String(req.body?.name || '').trim().slice(0, 40)
+  const name = shortText(req.body?.name, 40)
     || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const { rows: led } = await pool.query('select count(*)::int as count from tracker_sessions where leader_id = $1', [user.id]);
+  if (led[0].count >= MAX_SESSIONS) return res.status(409).json({ error: `You can lead at most ${MAX_SESSIONS} sessions. Delete an old one first.` });
+  if (!mayOpenSession(user.id)) return res.status(429).json({ error: TOO_MUCH_TODAY });
   const id = newId();
 
   await transaction(async (db) => {
@@ -293,7 +309,7 @@ router.patch('/sessions/:id', requireUser(async (req, res, user) => {
   if (!s) return res.status(404).json({ error: 'Session not found' });
   if (!s.is_leader) return res.status(403).json({ error: 'Only the session leader can change settings.' });
   const players = await loadPlayers(s.id);
-  const name = req.body?.name !== undefined ? String(req.body.name).trim().slice(0, 40) || s.name : s.name;
+  const name = req.body?.name !== undefined ? shortText(req.body.name, 40) || s.name : s.name;
   const rules = req.body?.rules ? cleanRules(req.body.rules, players.length, s.rules) : s.rules;
   const chipRate = req.body?.chipRate !== undefined ? cleanChipRate(req.body.chipRate, s.chip_rate) : s.chip_rate;
   await pool.query(
@@ -319,6 +335,10 @@ router.post('/sessions/:id/games', requireUser(async (req, res, user) => {
   const names = players.map((p) => p.name);
   const { game, error } = validateGame(names, s.rules, req.body || {});
   if (error) return res.status(400).json({ error });
+
+  const { rows: saved } = await pool.query('select count(*)::int as count from games where session_id = $1', [s.id]);
+  if (saved[0].count >= MAX_GAMES) return res.status(409).json({ error: `This session is full (${MAX_GAMES} games). Start a new one.` });
+  if (!maySaveGame(user.id)) return res.status(429).json({ error: TOO_MUCH_TODAY });
 
   const clientId = typeof req.body?.clientId === 'string' ? req.body.clientId.slice(0, 64) : null;
   await pool.query(

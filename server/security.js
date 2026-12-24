@@ -75,9 +75,19 @@ export function clientIp(headers, fallback) {
   return homeNetwork(typeof cf === 'string' && cf ? cf : fallback || 'unknown');
 }
 
-export function limitOpenConnections(io, max = 100) {
+export function limitOpenConnections(io, max = 100, { total = 2000, messages = 200, windowMs = 5000 } = {}) {
   const open = new Map();
   io.engine.on('connection', (conn) => {
+    let received = 0;
+    let since = Date.now();
+    conn.on('packet', () => {
+      if (Date.now() - since >= windowMs) {
+        received = 0;
+        since = Date.now();
+      }
+      received += 1;
+      if (received > messages) conn.close();
+    });
     const ip = clientIp(conn.request.headers, conn.remoteAddress);
     const count = (open.get(ip) ?? 0) + 1;
     open.set(ip, count);
@@ -86,7 +96,7 @@ export function limitOpenConnections(io, max = 100) {
       if (left > 0) open.set(ip, left);
       else open.delete(ip);
     });
-    if (count > max) conn.close();
+    if (count > max || io.engine.clientsCount > total) conn.close();
   });
 }
 
@@ -99,7 +109,7 @@ export function smallJson(req, res, next) {
   });
 }
 
-function limiter(limit) {
+function limiter(limit, options) {
   return rateLimit({
     windowMs: 60000,
     limit,
@@ -108,9 +118,26 @@ function limiter(limit) {
     keyGenerator: (req) => clientIp(req.headers, req.ip),
     message: { error: SLOW_DOWN },
     validate: false,
+    ...options,
   });
 }
 
+export function createQuota(limit, windowMs) {
+  const users = new Map();
+  return (userId) => {
+    const now = Date.now();
+    if (users.size > 5000) for (const [id, use] of users) if (now >= use.reset) users.delete(id);
+    const use = users.get(userId);
+    if (!use || now >= use.reset) {
+      users.set(userId, { count: 1, reset: now + windowMs });
+      return true;
+    }
+    use.count += 1;
+    return use.count <= limit;
+  };
+}
+
 export const authLimiter = limiter(30);
-export const inviteLimiter = limiter(10);
+export const inviteLimiter = limiter(40);
 export const apiLimiter = limiter(300);
+export const pageLimiter = limiter(1200, { standardHeaders: false });

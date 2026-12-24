@@ -52,6 +52,10 @@ export default {
   'Play does not beat the current cards on the table': 'Bài của bạn phải lớn hơn bài trên bàn',
   "Can't pass when you start the round": 'Bạn mở vòng nên không bỏ lượt được',
 
+  'You saved a lot today. Try again tomorrow.': 'Hôm nay bạn đã lưu quá nhiều. Ngày mai thử lại nhé.',
+  'You can lead at most 200 sessions. Delete an old one first.': 'Bạn chỉ làm chủ được tối đa 200 phiên. Hãy xóa một phiên cũ trước.',
+  'This session is full (1000 games). Start a new one.': 'Phiên này đã đầy (1000 ván). Hãy tạo phiên mới.',
+  'Your network has downloaded too much from this site. Try again later.': 'Mạng của bạn đã tải quá nhiều từ trang này. Thử lại sau nhé.',
   'Need 2 to 4 players': 'Cần từ 2 đến 4 người chơi',
   'Player names must be different': 'Tên người chơi không được trùng nhau',
   'Session not found': 'Không tìm thấy phiên',

@@ -16,9 +16,10 @@ import { createEmoteStore } from './emotes.js';
 import { createCleanup } from './cleanup.js';
 import { pool } from './db.js';
 import {
-  securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, smallJson, authLimiter, inviteLimiter, apiLimiter,
+  clientIp, securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, smallJson, authLimiter, inviteLimiter, apiLimiter, pageLimiter,
 } from './security.js';
 import { createSeo } from './seo.js';
+import { createTraffic } from './traffic.js';
 import { isOldAddress, sendToNewAddress } from './old-address.js';
 import { migrate } from './migrate.js';
 
@@ -37,6 +38,8 @@ app.set('trust proxy', 1);
 app.use(securityHeaders());
 app.use(cors({ origin: allowedOrigins() }));
 app.get('/healthz', (req, res) => res.json({ ok: true }));
+const traffic = createTraffic();
+app.use(traffic.pages, pageLimiter);
 app.use(sendToNewAddress());
 app.use(createSeo(clientDist));
 app.use(express.static(clientDist, { index: false }));
@@ -53,9 +56,11 @@ const io = new Server(httpServer, {
     origin: allowedOrigins(),
     methods: ['GET', 'POST'],
   },
-  allowRequest: (req, callback) => callback(null, isAllowedOrigin(req.headers.origin) || isOldAddress(req.headers.origin)),
+  allowRequest: (req, callback) => callback(null, (isAllowedOrigin(req.headers.origin) || isOldAddress(req.headers.origin))
+    && !traffic.isUsedUp(clientIp(req.headers, req.socket.remoteAddress))),
 });
 limitOpenConnections(io);
+traffic.sockets(io);
 
 async function loadPlayer(userId) {
   const profile = await loadProfile(userId);

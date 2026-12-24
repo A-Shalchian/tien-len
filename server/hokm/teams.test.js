@@ -245,7 +245,7 @@ test('play again draws hakem and teams again, and seats, hands and chat stay wit
   const names = ['Ana', 'Ben', 'Cy', 'Dee'];
   let moved = 0;
   for (let round = 0; round < 8 && moved < 1; round++) {
-    const { url, hokm } = await listen({ turnMs: 3, limits: { events: 1e6, rooms: 1e6, connections: 1e6 } });
+    const { url, hokm } = await listen({ turnMs: 3, limits: { events: 1e6, rooms: 1e6, addressRooms: 1e6, wrongCodes: 1e6, connections: 1e6 } });
     const { players } = await begin(url);
     const ends = players.map((s) => until(s, 'update', (u) => u.view.phase === 'matchOver', 20000));
     const heard = players.map((s) => until(s, 'chat', (m) => m.text === 'from Dee'));

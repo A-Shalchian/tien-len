@@ -419,7 +419,12 @@ function Site({ plan, health, server }) {
     <div className="dash-two">
       <section className="st-card dash-block">
         <h2 className="st-strong">{t('Free plan this month')}</h2>
-        <Meter label={t('Data sent')} meter={plan.data} value={of(size(locale, plan.data.used), '5 GB')} />
+        <Meter
+          label={t('Data sent')}
+          meter={plan.data}
+          value={of(size(locale, plan.data.used), '5 GB')}
+          note={t('This server only. Other services on the same Render account use the same 5 GB, so the real total can be higher.')}
+        />
         <Meter label={t('Database size')} meter={plan.database} value={of(size(locale, plan.database.used), '1 GB')} />
         <Meter
           label={t('Hours awake')}

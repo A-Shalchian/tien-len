@@ -80,6 +80,7 @@ export default {
   '{used} of {limit}': '{used} trên {limit}',
   'Free plan this month': 'Gói miễn phí tháng này',
   'Data sent': 'Dữ liệu đã gửi',
+  'This server only. Other services on the same Render account use the same 5 GB, so the real total can be higher.': 'Chỉ tính máy chủ này. Các dịch vụ khác trên cùng tài khoản Render dùng chung 5 GB này, nên tổng thật có thể cao hơn.',
   'Database size': 'Dung lượng cơ sở dữ liệu',
   'Hours awake': 'Số giờ hoạt động',
   'This server only. Other services on the same Render account use the same 750 hours, so the real total can be higher.': 'Chỉ tính máy chủ này. Các dịch vụ khác trên cùng tài khoản Render dùng chung 750 giờ này, nên tổng thật có thể cao hơn.',

@@ -1,4 +1,5 @@
 import { isIPv6 } from 'net';
+import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 
@@ -86,6 +87,15 @@ export function limitOpenConnections(io, max = 100) {
       else open.delete(ip);
     });
     if (count > max) conn.close();
+  });
+}
+
+const parseSmallJson = express.json({ limit: '8kb', type: () => true });
+
+export function smallJson(req, res, next) {
+  parseSmallJson(req, res, (err) => {
+    if (err) res.status(err.status || 400).json({ error: 'That request is not valid.' });
+    else next();
   });
 }
 

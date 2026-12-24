@@ -1,11 +1,12 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'http';
+import express from 'express';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
 import { createGameServer } from './game-server.js';
 import { rooms, sanitizeNickname } from './rooms.js';
-import { clientIp, limitOpenConnections, SLOW_DOWN } from './security.js';
+import { clientIp, limitOpenConnections, smallJson, SLOW_DOWN } from './security.js';
 import { recordOnlineHand } from './chips.js';
 
 const sockets = [];
@@ -204,4 +205,31 @@ test('a recorded game cannot carry an endless list of chops', async () => {
   });
   assert.equal(game(4).game.chops.length, 4);
   assert.equal(game(3000).error, 'Invalid chop');
+});
+
+test('sign-in requests with a big body are refused and small ones still arrive', async () => {
+  const app = express();
+  app.use(smallJson, (req, res) => res.json(req.body));
+  const http = createServer(app);
+  await new Promise((resolve) => http.listen(0, resolve));
+  servers.push(() => http.close());
+  const send = (body, type) => fetch(`http://localhost:${http.address().port}`, { method: 'POST', body, headers: { 'content-type': type } });
+
+  assert.deepEqual(await (await send('{"provider":"google"}', 'application/json')).json(), { provider: 'google' });
+  const big = JSON.stringify({ x: 'a'.repeat(20000) });
+  assert.equal((await send(big, 'application/json')).status, 413);
+  assert.equal((await send(big, 'text/plain')).status, 413);
+  assert.equal((await send('x=1', 'application/x-www-form-urlencoded')).status, 400);
+});
+
+test('cleanup runs after sign-in requests, but not more often than allowed', async () => {
+  const { createCleanup } = await import('./cleanup.js');
+  let runs = 0;
+  const { afterRequest } = createCleanup([async () => { runs += 1; }], 60000);
+  const visit = (method) => afterRequest({ method }, { once: (event, fn) => fn() }, () => {});
+  visit('GET');
+  assert.equal(runs, 0);
+  visit('POST');
+  visit('POST');
+  assert.equal(runs, 1);
 });

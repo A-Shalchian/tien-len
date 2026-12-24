@@ -13,10 +13,10 @@ import { createHokmServer } from './hokm/server.js';
 import { pageVersion } from './hokm/version.js';
 import { createTableStore } from './table-store.js';
 import { createEmoteStore } from './emotes.js';
-import { eraseOldFormerAccounts } from './former-accounts.js';
+import { createCleanup } from './cleanup.js';
 import { pool } from './db.js';
 import {
-  securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, authLimiter, inviteLimiter, apiLimiter,
+  securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, smallJson, authLimiter, inviteLimiter, apiLimiter,
 } from './security.js';
 import { createSeo } from './seo.js';
 import { isOldAddress, sendToNewAddress } from './old-address.js';
@@ -40,7 +40,8 @@ app.get('/healthz', (req, res) => res.json({ ok: true }));
 app.use(sendToNewAddress());
 app.use(createSeo(clientDist));
 app.use(express.static(clientDist, { index: false }));
-app.use('/api/auth', authLimiter);
+const cleanup = createCleanup();
+app.use('/api/auth', authLimiter, smallJson, cleanup.afterRequest);
 app.use('/api/join', inviteLimiter);
 app.use('/api', apiLimiter);
 app.all('/api/auth/*', toNodeHandler(auth));
@@ -85,10 +86,8 @@ app.get('*', (req, res) => {
 const PORT = process.env.PORT || 3001;
 await migrate();
 await emotes.load();
-await eraseOldFormerAccounts();
-setInterval(() => {
-  eraseOldFormerAccounts().catch((err) => console.error('Could not erase old former accounts', err));
-}, 3600000).unref();
+await cleanup.run();
+cleanup.start();
 const site = process.env.RENDER_SERVICE_ID || 'local';
 game = createGameServer(io, {
   getUser: getUserFromHeaders,

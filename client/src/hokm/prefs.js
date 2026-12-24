@@ -1,4 +1,5 @@
 import { DEFAULT_DECK, isDeck } from './decks.js';
+import { readLayout } from './layout.js';
 
 function read(key) {
   try {
@@ -36,6 +37,8 @@ export function saveSeen(code, id) {
 
 export const savedDeck = () => (isDeck(read('hokm-deck')) ? read('hokm-deck') : DEFAULT_DECK);
 export const saveDeck = (id) => write('hokm-deck', id);
+export const savedLayout = () => readLayout(read('hokm-layout'));
+export const saveLayout = (layout) => write('hokm-layout', JSON.stringify(layout));
 export const savedChaos = () => read('hokm-chaos') === 'true';
 export const savedTeams = () => read('hokm-teams') === 'true';
 export const saveTeams = (on) => write('hokm-teams', String(on));

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
 import { HokmScene } from './scene.js';
 import { TURN_MS } from './timing.js';
@@ -13,7 +13,10 @@ import { AimPanel, DoubleBadge, NEEDS_CARDS, PickPanel, PowerButtons, whyNot } f
 import { EmoteSheet, EmotePop } from './EmoteSheet.jsx';
 import DeckPicker from './DeckPicker.jsx';
 import { ChatPanel, ChatBubble } from './ChatPanel.jsx';
-import { saveDeck, savedSeen, saveSeen } from './prefs.js';
+import LayoutPanel from './LayoutPanel.jsx';
+import { orderHand } from './layout.js';
+import { placesIn, slideFrom } from './slide.js';
+import { saveDeck, savedLayout, savedSeen, saveLayout, saveSeen } from './prefs.js';
 
 const TRICKS_TO_WIN = 7;
 const BUBBLE_MS = 6000;
@@ -76,6 +79,11 @@ function useNews({ messages }, code, you, open) {
   return { unread: unread.length, bubble: news && news.id > shown ? news : null };
 }
 
+const HokmBadge = ({ suit }) => {
+  const { t } = useLang();
+  return <span className="hk-trump hk-trump-mid" key={suit} role="img" aria-label={t('{suit} is hokm', { suit: t(SUIT_NAMES[suit]) })}><SuitIcon suit={suit} /></span>;
+};
+
 function Pips({ won }) {
   const { t } = useLang();
   return (
@@ -85,15 +93,18 @@ function Pips({ won }) {
   );
 }
 
-function TeamScore({ view, us }) {
+function TeamScore({ view, us, badge }) {
   const { t } = useLang();
   return (
     <p className="hk-scores hk-team-scores" aria-label={t('Score {a} to {b}, first to {n}', { a: view.scores[us], b: view.scores[1 - us], n: view.target })}>
       {[us, 1 - us].map((team) => (
-        <span key={team} className="hk-team">
-          <span>{team === us ? t('Us') : t('Them')} <b>{view.scores[team]}</b><i>/{view.target}</i></span>
-          <Pips won={view.tricks[team]} />
-        </span>
+        <Fragment key={team}>
+          {team !== us && badge}
+          <span className="hk-team">
+            <span>{team === us ? t('Us') : t('Them')} <b>{view.scores[team]}</b><i>/{view.target}</i></span>
+            <Pips won={view.tricks[team]} />
+          </span>
+        </Fragment>
       ))}
     </p>
   );
@@ -128,7 +139,7 @@ function Plate({ seat, view, p, place, partner, look, deadline, budget }) {
           <svg className="hk-crown" viewBox="0 0 24 18" role="img" aria-label={t('Hakem')}><path d="M2 16 1 4l6 5 5-8 5 8 6-5-1 12Z" /></svg>
         )}
         <span>{mine ? t('You') : seat.name}</span>
-        {partner && <em>{t('partner')}</em>}
+        {partner && <em className="hk-partner">{t('partner')}</em>}
         {seat.away && <em>{t('away')}</em>}
       </span>
       {!teams && <Pips won={view.tricks[p]} />}
@@ -245,6 +256,8 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const [sheet, setSheet] = useState(null);
   const [pops, setPops] = useState([]);
   const [onMove, setOnMove] = useState(hasMove(first.view));
+  const [layout, setLayout] = useState(savedLayout);
+  const partsAt = useRef(null);
 
   const { you } = view;
   const teams = seats.length === 4;
@@ -291,6 +304,19 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   };
 
   latest.current = { view, myTurn, picked, send, t, seats, deck, paused, aim, sent };
+
+  const changeLayout = (next) => {
+    partsAt.current = placesIn(tableRef.current);
+    setLayout(next);
+    saveLayout(next);
+    playSound('flick');
+    sceneRef.current?.setHokmAt(next.cards);
+  };
+
+  useLayoutEffect(() => {
+    if (partsAt.current) slideFrom(partsAt.current, tableRef.current);
+    partsAt.current = null;
+  }, [layout]);
 
   useLayoutEffect(() => {
     const before = platesAt.current;
@@ -370,7 +396,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         platesAt.current = [...tableRef.current.querySelectorAll('.hk-plate')].map((plate) => plate.getBoundingClientRect());
         setSeating(null);
       },
-    }, first.deck);
+    }, first.deck, layout.cards);
     sceneRef.current = scene;
 
     let shownDeck = first.deck;
@@ -573,6 +599,11 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   if (!busy && !paused && view.phase === 'pick' && view.offers.length === 0) prompt = t('Waiting for {name}', { name: seats[1 - you].name });
   const choosing = !busy && !sent && !paused && view.phase === 'pick' && view.offers.length > 0;
   const aiming = myTurn && aim;
+  const needsMiddle = Boolean(choosing || aiming || (myTurn && view.phase === 'draw'));
+
+  useEffect(() => {
+    if (needsMiddle) setSheet((now) => (now === 'layout' ? null : now));
+  }, [needsMiddle]);
 
   let playPrompt = view.trick.length > 0 ? t('Your turn. Beat it if you can') : t('Your turn. Lead a card');
   if (teams && view.trick.length > 0) playPrompt = t('Your turn');
@@ -596,16 +627,23 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     return mine ? t(ABILITY_NAMES[e.id]) : t('{name}: {ability}', { name, ability: t(ABILITY_NAMES[e.id]) });
   };
 
+  const badge = view.trump && layout.sign === 'middle' ? <HokmBadge key={view.trump} suit={view.trump} /> : null;
+  const toolsLeft = layout.tools === 'left';
+  const powersRight = view.chaos && layout.powers === 'right';
+  const looks = [
+    teams && 'hk-four', friend && 'hk-chatty', `hk-sign-${layout.sign}`, toolsLeft && 'hk-tools-left', view.chaos && `hk-powers-${layout.powers}`,
+  ].filter(Boolean).join(' ');
+
   return (
-    <div className={`hk-table ${teams ? 'hk-four' : ''}`} ref={tableRef} onPointerDown={unlockSound}>
+    <div className={`hk-table ${looks}`} ref={tableRef} onPointerDown={unlockSound}>
       <canvas ref={canvasRef} className="hk-canvas" aria-hidden="true" />
 
       <div className="hk-top">
         <button type="button" className="hk-icon" onClick={() => setLeaving(true)} aria-label={t('Leave table')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
         </button>
-        {teams ? <TeamScore view={view} us={us} /> : <p className="hk-scores" aria-label={t('Score {a} to {b}, first to {n}', { a: view.scores[you], b: view.scores[1 - you], n: view.target })}>
-          <span>{t('You')}</span><b>{view.scores[you]}</b><i>/{view.target}</i><b>{view.scores[1 - you]}</b><span>{seats[1 - you].name}</span>
+        {teams ? <TeamScore view={view} us={us} badge={badge} /> : <p className="hk-scores" aria-label={t('Score {a} to {b}, first to {n}', { a: view.scores[you], b: view.scores[1 - you], n: view.target })}>
+          <span>{t('You')}</span><b>{view.scores[you]}</b><i>/{view.target}</i>{badge}<b>{view.scores[1 - you]}</b><span>{seats[1 - you].name}</span>
         </p>}
         <button type="button" className="hk-icon hk-icon-sound" onClick={toggleSound} aria-pressed={quiet} aria-label={quiet ? t('Turn sound on') : t('Turn sound off')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" />{quiet ? <path d="m17 9 5 6m0-6-5 6" /> : <path d="M17 9a4 4 0 0 1 0 6m2.5-9a8 8 0 0 1 0 12" />}</svg>
@@ -619,7 +657,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       {draw === 'mate' && <p className="hk-draw-note" role="status">{view.hakem === you ? t('The next ace is your partner') : t("The next ace is {name}'s partner", { name: seats[view.hakem].name })}</p>}
       {(draw === 'teams' || draw === 'seated') && <TeamReveal seats={seats} you={you} />}
 
-      {view.trump && (
+      {view.trump && layout.sign !== 'middle' && (
         <div className="hk-trump" key={view.trump}>
           <SuitIcon suit={view.trump} />
           <span>{t('hokm')}</span>
@@ -653,6 +691,9 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
             {unread > 0 && <b className="hk-unread">{unread > 99 ? '99+' : unread}</b>}
           </button>
         )}
+        <button type="button" className="hk-icon" aria-expanded={sheet === 'layout'} onClick={() => setSheet(sheet === 'layout' ? null : 'layout')} aria-label={t('Layout')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7m5 0h4M4 17h3m5 0h8" /><circle cx="13.5" cy="7" r="2.5" /><circle cx="9.5" cy="17" r="2.5" /></svg>
+        </button>
         <button type="button" className="hk-icon" aria-expanded={sheet === 'deck'} onClick={() => setSheet(sheet === 'deck' ? null : 'deck')} aria-label={t('Change the cards')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="4" width="10" height="14.5" rx="2" /><path d="M6.5 7.5 4.8 8a1.6 1.6 0 0 0-1 2l3 9.4a1.6 1.6 0 0 0 2 1l3-.9" /></svg>
         </button>
@@ -662,6 +703,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       </div>
 
       <div className="hk-actions">
+        {sheet === 'layout' && <LayoutPanel layout={layout} chaos={view.chaos} onChange={changeLayout} onClose={() => setSheet(null)} />}
         {prompt && <p className="hk-prompt" role="status">{prompt}</p>}
         {aiming && (
           <AimPanel aim={aim} thrown={view.thrown} picked={picked} onTake={(take) => setAim({ ...aim, take })} onUse={finishAim} onCancel={stopAiming} />
@@ -697,7 +739,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
 
       {myTurn && (aiming || view.phase === 'keep' || view.phase === 'play') && (
         <div className="hk-hidden" role="group" aria-label={t('Your cards')}>
-          {view.hand.map((card) => (
+          {orderHand(view.hand, view.trump, layout.cards).map((card) => (
             <button
               key={card.id}
               type="button"
@@ -722,10 +764,10 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         </div>
       )}
       {pops.map(({ key, p, id }) => <EmotePop key={key} id={id} place={placeOf(p)} name={seats[p].name} />)}
-      {friend && bubble && <ChatBubble key={bubble.id} message={bubble} name={seats[bubble.p].name} named={teams} aside={Boolean(view.abilities?.length)} onOpen={() => setSheet('chat')} />}
+      {friend && bubble && <ChatBubble key={bubble.id} message={bubble} name={seats[bubble.p].name} named={teams} aside={powersRight || Boolean(view.abilities?.length)} onOpen={() => setSheet('chat')} />}
       {friend && sheet === 'chat' && <ChatPanel chat={chat} seats={seats} you={you} tableRef={tableRef} onClose={() => setSheet(null)} />}
-      {sheet && sheet !== 'chat' && <button type="button" className="hk-shade" onClick={() => setSheet(null)} aria-label={t('Close')} />}
-      {sheet && sheet !== 'chat' && (
+      {(sheet === 'deck' || sheet === 'emotes') && <button type="button" className="hk-shade" onClick={() => setSheet(null)} aria-label={t('Close')} />}
+      {(sheet === 'deck' || sheet === 'emotes') && (
         <div className="hk-sheet">
           {sheet === 'emotes' ? <EmoteSheet onSend={sendEmote} /> : (
             <>

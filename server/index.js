@@ -20,7 +20,7 @@ import { createCleanup } from './cleanup.js';
 import { pool, transaction } from './db.js';
 import { captureErrors, createStats, measureTraffic } from './stats.js';
 import {
-  clientIp, securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, smallJson, authLimiter, inviteLimiter, apiLimiter, pageLimiter,
+  clientIp, securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, smallJson, refuseBrokenAddress, authLimiter, inviteLimiter, apiLimiter, pageLimiter,
 } from './security.js';
 import { createSeo } from './seo.js';
 import { createTraffic } from './traffic.js';
@@ -44,7 +44,7 @@ app.use(securityHeaders());
 app.use(cors({ origin: allowedOrigins() }));
 app.get('/healthz', (req, res) => res.json({ ok: true }));
 const traffic = createTraffic();
-app.use(traffic.pages, pageLimiter);
+app.use(traffic.pages, pageLimiter, refuseBrokenAddress);
 app.use(sendToNewAddress());
 app.use(createSeo(clientDist));
 app.use(express.static(clientDist, { index: false }));

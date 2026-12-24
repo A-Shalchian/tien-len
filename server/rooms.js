@@ -218,8 +218,9 @@ function leaveSeat(socketId, { left }) {
 
 function rejoinSeat(socketId, { userId, key, tab }) {
   const free = (p, room) => (p.away ? room.game || canReturn(p, room) : tab && p.tab === tab);
+  const someoneElse = (p, room) => room.ranked && userId && p.userId !== userId;
   const open = [...rooms.values()].flatMap((room) => room.players
-    .filter((p) => !p.isBot && !p.left && free(p, room) && ((userId && p.userId === userId) || (key && p.key === key)))
+    .filter((p) => !p.isBot && !p.left && !someoneElse(p, room) && free(p, room) && ((userId && p.userId === userId) || (key && p.key === key)))
     .map((seat) => ({ room, seat })));
   const found = open.find(({ seat }) => tab && seat.tab === tab) || open[0];
   if (!found) return null;

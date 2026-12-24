@@ -116,6 +116,11 @@ export function smallJson(req, res, next) {
   });
 }
 
+export function refuseBrokenAddress(req, res, next) {
+  if (/%00/.test(req.url)) res.status(400).json({ error: 'That request is not valid.' });
+  else next();
+}
+
 function limiter(name, limit, options) {
   return rateLimit({
     windowMs: 60000,

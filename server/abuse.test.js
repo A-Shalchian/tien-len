@@ -8,7 +8,8 @@ import { createGameServer } from './game-server.js';
 import { createHokmServer } from './hokm/server.js';
 import { cleanName, shortText } from './names.js';
 import { sanitizeNickname } from './rooms.js';
-import { createQuota, limitOpenConnections, SLOW_DOWN } from './security.js';
+import { createQuota, limitOpenConnections, refuseBrokenAddress, SLOW_DOWN } from './security.js';
+import { cleanChat } from '../client/src/hokm/chat.js';
 import { createTraffic } from './traffic.js';
 
 const closers = [];
@@ -136,6 +137,22 @@ test('a connection that floods messages is closed, and the whole server has a ce
   for (let i = 0; i < 60; i++) flooder.emit('nothing-listens-to-this');
   await closed;
   assert.equal(calm.connected, true);
+});
+
+test('an address the database cannot read is refused before it gets there', async () => {
+  const app = express();
+  app.use(refuseBrokenAddress);
+  app.get('*', (req, res) => res.send('ok'));
+  const url = await listen(app);
+  for (const [path, status] of [['/api/users/x%00', 400], ['/api/users?q=%00', 400], ['/api/users/x%2500', 200], ['/hokm', 200]]) {
+    assert.equal((await fetch(url + path)).status, status, path);
+  }
+});
+
+test('chat cannot be stacked with marks or look empty, and real messages stay as written', () => {
+  assert.equal(cleanChat(`a${'\u0301'.repeat(1000)}`), `a${'\u0301'.repeat(4)}`);
+  for (const text of ['\u200b', '\u202e\u2066', '\u3164', '\u2800 \u2800', '\u0301\u0301', ' \n ', null]) assert.equal(cleanChat(text), '');
+  for (const text of ['Nguyễn'.normalize('NFD'), 'می\u200cخواهم برم', 'مُحَمَّدٌ', '👨\u200d👩\u200d👧', '❤\ufe0f', '1\ufe0f\u20e3', '?!', 'one\ntwo', '<b>hi</b>']) assert.equal(cleanChat(text), text);
 });
 
 test('a quota counts per person and starts again after its time', async () => {

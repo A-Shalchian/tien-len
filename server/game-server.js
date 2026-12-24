@@ -104,6 +104,7 @@ export function createGameServer(io, deps) {
   const holdMs = deps.holdMs ?? 20000;
   const resumeExtraMs = deps.resumeExtraMs ?? 3000;
   const dropGraceMs = deps.dropGraceMs ?? 5000;
+  const stallMs = deps.stallMs ?? 15000;
   const claimEveryMs = deps.claimEveryMs ?? 2000;
   const claimForMs = deps.claimForMs ?? 300000;
   const seeking = new Map();
@@ -445,20 +446,26 @@ export function createGameServer(io, deps) {
     if (room.holding || room.paused) return;
     const turn = game.turn;
     const seat = room.players.find((p) => p.id === turn);
+    const key = `${turn}:${room.moves}`;
+    if (room.limitKey !== key) {
+      room.limitKey = key;
+      room.turnLimit = room.ranked ? Date.now() + quietMs(room) + turnMs + stallMs : Infinity;
+    }
+    const longest = Math.max(0, room.turnLimit - Date.now());
     if (isAutoPlayed(room, turn)) {
       clearTimeout(room.turnTimer);
       if (room.turnDeadline && seat?.away && !seat.left) room.turnLeft = Math.max(0, room.turnDeadline - Date.now());
       room.turnDeadline = null;
       clearTimeout(room.botTimer);
-      room.botTimer = later(`bot turn in room ${room.code}`, () => executeBotTurn(room, turn), Math.max(quietMs(room) + botDelay(seat), graceLeft(seat)));
+      room.botTimer = later(`bot turn in room ${room.code}`, () => executeBotTurn(room, turn), Math.max(quietMs(room) + botDelay(seat), Math.min(graceLeft(seat), longest)));
       return;
     }
     clearTimeout(room.botTimer);
-    const key = `${turn}:${room.moves}`;
     if (room.turnKey === key && room.turnDeadline) return;
     clearTimeout(room.turnTimer);
     room.turnKey = key;
-    const ms = room.turnLeft === null || room.turnLeft === undefined ? quietMs(room) + turnMs : Math.max(room.turnLeft, resumeExtraMs);
+    const fair = room.turnLeft === null || room.turnLeft === undefined ? quietMs(room) + turnMs : Math.max(room.turnLeft, resumeExtraMs);
+    const ms = Math.min(fair, longest);
     room.turnLeft = null;
     room.turnDeadline = Date.now() + ms;
     room.turnTimer = later(`turn timer in room ${room.code}`, () => timeOutTurn(room, turn), ms);

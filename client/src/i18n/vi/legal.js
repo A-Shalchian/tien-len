@@ -36,6 +36,9 @@ export default {
   'Server logs:': 'Nhật ký máy chủ:',
   'our host keeps short-lived technical logs of requests, such as IP addresses and error messages, to keep the site running.':
     'nhà cung cấp hosting của chúng tôi lưu nhật ký kỹ thuật ngắn hạn về các yêu cầu, như địa chỉ IP và thông báo lỗi, để duy trì hoạt động của trang.',
+  'Visits:': 'Lượt truy cập:',
+  'we store only daily totals of pages opened, visitors and the websites they came from. To count a visitor once a day, the server mixes your network address and browser with a random key that it keeps only in memory and changes every day. We never store that mix.':
+    'chúng tôi chỉ lưu tổng số theo ngày về trang được mở, số khách và trang web họ đến từ đó. Để mỗi khách chỉ được đếm một lần mỗi ngày, máy chủ trộn địa chỉ mạng và trình duyệt của bạn với một khóa ngẫu nhiên chỉ giữ trong bộ nhớ và đổi mỗi ngày. Chúng tôi không bao giờ lưu kết quả trộn đó.',
   'Site totals and errors:': 'Tổng số liệu và lỗi của trang:',
   'we count games, data sent and blocked requests as daily totals that do not say who. We keep server error messages for 14 days, with emails, IP addresses and typed text removed.':
     'chúng tôi đếm số ván, dữ liệu đã gửi và yêu cầu bị chặn theo tổng mỗi ngày, không ghi là của ai. Chúng tôi lưu thông báo lỗi máy chủ trong 14 ngày, sau khi đã bỏ email, địa chỉ IP và nội dung đã nhập.',
@@ -49,8 +52,8 @@ export default {
   'To calculate chips and show the public leaderboard and profiles.':
     'Để tính chip và hiển thị bảng xếp hạng cùng các hồ sơ công khai.',
   'To keep the site secure and fix problems.': 'Để giữ an toàn cho trang và khắc phục sự cố.',
-  'We use your data only to run the features described here. We do not sell it, rent it, use it for ads or share it with data brokers. There are no ads, analytics or tracking tools on the site.':
-    'Chúng tôi chỉ dùng dữ liệu của bạn để vận hành các tính năng mô tả ở đây. Chúng tôi không bán, không cho thuê, không dùng cho quảng cáo và không chia sẻ dữ liệu với bên môi giới dữ liệu. Trang không có quảng cáo, công cụ phân tích hay công cụ theo dõi.',
+  'We use your data only to run the features described here. We do not sell it, rent it, use it for ads or share it with data brokers. There are no ads on the site and no analytics or tracking tools from other companies.':
+    'Chúng tôi chỉ dùng dữ liệu của bạn để vận hành các tính năng mô tả ở đây. Chúng tôi không bán, không cho thuê, không dùng cho quảng cáo và không chia sẻ dữ liệu với bên môi giới dữ liệu. Trang không có quảng cáo, cũng không có công cụ phân tích hay theo dõi của công ty khác.',
 
   'What other people can see': 'Người khác có thể xem gì',
   'Your public profile': 'Hồ sơ công khai của bạn',

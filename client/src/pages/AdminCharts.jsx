@@ -18,6 +18,7 @@ export function DayChart({ title, days, series }) {
   const { t, locale } = useLang();
   const [picked, setPicked] = useState(null);
   const n = (value) => value.toLocaleString(locale);
+  const short = (value) => value.toLocaleString(locale, value < 10000 ? undefined : { notation: 'compact' });
   const sum = (list) => list.reduce((a, b) => a + b, 0);
   const max = niceMax(Math.max(0, ...days.map((d) => sum(d.counts))));
   const totals = series.map((_, i) => sum(days.map((d) => d.counts[i])));
@@ -50,8 +51,8 @@ export function DayChart({ title, days, series }) {
         onBlur={() => setPicked(null)}
         onPointerLeave={() => setPicked(null)}
       >
-        <span className="dash-grid dash-grid-top">{n(max)}</span>
-        <span className="dash-grid dash-grid-mid">{n(max / 2)}</span>
+        <span className="dash-grid dash-grid-top">{short(max)}</span>
+        <span className="dash-grid dash-grid-mid">{short(max / 2)}</span>
         {days.map((d, i) => (
           <div
             key={d.day}

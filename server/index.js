@@ -19,6 +19,7 @@ import { createEmoteStore } from './emotes.js';
 import { createCleanup } from './cleanup.js';
 import { pool, transaction } from './db.js';
 import { captureErrors, createStats, measureTraffic } from './stats.js';
+import { createVisits, visitRoute } from './visits.js';
 import {
   clientIp, securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, smallJson, refuseBrokenAddress, authLimiter, inviteLimiter, apiLimiter, pageLimiter,
 } from './security.js';
@@ -52,6 +53,7 @@ const cleanup = createCleanup();
 app.use('/api/auth', authLimiter, smallJson, cleanup.afterRequest);
 app.use('/api/join', inviteLimiter);
 app.use('/api', apiLimiter);
+app.post('/api/opened', smallJson, visitRoute(createVisits()));
 app.all('/api/auth/*', toNodeHandler(auth));
 
 const httpServer = createServer(app);

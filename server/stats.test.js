@@ -25,7 +25,10 @@ before(async () => {
 });
 after(() => pg.close());
 
-test('an idle server does not wake the database', async () => {
+test('an idle server and page views do not wake the database on their own', async () => {
+  count('views:home');
+  count('visitors:all');
+  count('from:reddit.com');
   for (let i = 0; i < 24; i++) {
     now += 5 * MINUTE;
     await stats.tick();

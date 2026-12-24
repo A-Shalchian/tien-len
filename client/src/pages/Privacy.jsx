@@ -66,6 +66,10 @@ export default function Privacy() {
           {t('our host keeps short-lived technical logs of requests, such as IP addresses and error messages, to keep the site running.')}
         </li>
         <li>
+          <strong>{t('Visits:')}</strong>{' '}
+          {t('we store only daily totals of pages opened, visitors and the websites they came from. To count a visitor once a day, the server mixes your network address and browser with a random key that it keeps only in memory and changes every day. We never store that mix.')}
+        </li>
+        <li>
           <strong>{t('Site totals and errors:')}</strong>{' '}
           {t('we count games, data sent and blocked requests as daily totals that do not say who. We keep server error messages for 14 days, with emails, IP addresses and typed text removed.')}
         </li>
@@ -82,7 +86,7 @@ export default function Privacy() {
         <li>{t('To keep the site secure and fix problems.')}</li>
       </ul>
       <p className="lp-text">
-        {t('We use your data only to run the features described here. We do not sell it, rent it, use it for ads or share it with data brokers. There are no ads, analytics or tracking tools on the site.')}
+        {t('We use your data only to run the features described here. We do not sell it, rent it, use it for ads or share it with data brokers. There are no ads on the site and no analytics or tracking tools from other companies.')}
       </p>
 
       <h2 className="lp-h3">{t('What other people can see')}</h2>

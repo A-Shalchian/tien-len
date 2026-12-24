@@ -223,6 +223,27 @@ test('the overview counts games, limits, errors, movers and one-sided pairs', as
   assert.equal(body.actions[0].action, 'chips');
 });
 
+test('the overview adds up visits, pages and where people came from', async () => {
+  const views = { today: 6, week: 6, month: 6 };
+  count('views:home', 4);
+  count('views:hokm', 2);
+  count('visitors:all', 3);
+  count('visitors:home', 3);
+  count('from:reddit.com', 2);
+  count('from:other', 1);
+  await pool.query(`insert into site_counts values
+    ((now() at time zone 'utc')::date - 10, 'visitors:all', 5), ((now() at time zone 'utc')::date - 200, 'from:old.test', 5)`);
+  await owner('POST', '/chips', { userId: 'owner', amount: 1 });
+  const { visits } = (await owner('GET', '/overview')).body;
+  assert.deepEqual(visits.views, views);
+  assert.deepEqual(visits.visitors, { today: 3, week: 3, month: 8 });
+  assert.deepEqual(visits.pages.map((p) => p.page), ['home', 'tienlen', 'hokm', 'scores', 'tv', 'rules', 'other']);
+  assert.deepEqual(visits.pages[0].visitors, { today: 3, week: 3, month: 3 });
+  assert.deepEqual(visits.sources.map((s) => [s.site, s.month]), [['reddit.com', 2], ['other', 1]]);
+  assert.deepEqual([visits.viewDays.length, visits.viewDays.at(-1).counts, visits.visitorDays.at(-11).counts], [30, [6], [5]]);
+  assert.equal((await pool.query(`select 1 from site_counts where name = 'from:old.test'`)).rows.length, 0);
+});
+
 test('one player shows chips, games and sign-ins without the address or token', async () => {
   const { status, body } = await owner('GET', '/users/player');
   assert.equal(status, 200);

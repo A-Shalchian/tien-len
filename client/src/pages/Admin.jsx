@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
 import { formatDateTime } from '../i18n/describe.js';
+import { PAGES } from '../utils/pages.js';
 import { DayChart, Meter } from './AdminCharts.jsx';
 import Players, { Change, Fact } from './AdminPlayers.jsx';
 import { ago, lasted, signed, size, REASONS } from './adminText.js';
@@ -12,7 +13,7 @@ const LIVE_MS = 10000;
 const OVERVIEW_MS = 60000;
 const IDLE_MS = 15 * 60000;
 
-const TABS = { now: 'Now', players: 'Players', games: 'Games', site: 'Site', chips: 'Chips', history: 'History' };
+const TABS = { now: 'Now', visits: 'Visits', players: 'Players', games: 'Games', site: 'Site', chips: 'Chips', history: 'History' };
 
 const STATUS = {
   waiting: 'Waiting for players',
@@ -178,6 +179,7 @@ function Dashboard({ live, totals, error, watching }) {
 
       <div className="dash-panel" ref={panel}>
         {tab === 'now' && <Now live={now} onChanged={refresh} onOpen={openPlayer} />}
+        {tab === 'visits' && <Visits visits={all.visits} />}
         {tab === 'players' && <Players data={all.players} playerId={playerId} onOpen={openPlayer} onChanged={totals.load} />}
         {tab === 'games' && <Games games={all.games} />}
         {tab === 'site' && <Site plan={all.plan} health={all.health} server={now.server} />}
@@ -293,6 +295,48 @@ function Room({ game, room, onClosed, onOpen }) {
   );
 }
 
+function Periods({ title, first, rows, children }) {
+  const { t, locale } = useLang();
+  const cell = (v) => v.toLocaleString(locale);
+  return (
+    <section className="st-card dash-block">
+      <h2 className="st-strong">{title}</h2>
+      {rows.length === 0 ? <p className="st-muted">{t('Nothing here.')}</p> : (
+        <table className="st-table">
+          <thead><tr><th className="st-left">{first}</th><th>{t('Today')}</th><th>{t('7 days')}</th><th>{t('30 days')}</th></tr></thead>
+          <tbody>
+            {rows.map(([label, row]) => (
+              <tr key={label}><td className="st-left dash-wrap">{label}</td><td>{cell(row.today)}</td><td>{cell(row.week)}</td><td>{cell(row.month)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {children}
+    </section>
+  );
+}
+
+function Visits({ visits }) {
+  const { t, locale } = useLang();
+  return (
+    <>
+      <div className="dash-two">
+        <DayChart title={t('Visitors per day')} days={visits.visitorDays} series={['Visitors']} />
+        <DayChart title={t('Pages opened per day')} days={visits.viewDays} series={['Pages opened']} />
+        <Periods title={t('Visitors by page')} first={t('Page')} rows={[[t('Everyone'), visits.visitors], ...visits.pages.map((p) => [t(PAGES[p.page]), p.visitors])]} />
+        <Periods title={t('Pages opened')} first={t('Page')} rows={[[t('Everything'), visits.views], ...visits.pages.map((p) => [t(PAGES[p.page]), p.views])]} />
+        <Periods title={t('Where people came from')} first={t('Website')} rows={visits.sources.map((s) => [s.site === 'other' ? t('Other websites') : s.site, s])}>
+          <p className="st-small st-muted">{t('Only when a link on another website brought them.')}</p>
+        </Periods>
+      </div>
+      <p className="st-small st-muted">
+        {t('A visitor who comes back on another day counts again. Bots and this page are left out. Days start at midnight UTC.')}
+        {visits.since && ` ${t('Counted from {date}.', { date: formatDateTime(locale, `${visits.since}T12:00:00`) })}`}
+      </p>
+    </>
+  );
+}
+
 function Games({ games }) {
   const { t, locale } = useLang();
   const n = (v) => v.toLocaleString(locale);
@@ -338,7 +382,7 @@ function Site({ plan, health, server }) {
   const n = (v) => v.toLocaleString(locale);
   const hours = (v) => v.toLocaleString(locale, { maximumFractionDigits: 1 });
   const of = (used, limit) => t('{used} of {limit}', { used, limit });
-  const blocked = Object.keys(BLOCKS).map((key) => [key, health.blocked[key] || { today: 0, week: 0, month: 0 }]);
+  const blocked = Object.keys(BLOCKS).map((key) => [t(BLOCKS[key]), health.blocked[key] || { today: 0, week: 0, month: 0 }]);
   return (
     <div className="dash-two">
       <section className="st-card dash-block">
@@ -379,17 +423,7 @@ function Site({ plan, health, server }) {
         <p className="st-small st-muted">{t('Kept for 14 days, without names, addresses or anything players typed.')}</p>
       </section>
 
-      <section className="st-card dash-block">
-        <h2 className="st-strong">{t('Blocked by a rate limit')}</h2>
-        <table className="st-table">
-          <thead><tr><th className="st-left">{t('Limit')}</th><th>{t('Today')}</th><th>{t('7 days')}</th><th>{t('30 days')}</th></tr></thead>
-          <tbody>
-            {blocked.map(([key, row]) => (
-              <tr key={key}><td className="st-left">{t(BLOCKS[key])}</td><td>{n(row.today)}</td><td>{n(row.week)}</td><td>{n(row.month)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <Periods title={t('Blocked by a rate limit')} first={t('Limit')} rows={blocked} />
     </div>
   );
 }

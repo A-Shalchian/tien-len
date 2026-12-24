@@ -222,6 +222,10 @@
   display: block;
 }
 
+.dash-wrap {
+  overflow-wrap: anywhere;
+}
+
 .dash-name {
   padding: 0;
   border: 0;
@@ -322,6 +326,11 @@
   height: 150px;
   border-bottom: 1px solid var(--st-ink-3);
   touch-action: pan-y;
+}
+
+.dash-plot:not(.dash-plot-line),
+.dash-plot:not(.dash-plot-line) + .dash-days {
+  padding-left: 42px;
 }
 
 .dash-grid {

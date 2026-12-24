@@ -1,4 +1,5 @@
 import { ERROR_DAYS } from './stats.js';
+import { PAGES } from '../client/src/utils/pages.js';
 
 const GB = 1e9;
 const HOUR = 3600;
@@ -15,6 +16,18 @@ function lastDays(n, now = new Date()) {
 function series(days, rows, kinds) {
   const found = new Map(rows.map((r) => [`${r.day}|${r.kind}`, Number(r.count)]));
   return days.map((day) => ({ day, counts: kinds.map((kind) => found.get(`${day}|${kind}`) || 0) }));
+}
+
+function periods(counted, days, prefix) {
+  const found = {};
+  for (const { day, name, count } of counted) {
+    if (!name.startsWith(prefix) || day < days[0]) continue;
+    const entry = (found[name.slice(prefix.length)] ||= { today: 0, week: 0, month: 0 });
+    if (day === days.at(-1)) entry.today += Number(count);
+    if (day >= days.at(-7)) entry.week += Number(count);
+    entry.month += Number(count);
+  }
+  return found;
 }
 
 export function levelOf(used, limit) {
@@ -107,19 +120,35 @@ async function health(db, counted, days) {
     select message, place, version, count, first_at, last_at from site_errors
     where last_at > now() - make_interval(days => $1) order by last_at desc limit 30`, [ERROR_DAYS]);
   const recent = await one(db, `select count(*)::int as kinds from site_errors where last_at > now() - interval '1 day'`);
-  const week = days.at(-7);
-  const blocked = {};
-  for (const r of counted) {
-    if (!r.name.startsWith('limit:')) continue;
-    const entry = (blocked[r.name.slice(6)] ||= { today: 0, week: 0, month: 0 });
-    if (r.day === days.at(-1)) entry.today += Number(r.count);
-    if (r.day >= week) entry.week += Number(r.count);
-    if (r.day >= days[0]) entry.month += Number(r.count);
-  }
   return {
     errorsToday: recent.kinds,
     errors: errors.map((e) => ({ message: e.message, place: e.place, version: e.version, count: e.count, firstAt: e.first_at, lastAt: e.last_at })),
-    blocked,
+    blocked: periods(counted, days, 'limit:'),
+  };
+}
+
+async function visits(db, counted, days) {
+  const first = await one(db, `select min(day)::text as day from site_counts where name = 'visitors:all'`);
+  const none = { today: 0, week: 0, month: 0 };
+  const views = periods(counted, days, 'views:');
+  const visitors = periods(counted, days, 'visitors:');
+  const chart = (rows) => {
+    const byDay = new Map();
+    for (const { day, count } of rows) byDay.set(day, (byDay.get(day) || 0) + Number(count));
+    return days.map((day) => ({ day, counts: [byDay.get(day) || 0] }));
+  };
+  const total = (key) => Object.values(views).reduce((sum, v) => sum + v[key], 0);
+  return {
+    since: first.day,
+    views: { today: total('today'), week: total('week'), month: total('month') },
+    visitors: visitors.all || none,
+    pages: Object.keys(PAGES).map((page) => ({ page, views: views[page] || none, visitors: visitors[page] || none })),
+    sources: Object.entries(periods(counted, days, 'from:'))
+      .map(([site, seen]) => ({ site, ...seen }))
+      .sort((a, b) => b.month - a.month)
+      .slice(0, 30),
+    viewDays: chart(counted.filter((r) => r.name.startsWith('views:'))),
+    visitorDays: chart(counted.filter((r) => r.name === 'visitors:all')),
   };
 }
 
@@ -197,10 +226,10 @@ export async function overview(db) {
   const days = lastDays(CHART_DAYS);
   const from = [days[0], `${iso(new Date()).slice(0, 7)}-01`].sort()[0];
   const counted = await all(db, 'select day::text as day, name, count from site_counts where day >= $1::date', [from]);
-  const [people, played, limits, state, money, actions] = await Promise.all([
-    players(db, days), games(db, days, counted), plan(db, counted), health(db, counted, days), chips(db), history(db),
+  const [people, played, limits, state, money, actions, seen] = await Promise.all([
+    players(db, days), games(db, days, counted), plan(db, counted), health(db, counted, days), chips(db), history(db), visits(db, counted, days),
   ]);
-  return { players: people, games: played, plan: limits, health: state, chips: money, actions, at: new Date().toISOString() };
+  return { players: people, games: played, plan: limits, health: state, chips: money, actions, visits: seen, at: new Date().toISOString() };
 }
 
 export async function searchPlayers(db, query) {

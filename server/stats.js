@@ -3,14 +3,15 @@ const WAKE_AFTER_MS = 15 * 60000;
 const PENDING_ERRORS = 50;
 export const ERRORS_KEPT = 100;
 export const ERROR_DAYS = 14;
-const PASSIVE = new Set(['bytes', 'awake']);
+const PASSIVE = /^(bytes$|awake$|views:|visitors:|from:)/;
+export const SOURCE_DAYS = 90;
 
 let counts = new Map();
 let matches = new Map();
 let errors = new Map();
 
 const add = (map, key, by) => map.set(key, (map.get(key) || 0) + by);
-const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => new Date().toISOString().slice(0, 10);
 
 export function count(name, by = 1) {
   if (by > 0) add(counts, `${today()}|${name}`, by);
@@ -132,6 +133,10 @@ async function save(db, saving, version) {
     );
   }
   await db.query(
+    `delete from site_counts where name like 'from:%' and day < current_date - $1::int`,
+    [SOURCE_DAYS],
+  );
+  await db.query(
     `delete from site_errors where last_at < now() - make_interval(days => $1)
        or (message, place) not in (select message, place from site_errors order by last_at desc limit $2)`,
     [ERROR_DAYS, ERRORS_KEPT],
@@ -183,7 +188,7 @@ export function createStats({ run, traffic = () => 0, version = null, clock = Da
   }
 
   function worthWaking() {
-    return errors.size > 0 || matches.size > 0 || [...counts.keys()].some((key) => !PASSIVE.has(key.split('|')[1]));
+    return errors.size > 0 || matches.size > 0 || [...counts.keys()].some((key) => !PASSIVE.test(key.split('|')[1]));
   }
 
   async function tick() {

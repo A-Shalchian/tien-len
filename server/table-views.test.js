@@ -91,6 +91,7 @@ test('seats go around the table from the bottom', () => {
   assert.deepEqual(placesOf({ players: ['a', 'b', 'c', 'd'], you: 'c' }), { a: 'them', b: 'left', c: 'me', d: 'right' });
   assert.deepEqual(placesOf({ players: ['a', 'b', 'c'], you: 'b' }), { a: 'left', b: 'me', c: 'right' });
   assert.deepEqual(placesOf({ players: ['a', 'b'], you: 'b' }), { a: 'them', b: 'me' });
+  assert.deepEqual(placesOf({ players: ['b'], you: 'b' }), { b: 'me' });
 });
 
 test('an empty chat log after an update keeps the messages on the page', () => {

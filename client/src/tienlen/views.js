@@ -111,7 +111,7 @@ export function alertsMe(before, after, events) {
 export function placesOf(view) {
   const n = view.players.length;
   const me = view.players.indexOf(view.you);
-  const spots = { 2: ['me', 'them'], 3: ['me', 'right', 'left'], 4: ['me', 'right', 'them', 'left'] }[n] ?? [];
+  const spots = { 1: ['me'], 2: ['me', 'them'], 3: ['me', 'right', 'left'], 4: ['me', 'right', 'them', 'left'] }[n] ?? [];
   return Object.fromEntries(view.players.map((id, i) => [id, spots[(i - me + n) % n]]));
 }
 

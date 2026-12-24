@@ -445,7 +445,7 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
       ))}
 
       {!view.ranked && (
-        <button type="button" className="hk-icon hk-reset" disabled={Boolean(paused) || view.phase !== 'play'} onClick={() => setAsking('reset')} aria-label={t('Reset this hand')}>
+        <button type="button" className="hk-icon tl-reset" disabled={Boolean(paused) || view.phase !== 'play'} onClick={() => setAsking('reset')} aria-label={t('Reset this hand')}>
           <Icon><path d="M4.5 5v5h5M5 10a8 8 0 1 1-.6 5" /></Icon>
         </button>
       )}

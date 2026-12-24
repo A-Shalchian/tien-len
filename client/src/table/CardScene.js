@@ -462,9 +462,13 @@ export class CardScene {
     this.wake();
   }
 
+  deckAt() {
+    return DECK;
+  }
+
   async riffle(pace) {
     const deck = this.lists.stock;
-    const [x, y] = DECK;
+    const [x, y] = this.deckAt();
     const half = 26;
     const tilt = (side) => new Quaternion().setFromAxisAngle(SIDE, side * 0.24);
     const each = (fn) => Promise.all(deck.map((card, i) => fn(card, i % half, i < half ? -1 : 1, i)));

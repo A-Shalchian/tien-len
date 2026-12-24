@@ -16,68 +16,12 @@ import { ChatPanel, ChatBubble } from './ChatPanel.jsx';
 import LayoutPanel from './LayoutPanel.jsx';
 import { orderHand } from './layout.js';
 import { placesIn, slideFrom } from './slide.js';
-import { saveDeck, savedLayout, savedSeen, saveLayout, saveSeen } from './prefs.js';
+import { saveDeck, savedLayout, saveLayout } from './prefs.js';
+import { Timer, useSecondsLeft } from '../table/Timer.jsx';
+import { useNews } from '../table/useNews.js';
 
 const TRICKS_TO_WIN = 7;
-const BUBBLE_MS = 6000;
 const cardName = (card, t) => (card.rank ? t('{rank} of {suit}', { rank: card.rank, suit: t(SUIT_NAMES[card.suit]) }) : t('Hidden card'));
-
-function useSecondsLeft(deadline) {
-  const [left, setLeft] = useState(null);
-  useEffect(() => {
-    if (!deadline) {
-      setLeft(null);
-      return undefined;
-    }
-    const update = () => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
-    update();
-    const timer = setInterval(update, 200);
-    return () => clearInterval(timer);
-  }, [deadline]);
-  return left;
-}
-
-function Timer({ deadline, budget, mine }) {
-  const left = useSecondsLeft(deadline);
-  const urgent = left !== null && left <= 3;
-  useEffect(() => {
-    if (mine && urgent && left > 0) playSound('tick');
-  }, [mine, urgent, left]);
-  if (left === null) return null;
-  const total = budget || TURN_MS;
-  const delay = deadline - Date.now() - total;
-  return (
-    <span className={`hk-timer ${urgent ? 'hk-urgent' : ''}`}>
-      <svg viewBox="0 0 40 40" aria-hidden="true">
-        <circle cx="20" cy="20" r="17" />
-        <circle key={deadline} className="hk-timer-run" cx="20" cy="20" r="17" pathLength="1" style={{ animationDuration: `${total}ms`, animationDelay: `${delay}ms` }} />
-      </svg>
-      <span>{Math.min(left, Math.ceil(total / 1000))}</span>
-    </span>
-  );
-}
-
-function useNews({ messages }, code, you, open) {
-  const [seen, setSeen] = useState(() => savedSeen(code));
-  const [shown, setShown] = useState(0);
-  const last = messages.at(-1)?.id ?? 0;
-  const unread = open ? [] : messages.filter((m) => m.p !== you && m.id > seen);
-  const news = unread.at(-1);
-
-  useEffect(() => {
-    if (!open || last === 0) return;
-    setSeen(last);
-    saveSeen(code, last);
-  }, [open, last, code]);
-
-  useEffect(() => {
-    if (!news) return undefined;
-    const timer = setTimeout(() => setShown(news.id), BUBBLE_MS);
-    return () => clearTimeout(timer);
-  }, [news?.id]);
-
-  return { unread: unread.length, bubble: news && news.id > shown ? news : null };
-}
 
 const HokmBadge = ({ suit }) => {
   const { t } = useLang();
@@ -148,7 +92,7 @@ function Plate({ seat, view, p, place, partner, look, deadline, budget }) {
           {Array.from({ length: view.theirAbilities }, (_, i) => <svg key={i} viewBox="0 0 12 18"><path d="M7 0 0 10h5l-1 8 8-11H7Z" /></svg>)}
         </span>
       )}
-      {active && <Timer deadline={deadline} budget={budget} mine={mine} />}
+      {active && <Timer deadline={deadline} total={budget || TURN_MS} mine={mine} />}
     </div>
   );
 }
@@ -671,7 +615,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       {!view.result && <DoubleBadge double={view.double} />}
       {fogged && <div className="hk-mist" aria-hidden="true" />}
       {choosing && (
-        <PickPanel key={view.offers.join()} offers={view.offers} timer={<Timer deadline={deadline} budget={budget} mine />} onPick={pickModifiers} />
+        <PickPanel key={view.offers.join()} offers={view.offers} timer={<Timer deadline={deadline} total={budget || TURN_MS} mine />} onPick={pickModifiers} />
       )}
 
       <button

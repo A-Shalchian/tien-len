@@ -13,6 +13,7 @@ export const FOV = 40;
 export const TILT = 0.5;
 export const UP = new Vector3(0, 0, 1);
 export const SIDE = new Vector3(0, 1, 0);
+const FRAME_MS = 17;
 export const FACE_DOWN = Math.PI;
 export const DECK = [0, 0.55];
 const CONFETTI = 220;
@@ -346,12 +347,14 @@ export class CardScene {
     }
     return new Promise((done) => {
       const from = { pos: card.pos.clone(), base: card.base.clone(), flip: card.flip, scale: card.scale, bendX: card.bendX, bendY: card.bendY };
-      const start = this.now() + delay;
+      const called = this.now();
+      let start = null;
       let begun = false;
       const tween = {
         done,
         light,
         step: (now) => {
+          start ??= Math.max(called, now - FRAME_MS * this.speed) + delay;
           if (now < start) return false;
           if (!begun) {
             begun = true;

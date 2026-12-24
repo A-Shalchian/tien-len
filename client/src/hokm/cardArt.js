@@ -14,8 +14,8 @@ export const SUIT_NAMES = { S: 'Spades', H: 'Hearts', C: 'Clubs', D: 'Diamonds' 
 const TURQUOISE = '#2fb5aa';
 const GOLD = '#e9b44c';
 
-const CELL_W = 320;
-const CELL_H = 448;
+export const CELL_W = 320;
+export const CELL_H = 448;
 const PAD = 5;
 export const ATLAS_COLS = 8;
 export const ATLAS_ROWS = 7;
@@ -23,10 +23,11 @@ export const BACK_CELL = 52;
 export const BLANK_CELL = 53;
 export const ATLAS_INSET = [PAD / CELL_W, PAD / CELL_H];
 
+const deckOf = (deck) => (typeof deck === 'string' ? DECKS[deck] : deck);
 export const suitColor = (deckId, suit) => DECKS[deckId].suits[suit];
 export const cellOf = (card) => SUITS.indexOf(card.suit) * 13 + RANKS.indexOf(card.rank);
 
-function drawSuit(ctx, deck, suit, x, y, size) {
+export function drawSuit(ctx, deck, suit, x, y, size) {
   ctx.save();
   ctx.translate(x - size / 2, y - size / 2);
   ctx.scale(size / 100, size / 100);
@@ -35,7 +36,7 @@ function drawSuit(ctx, deck, suit, x, y, size) {
   ctx.restore();
 }
 
-function star(ctx, x, y, outer, inner, points, turn = 0) {
+export function star(ctx, x, y, outer, inner, points, turn = 0) {
   ctx.beginPath();
   for (let i = 0; i < points * 2; i++) {
     const r = i % 2 ? inner : outer;
@@ -154,9 +155,9 @@ function drawFace(ctx, deck, card) {
   else drawSuit(ctx, deck, card.suit, 190, 272, 200);
 }
 
-const BACK = { m: 20, w: CELL_W - 40, h: CELL_H - 40 };
+export const BACK = { m: 20, w: CELL_W - 40, h: CELL_H - 40 };
 
-function roundedBox(ctx, x, y, w, h, r) {
+export function roundedBox(ctx, x, y, w, h, r) {
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
   ctx.arcTo(x + w, y + h, x, y + h, r);
@@ -165,7 +166,7 @@ function roundedBox(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function diamond(ctx, x, y, rx, ry) {
+export function diamond(ctx, x, y, rx, ry) {
   ctx.beginPath();
   ctx.moveTo(x, y - ry);
   ctx.lineTo(x + rx, y);
@@ -356,15 +357,16 @@ function drawBack(ctx, deck) {
   ctx.clip();
   ctx.fillStyle = deck.main;
   ctx.fillRect(m, m, w, h);
-  BACKS[deck.back](ctx, deck);
+  const paint = typeof deck.back === 'function' ? deck.back : BACKS[deck.back];
+  paint(ctx, deck);
   ctx.restore();
   ctx.strokeStyle = deck.trim;
   ctx.lineWidth = 6;
   ctx.strokeRect(m, m, w, h);
 }
 
-export function drawPreview(canvas, deckId) {
-  const deck = DECKS[deckId];
+export function drawPreview(canvas, choice) {
+  const deck = deckOf(choice);
   const ctx = canvas.getContext('2d');
   const gap = 20;
   const scale = canvas.width / (CELL_W * 2 + gap);
@@ -385,8 +387,8 @@ export function drawPreview(canvas, deckId) {
   paint(CELL_W + gap, () => drawFace(ctx, deck, { suit: 'H', rank: 'Q' }));
 }
 
-export async function drawAtlas(deckId) {
-  const deck = DECKS[deckId];
+export async function drawAtlas(choice) {
+  const deck = deckOf(choice);
   await Promise.race([
     document.fonts?.load('800 98px "Bricolage Grotesque"', 'AKQJ1234567890') ?? null,
     new Promise((resolve) => setTimeout(resolve, 2500)),

@@ -8,6 +8,14 @@
   --hk-paper: #fdf8ec;
   --hk-soft: #b9c8e0;
   --hk-red: #ff6b70;
+  --hk-deep: 7 22 49;
+  --hk-tint: 47 181 170;
+  --hk-sheet: #0b2348;
+  --hk-button: rgba(18, 53, 107, 0.88);
+  --hk-button-off: rgba(18, 40, 78, 0.92);
+  --hk-hint: #8fa3c4;
+  --hk-glow: #1d5b86;
+  --hk-said: #17706d;
   color: var(--hk-paper);
   font-family: 'Be Vietnam Pro', system-ui, sans-serif;
 }
@@ -20,7 +28,7 @@
   align-items: center;
   gap: 18px;
   padding: 20px 20px max(28px, env(safe-area-inset-bottom));
-  background: radial-gradient(120% 70% at 50% 0%, #1d5b86, var(--hk-lapis) 38%, var(--hk-night) 100%);
+  background: radial-gradient(120% 70% at 50% 0%, var(--hk-glow), var(--hk-lapis) 38%, var(--hk-night) 100%);
 }
 
 .hk-title {
@@ -119,13 +127,13 @@
   padding: 0 16px;
   border: 1px solid var(--hk-line);
   border-radius: 12px;
-  background: rgba(7, 22, 49, 0.6);
+  background: rgb(var(--hk-deep) / 0.6);
   color: var(--hk-paper);
   font: inherit;
   font-size: 1rem;
 }
 
-.hk-lobby input::placeholder { color: #8fa3c4; }
+.hk-lobby input::placeholder { color: var(--hk-hint); }
 
 .hk-lobby :focus-visible,
 .hk-table :focus-visible {
@@ -154,7 +162,7 @@
 
 .hk-targets button[aria-pressed='true'] {
   border-color: var(--hk-turquoise);
-  background: rgba(47, 181, 170, 0.22);
+  background: rgb(var(--hk-tint) / 0.22);
   color: var(--hk-paper);
   font-weight: 600;
 }
@@ -167,7 +175,7 @@
   padding: 0 22px;
   border: 1px solid var(--hk-line);
   border-radius: 14px;
-  background: rgba(18, 53, 107, 0.88);
+  background: var(--hk-button);
   color: var(--hk-paper);
   font: 600 1.05rem 'Be Vietnam Pro', system-ui, sans-serif;
   text-decoration: none;
@@ -179,8 +187,8 @@
 .hk-btn:active:not(:disabled) { transform: scale(0.96); }
 
 .hk-btn:disabled {
-  background: rgba(18, 40, 78, 0.92);
-  color: #9fb0cc;
+  background: var(--hk-button-off);
+  color: var(--hk-hint);
   cursor: default;
 }
 
@@ -227,14 +235,14 @@
   padding: 11px 8px;
   border: 1px solid transparent;
   border-radius: 12px;
-  background: rgba(7, 22, 49, 0.6);
+  background: rgb(var(--hk-deep) / 0.6);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .hk-seats em { color: var(--hk-soft); font-size: 0.8rem; font-weight: 400; }
-.hk-seats .hk-seat-mine { border-color: var(--hk-turquoise); background: rgba(47, 181, 170, 0.16); }
+.hk-seats .hk-seat-mine { border-color: var(--hk-turquoise); background: rgb(var(--hk-tint) / 0.16); }
 .hk-seats .hk-seat-free { border: 1px dashed var(--hk-line); background: none; color: var(--hk-soft); font-weight: 400; }
 
 .hk-code {
@@ -321,7 +329,7 @@
   place-items: center;
   border: 1px solid var(--hk-line);
   border-radius: 50%;
-  background: rgba(7, 22, 49, 0.72);
+  background: rgb(var(--hk-deep) / 0.72);
   cursor: pointer;
 }
 
@@ -342,7 +350,7 @@
   padding: 7px 16px;
   border: 1px solid var(--hk-line);
   border-radius: 999px;
-  background: rgba(7, 22, 49, 0.78);
+  background: rgb(var(--hk-deep) / 0.78);
   font-size: 0.86rem;
 }
 
@@ -376,7 +384,7 @@
   padding: 4px 14px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: rgba(7, 22, 49, 0.8);
+  background: rgb(var(--hk-deep) / 0.8);
   transition: border-color 0.2s;
   pointer-events: none;
 }
@@ -540,7 +548,7 @@
 
 .hk-powers button:not(.hk-live) {
   border-color: var(--hk-line);
-  background: rgba(7, 22, 49, 0.82);
+  background: rgb(var(--hk-deep) / 0.82);
   color: var(--hk-soft);
 }
 
@@ -679,7 +687,7 @@
   padding: 4px 2px 6px;
   border: 1.5px solid var(--hk-gold);
   border-radius: 12px;
-  background: rgba(7, 22, 49, 0.86);
+  background: rgb(var(--hk-deep) / 0.86);
   font-size: 0.68rem;
   text-align: center;
   pointer-events: none;
@@ -724,7 +732,7 @@
   animation: hk-band 1.3s cubic-bezier(0.7, 0, 0.3, 1) both;
 }
 
-.hk-fx-spy { background: radial-gradient(60% 34% at 50% 46%, rgba(47, 181, 170, 0.32), transparent 75%); animation: hk-flash 1.6s ease-out both; }
+.hk-fx-spy { background: radial-gradient(60% 34% at 50% 46%, rgb(var(--hk-tint) / 0.32), transparent 75%); animation: hk-flash 1.6s ease-out both; }
 .hk-fx-foresee { background: radial-gradient(50% 30% at 50% 44%, rgba(160, 130, 240, 0.55), transparent 75%); animation: hk-flash 1.3s ease-out both; }
 .hk-fx-double { background: radial-gradient(55% 34% at 50% 46%, rgba(233, 180, 76, 0.55), transparent 75%); animation: hk-flash 1.2s ease-out both; }
 .hk-fx-chain { box-shadow: inset 0 0 90px rgba(192, 32, 44, 0.75); animation: hk-flash 1.3s ease-out both; }
@@ -794,7 +802,7 @@
   padding: 12px;
   border: 1px solid var(--hk-line);
   border-radius: 18px;
-  background: #0b2348;
+  background: var(--hk-sheet);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
   animation: hk-rise 0.24s ease-out;
 }
@@ -870,7 +878,7 @@
   overflow: hidden;
   border: 1px solid var(--hk-line);
   border-radius: 18px;
-  background: #0b2348;
+  background: var(--hk-sheet);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
   animation: hk-rise 0.2s ease-out;
 }
@@ -956,7 +964,7 @@
 .hk-chat .hk-said-me {
   align-self: flex-end;
   border-radius: 16px 16px 5px;
-  background: #17706d;
+  background: var(--hk-said);
 }
 
 .hk-chat .hk-said-big {
@@ -1024,14 +1032,14 @@
   padding: 0 14px;
   border: 1px solid var(--hk-line);
   border-radius: 999px;
-  background: rgba(7, 22, 49, 0.6);
+  background: rgb(var(--hk-deep) / 0.6);
   color: var(--hk-paper);
   font: 1rem 'Be Vietnam Pro', system-ui, sans-serif;
   user-select: text;
   -webkit-user-select: text;
 }
 
-.hk-chat input::placeholder { color: #8fa3c4; }
+.hk-chat input::placeholder { color: var(--hk-hint); }
 .hk-chat-send:not(:disabled) { background: var(--hk-gold); }
 .hk-chat-send:not(:disabled) svg { stroke: #1b1503; }
 .hk-chat-send:disabled { opacity: 0.45; cursor: default; }
@@ -1085,7 +1093,7 @@
   height: 148px;
   border: 3px solid var(--hk-gold);
   border-radius: 34px;
-  background: #0b2348;
+  background: var(--hk-sheet);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
 }
 
@@ -1121,7 +1129,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(7, 22, 49, 0.88);
+  background: rgb(var(--hk-deep) / 0.88);
   color: var(--hk-gold);
   font: 800 6rem/1 'Bricolage Grotesque', system-ui, sans-serif;
   pointer-events: none;
@@ -1169,7 +1177,7 @@
   transition: transform 0.2s;
 }
 
-.hk-switch[aria-checked='true'] { border-color: var(--hk-turquoise); background: rgba(47, 181, 170, 0.16); }
+.hk-switch[aria-checked='true'] { border-color: var(--hk-turquoise); background: rgb(var(--hk-tint) / 0.16); }
 .hk-switch[aria-checked='true'] i { background: var(--hk-turquoise); }
 .hk-switch[aria-checked='true'] i::after { transform: translateX(20px); }
 
@@ -1199,7 +1207,7 @@
 .hk-prompt {
   padding: 5px 16px;
   border-radius: 999px;
-  background: rgba(7, 22, 49, 0.82);
+  background: rgb(var(--hk-deep) / 0.82);
   font-size: 0.95rem;
 }
 
@@ -1315,7 +1323,7 @@
   padding: 24px 22px 18px;
   border: 1px solid var(--hk-line);
   border-radius: 22px;
-  background: #0b2348;
+  background: var(--hk-sheet);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
   text-align: center;
   animation: hk-sheet 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
@@ -1431,7 +1439,7 @@
   padding: 8px 18px;
   border: 1px solid var(--hk-turquoise);
   border-radius: 18px;
-  background: rgba(7, 22, 49, 0.88);
+  background: rgb(var(--hk-deep) / 0.88);
   text-align: center;
   pointer-events: none;
 }

@@ -6,26 +6,26 @@ import { EMOJIS } from './emojis.js';
 
 const TIEN_LEN_ONLY = ['chat', 'thoi', 'toitrang', 'cong'];
 const FLOATS = [0, 1, 2, 3, 4, 5, 6];
-const FIRST = ['tw-67', 'tw-sahur', 'tw-shark', 'tw-croc', 'tw-cooked', 'tw-aura', 'tw-huh', 'tw-spin', 'skibidi', 'no-u', 'moai', 'side-eye'];
+const FIRST = [...TIEN_LEN_ONLY, 'tw-67', 'tw-sahur', 'tw-shark', 'tw-croc', 'tw-cooked', 'tw-aura', 'tw-huh', 'tw-spin', 'skibidi', 'no-u', 'moai', 'side-eye'];
 const place = (id) => (FIRST.includes(id) ? FIRST.indexOf(id) : FIRST.length);
-const usable = (ids) => ids.filter((id) => findEmote(id) && !TIEN_LEN_ONLY.includes(id)).sort((a, b) => place(a) - place(b));
+const usable = (ids, game) => ids.filter((id) => findEmote(id) && (game === 'tienlen' || !TIEN_LEN_ONLY.includes(id))).sort((a, b) => place(a) - place(b));
 
-export function EmoteSheet({ onSend }) {
+export function EmoteSheet({ onSend, game = 'hokm' }) {
   const { t } = useLang();
-  const [ids, setIds] = useState(() => usable(CORE_EMOTE_IDS));
+  const [ids, setIds] = useState(() => usable(CORE_EMOTE_IDS, game));
 
   useEffect(() => {
     let live = true;
     api('/emotes')
       .then((data) => {
-        const list = data?.hokm || data?.enabled;
-        if (live && Array.isArray(list)) setIds(usable(list));
+        const list = (game === 'hokm' && data?.hokm) || data?.enabled;
+        if (live && Array.isArray(list)) setIds(usable(list, game));
       })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, []);
+  }, [game]);
 
   return (
     <div className="hk-emotes">

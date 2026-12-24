@@ -124,6 +124,10 @@ const SOUNDS = {
   lose: (at) => chord(at, [440, 392, 330], 0.16, { gain: 0.1 }),
 };
 
+export function addSounds(build) {
+  Object.assign(SOUNDS, build({ swish, tone, chord }));
+}
+
 export function playSound(name) {
   if (muted || !audio() || ctx.state !== 'running') return;
   SOUNDS[name]?.(ctx.currentTime + 0.005);

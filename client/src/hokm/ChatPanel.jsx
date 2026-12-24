@@ -57,7 +57,7 @@ function Message({ text, mine, name, named, unsent }) {
   );
 }
 
-export function ChatPanel({ chat, seats, you, tableRef, onClose }) {
+export function ChatPanel({ chat, seats, you, group = seats.length === 4, tableRef, onClose }) {
   const { t } = useLang();
   const [text, setText] = useState('');
   const [picking, setPicking] = useState(false);
@@ -66,8 +66,7 @@ export function ChatPanel({ chat, seats, you, tableRef, onClose }) {
   const height = useSeenHeight();
   const steady = useSteadyTable(tableRef);
   const { messages, unsent, send } = chat;
-  const teams = seats.length === 4;
-  const title = teams ? t('Table chat') : seats[1 - you].name;
+  const title = group ? t('Table chat') : seats[1 - you].name;
 
   useEffect(() => {
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputRef.current.focus();
@@ -94,7 +93,7 @@ export function ChatPanel({ chat, seats, you, tableRef, onClose }) {
     <section
       className={`hk-chat ${picking ? 'hk-chat-tall' : ''}`}
       style={{ '--hk-seen': `${height}px` }}
-      aria-label={teams ? title : t('Chat with {name}', { name: title })}
+      aria-label={group ? title : t('Chat with {name}', { name: title })}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
       <header>
@@ -108,7 +107,7 @@ export function ChatPanel({ chat, seats, you, tableRef, onClose }) {
           ? <p className="hk-note">{t('No messages yet. Say hi!')}</p>
           : (
             <ol role="log">
-              {messages.map((m) => <Message key={m.ref || m.id} text={m.text} mine={m.p === you} name={seats[m.p].name} named={teams} />)}
+              {messages.map((m) => <Message key={m.ref || m.id} text={m.text} mine={m.p === you} name={(seats[m.p] ?? m).name} named={group} />)}
               {unsent.map((m) => <Message key={m.ref} text={m.text} mine name={seats[you].name} unsent />)}
             </ol>
           )}

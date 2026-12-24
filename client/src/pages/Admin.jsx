@@ -132,12 +132,14 @@ function Dashboard({ live, totals, error, watching }) {
   const count = (days) => days.reduce((sum, d) => sum + d.counts.reduce((a, b) => a + b, 0), 0);
   const played = (days) => count(all.games.tienlen.days.slice(-days)) + count(all.games.hokm.days.slice(-days));
   const meters = Object.keys(PLAN).map((key) => ({ key, ...all.plan[key], share: all.plan[key].used / all.plan[key].limit }));
-  const fullest = meters.reduce((a, b) => (b.share > a.share ? b : a));
   const memory = now.server.memory;
+  const tables = tablesOf(now);
+  const playing = tables.filter(isPlaying);
 
   const alerts = [
     ...meters.filter((m) => m.level !== 'ok').map((m) => ({ tab: 'site', level: m.level, text: t('{name} is at {n}% of the free plan', { name: t(PLAN[m.key]), n: Math.floor(m.share * 100) }) })),
     ...(memory.level === 'ok' ? [] : [{ tab: 'site', level: memory.level, text: t('Memory is at {n}%', { n: Math.floor((memory.used / memory.limit) * 100) }) }]),
+    ...(all.health.errorsToday ? [{ tab: 'site', level: 'warn', text: t('Server errors in 24 hours: {n}', { n: n(all.health.errorsToday) }) }] : []),
     ...(all.chips.farms.length ? [{ tab: 'chips', level: 'warn', text: t('Possible chip farming: {n}', { n: all.chips.farms.length }) }] : []),
   ];
 
@@ -154,11 +156,11 @@ function Dashboard({ live, totals, error, watching }) {
 
       <div className="dash-tiles">
         <Tile label={t('People online')} value={n(now.connections)} note={t('{n} at a table', { n: n(now.tienlen.people + now.hokm.people) })} onClick={() => go('now')} />
-        <Tile label={t('Open tables')} value={n(now.tienlen.rooms.length + now.hokm.rooms.length)} note={t('{a} Tiến Lên, {b} Hokm', { a: now.tienlen.rooms.length, b: now.hokm.rooms.length })} onClick={() => go('now')} />
-        <Tile label={t('Active this week')} value={n(all.players.activeWeek)} note={t('{n} today, {m} new', { n: n(all.players.activeToday), m: n(all.players.today) })} onClick={() => go('players')} />
+        <Tile label={t('Games now')} value={n(playing.length)} note={t('{a} Tiến Lên, {b} Hokm', { a: playing.filter((r) => r.game === 'tienlen').length, b: playing.filter((r) => r.game === 'hokm').length })} onClick={() => go('now')} />
+        <Tile label={t('Visitors today')} value={n(all.visits.visitors.today)} note={t('{n} pages opened', { n: n(all.visits.views.today) })} onClick={() => go('visits')} />
         <Tile label={t('Games today')} value={n(played(1))} note={t('{n} this week', { n: n(played(7)) })} onClick={() => go('games')} />
-        <Tile label={t('Free plan')} value={`${Math.floor(fullest.share * 100)}%`} note={t(PLAN[fullest.key])} level={fullest.level} onClick={() => go('site')} />
-        <Tile label={t('Errors in 24 hours')} value={n(all.health.errorsToday)} note={t('Memory at {n}%', { n: Math.floor((memory.used / memory.limit) * 100) })} level={all.health.errorsToday ? 'warn' : 'ok'} onClick={() => go('site')} />
+        <Tile label={t('Players in total')} value={n(all.players.total)} note={t('{n} active this week', { n: n(all.players.activeWeek) })} onClick={() => go('players')} />
+        <Tile label={t('New this week')} value={n(all.players.week)} note={t('{n} in 24 hours', { n: n(all.players.today) })} onClick={() => go('players')} />
       </div>
 
       {alerts.length > 0 && (
@@ -178,7 +180,7 @@ function Dashboard({ live, totals, error, watching }) {
       </nav>
 
       <div className="dash-panel" ref={panel}>
-        {tab === 'now' && <Now live={now} onChanged={refresh} onOpen={openPlayer} />}
+        {tab === 'now' && <Now tables={tables} queues={now.tienlen.queues} onChanged={refresh} onOpen={openPlayer} />}
         {tab === 'visits' && <Visits visits={all.visits} />}
         {tab === 'players' && <Players data={all.players} playerId={playerId} onOpen={openPlayer} onChanged={totals.load} />}
         {tab === 'games' && <Games games={all.games} />}
@@ -190,9 +192,9 @@ function Dashboard({ live, totals, error, watching }) {
   );
 }
 
-function Tile({ label, value, note, level = 'ok', onClick }) {
+function Tile({ label, value, note, onClick }) {
   return (
-    <button type="button" className={`st-card dash-tile dash-${level}`} onClick={onClick}>
+    <button type="button" className="st-card dash-tile" onClick={onClick}>
       <span>{label}</span>
       <strong>{value}</strong>
       <span className="dash-tile-note">{note}</span>
@@ -200,51 +202,71 @@ function Tile({ label, value, note, level = 'ok', onClick }) {
   );
 }
 
-function Now({ live, onChanged, onOpen }) {
+const isPlaying = (room) => room.status === 'playing' || room.status === 'between' || room.status === 'paused';
+const peopleAt = (room) => room.players.filter((p) => !p.isBot && !p.away).length;
+
+function tablesOf(live) {
+  const named = (game, rooms) => rooms.map((room) => ({ ...room, game }));
+  return [...named('tienlen', live.tienlen.rooms), ...named('hokm', live.hokm.rooms)]
+    .sort((a, b) => peopleAt(b) - peopleAt(a) || new Date(b.createdAt) - new Date(a.createdAt));
+}
+
+function Now({ tables, queues, onChanged, onOpen }) {
   const { t } = useLang();
-  const { rooms, queues } = live.tienlen;
-  const list = (game, tables) => (
-    <section className="dash-group">
-      <h2 className="st-h2">{game === 'hokm' ? 'Hokm' : 'Tiến Lên'}</h2>
-      {tables.length === 0 && <p className="st-lead">{t('No tables open right now.')}</p>}
-      <ul className="dash-rooms">
-        {tables.map((room) => <Room key={room.code} game={game} room={room} onClosed={onChanged} onOpen={onOpen} />)}
-      </ul>
-    </section>
+  const playing = tables.filter(isPlaying);
+  const waiting = tables.filter((room) => !isPlaying(room));
+  const list = (rooms) => (
+    <ul className="dash-tables">
+      {rooms.map((room) => <Room key={room.game + room.code} room={room} onClosed={onChanged} onOpen={onOpen} />)}
+    </ul>
   );
   return (
     <>
-      {queues.length > 0 && (
+      <div className="dash-two">
         <section className="st-card dash-block">
-          <h2 className="st-strong">{t('Quick Match queue')}</h2>
-          <ul className="dash-rows">
-            {queues.map((q) => (
-              <li key={`${q.stake}-${q.maxPlayers}`}>
-                <span>{q.players.map((p) => p.nickname).join(', ')}</span>
-                <span className="dash-tags">
-                  <span className="st-badge">{t('{n} per point', { n: q.stake })}</span>
-                  <span className="st-badge">{t('{n} players', { n: q.maxPlayers })}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <h2 className="st-strong">{t('Playing now')}</h2>
+          {playing.length === 0 ? <p className="st-muted">{t('Nobody is playing right now.')}</p> : list(playing)}
         </section>
-      )}
-      {list('tienlen', rooms)}
-      {list('hokm', live.hokm.rooms)}
+        <section className="st-card dash-block">
+          <h2 className="st-strong">{t('Waiting to play')}</h2>
+          {waiting.length + queues.length === 0 && <p className="st-muted">{t('Nobody is waiting.')}</p>}
+          {queues.length > 0 && (
+            <ul className="dash-rows">
+              {queues.map((q) => (
+                <li key={`${q.stake}-${q.maxPlayers}`}>
+                  <span>
+                    <strong>{q.players.map((p) => p.nickname).join(', ')}</strong>
+                    <span className="st-small st-muted dash-line-note">
+                      {[t('Quick Match queue'), t('{n} per point', { n: q.stake }), t('{n} players', { n: q.maxPlayers })].join(', ')}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {waiting.length > 0 && list(waiting)}
+        </section>
+      </div>
+      <p className="st-small st-muted">{t('Online means a game page is open. Tap a table to see more or close it.')}</p>
     </>
   );
 }
 
-function badgesOf(t, game, room) {
-  if (game === 'hokm') {
+function badgesOf(t, room) {
+  if (room.game === 'hokm') {
     return [room.size === 4 ? t('2 vs 2') : t('1 vs 1'), room.chaos && t('Chaos'), room.isPublic && t('Public room'), t('First to {n}', { n: room.target })].filter(Boolean);
   }
   const kind = room.ranked ? 'Quick Match' : room.isPublic ? 'Public room' : 'Private room';
   return [t(kind), t('{n} per point', { n: room.stake })];
 }
 
-function Room({ game, room, onClosed, onOpen }) {
+function namesOf(t, room) {
+  const people = room.players.filter((p) => !p.isBot).map((p) => (p.away ? t('{name} (away)', { name: p.nickname }) : p.nickname));
+  const bots = room.players.length - people.length;
+  return [...people, ...(bots ? [bots === 1 ? t('1 bot') : t('{n} bots', { n: bots })] : [])].join(', ');
+}
+
+function Room({ room, onClosed, onOpen }) {
   const { t, locale } = useLang();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState(null);
@@ -254,7 +276,7 @@ function Room({ game, room, onClosed, onOpen }) {
       setConfirm(true);
       return;
     }
-    api(`/admin/${game === 'hokm' ? 'hokm' : 'rooms'}/${room.code}/close`, { method: 'POST', body: {} })
+    api(`/admin/${room.game === 'hokm' ? 'hokm' : 'rooms'}/${room.code}/close`, { method: 'POST', body: {} })
       .then(onClosed)
       .catch((e) => {
         setError(e.message);
@@ -263,34 +285,44 @@ function Room({ game, room, onClosed, onOpen }) {
   };
 
   return (
-    <li className="st-card dash-room">
-      <div className="dash-tags">
-        <strong className="dash-code">{room.code}</strong>
-        {badgesOf(t, game, room).map((text) => <span key={text} className="st-badge">{text}</span>)}
-      </div>
-      <p className="st-small st-muted">
-        {[t(STATUS[room.status]), room.scores?.join(' : '), t('open for {time}', { time: lasted(t, room.createdAt) })].filter(Boolean).join(', ')}
-      </p>
-      <ul className="dash-rows">
-        {room.players.map((p, i) => (
-          <li key={i}>
-            <span className="dash-tags">
-              {p.userId ? <button type="button" className="dash-name" onClick={() => onOpen(p.userId)}>{p.nickname}</button> : p.nickname}
-              {p.isBot && <span className="dash-tag">{t('Bot')}</span>}
-              {p.away && <span className="dash-tag dash-tag-away">{t('Away')}</span>}
+    <li>
+      <details>
+        <summary>
+          <span className={`dash-game dash-game-${room.game}`}>{room.game === 'hokm' ? 'Hokm' : 'Tiến Lên'}</span>
+          <span className="dash-who">
+            <strong>{namesOf(t, room)}</strong>
+            <span className="st-small st-muted">
+              {[t(STATUS[room.status]), room.scores?.join(' : '), lasted(t, room.createdAt)].filter(Boolean).join(', ')}
             </span>
-            {game === 'tienlen' && (
-              <span className="st-small st-muted">
-                {[p.cards !== null && t('{n} cards', { n: p.cards }), p.balance !== null && t('{n} chips', { n: p.balance.toLocaleString(locale) })].filter(Boolean).join(', ')}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-      {error && <p className="st-error">{t(error)}</p>}
-      <button className="st-btn st-btn-danger" onClick={close} onBlur={() => setConfirm(false)}>
-        {confirm ? t('Tap again to close it') : t('Close table')}
-      </button>
+          </span>
+        </summary>
+        <div className="dash-room">
+          <div className="dash-tags">
+            <strong className="dash-code">{room.code}</strong>
+            {badgesOf(t, room).map((text) => <span key={text} className="st-badge">{text}</span>)}
+          </div>
+          <ul className="dash-rows">
+            {room.players.map((p, i) => (
+              <li key={i}>
+                <span className="dash-tags">
+                  {p.userId ? <button type="button" className="dash-name" onClick={() => onOpen(p.userId)}>{p.nickname}</button> : p.nickname}
+                  {p.isBot && <span className="dash-tag">{t('Bot')}</span>}
+                  {p.away && <span className="dash-tag dash-tag-away">{t('Away')}</span>}
+                </span>
+                {room.game === 'tienlen' && (
+                  <span className="st-small st-muted">
+                    {[p.cards !== null && t('{n} cards', { n: p.cards }), p.balance !== null && t('{n} chips', { n: p.balance.toLocaleString(locale) })].filter(Boolean).join(', ')}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {error && <p className="st-error">{t(error)}</p>}
+          <button className="st-btn st-btn-danger" onClick={close} onBlur={() => setConfirm(false)}>
+            {confirm ? t('Tap again to close it') : t('Close table')}
+          </button>
+        </div>
+      </details>
     </li>
   );
 }

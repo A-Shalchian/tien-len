@@ -1,4 +1,4 @@
-import { CanvasTexture, Color, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
+import { CanvasTexture, Color, Mesh, MeshStandardMaterial, Plane, PlaneGeometry, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
 import { CardScene, CARD_H, FACE_DOWN, UP, ease, jitter } from '../table/CardScene.js';
 import { playSound, buzz } from '../hokm/sound.js';
 import { deckLook, drawCloth } from './art.js';
@@ -35,6 +35,15 @@ export class TienLenScene extends CardScene {
     return { background: night, ground, cloth: drawCloth(this.cloth) };
   }
 
+  async init() {
+    await super.init();
+    if (this.disposed) return;
+    this.floor = new Mesh(new PlaneGeometry(90, 60), new MeshStandardMaterial({ color: CLOTHS[this.cloth].night, roughness: 0.95 }));
+    this.floor.position.set(0, 0.35, -0.03);
+    this.scene.add(this.floor);
+    this.wake();
+  }
+
   deckLook() {
     return deckLook(this.deck);
   }
@@ -61,6 +70,7 @@ export class TienLenScene extends CardScene {
     this.table.material.needsUpdate = true;
     old.dispose();
     this.scene.background = new Color(look.background);
+    this.floor?.material.color.set(look.background);
     this.scene.children.find((node) => node.isHemisphereLight).groundColor.set(look.ground);
     playSound('sweep');
     this.burst(new Vector3(0, this.pileY, 0.4), [CLOTHS[id].line, CLOTHS[id].glow], 60, 3.2);

@@ -20,11 +20,28 @@ const { render } = await import(pathToFileURL(path.join(root, 'dist-ssr', 'serve
 const template = readFileSync(path.join(dist, 'index.html'), 'utf8');
 const manifest = JSON.parse(readFileSync(path.join(dist, '.vite', 'manifest.json'), 'utf8'));
 
+function chunkKey(source) {
+  if (manifest[source]) return source;
+  const name = path.basename(source, '.jsx');
+  const key = Object.keys(manifest).find((k) => manifest[k].isDynamicEntry && manifest[k].name === name);
+  if (!key) throw new Error(`No built file for ${source}`);
+  return key;
+}
+
+function withImports(key, seen = new Set()) {
+  if (seen.has(key) || manifest[key].isEntry) return [];
+  seen.add(key);
+  return [...(manifest[key].imports || []).flatMap((next) => withImports(next, seen)), key];
+}
+
 function chunkLinks(source) {
-  const chunk = source && manifest[source];
-  if (!chunk) return '';
-  const css = (chunk.css || []).map((file) => `<link rel="stylesheet" crossorigin href="/${file}">`);
-  return [`<link rel="modulepreload" crossorigin href="/${chunk.file}">`, ...css].join('\n  ');
+  if (!source) return '';
+  const chunks = withImports(chunkKey(source)).map((key) => manifest[key]);
+  const css = [...new Set(chunks.flatMap((chunk) => chunk.css || []))];
+  return [
+    ...chunks.map((chunk) => `<link rel="modulepreload" crossorigin href="/${chunk.file}">`),
+    ...css.map((file) => `<link rel="stylesheet" crossorigin href="/${file}">`),
+  ].join('\n  ');
 }
 
 for (const [base, source] of Object.entries(PAGES)) {

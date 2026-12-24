@@ -67,16 +67,8 @@ export function PointsChart({ session }) {
   };
 
   return (
-    <section className="st-card tc-card">
-      <h2 className="st-h2 st-h2-flush">{t('Points over time')}</h2>
-      <div className="tc-legend">
-        {series.map((s) => (
-          <span key={s.name} className="tc-legend-item">
-            <span className={`tc-swatch tc-series-${s.slot}`} />
-            {s.name}
-          </span>
-        ))}
-      </div>
+    <section className="tc-card">
+      <h2>{t('Points over time')}</h2>
       <div className="tc-plot">
         <svg
           ref={svgRef}
@@ -108,7 +100,7 @@ export function PointsChart({ session }) {
             />
           ))}
           {labels.map((s) => (
-            <text key={s.name} x={x(steps) + 8} y={s.y} className="tc-label" dominantBaseline="middle">
+            <text key={s.name} x={x(steps) + 8} y={s.y} className={`tc-label tc-fill-${s.slot}`} dominantBaseline="middle">
               {s.name} {formatDelta(s.values[steps])}
             </text>
           ))}
@@ -167,22 +159,22 @@ export function HeadToHead({ session }) {
   }, [players, games]);
 
   return (
-    <section className="st-card tc-card">
-      <h2 className="st-h2 st-h2-flush">{t('Head to head')}</h2>
-      <p className="st-small st-muted">{t('Games each player finished above the other.')}</p>
-      <table className="st-table tc-h2h">
+    <section className="tc-card">
+      <h2>{t('Head to head')}</h2>
+      <p className="tk-hint">{t('Games each player finished above the other.')}</p>
+      <table className="tk-table">
         <thead>
           <tr>
-            <th className="st-left" />
+            <th />
             {players.map((p) => <th key={p}>{t('vs {name}', { name: p })}</th>)}
           </tr>
         </thead>
         <tbody>
           {players.map((a) => (
             <tr key={a}>
-              <td className="st-left st-strong">{a}</td>
+              <th scope="row">{a}</th>
               {players.map((b) => (
-                <td key={b} className={a === b ? 'st-muted' : ''}>
+                <td key={b}>
                   {a === b ? '-' : `${record[`${a}|${b}`]}-${record[`${b}|${a}`]}`}
                 </td>
               ))}

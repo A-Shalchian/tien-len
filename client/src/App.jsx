@@ -41,7 +41,7 @@ function Page({ path }) {
 const DARK_PAGES = ['/play', '/hokm/rules'];
 
 function navTheme(path) {
-  if (path === '/') return 'split';
+  if (path === '/' || SCORES_PATH.test(path)) return 'split';
   return DARK_PAGES.includes(path) || path.startsWith('/room/') || HOKM_PATH.test(path) ? 'dark' : 'lacquer';
 }
 

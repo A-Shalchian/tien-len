@@ -1,16 +1,23 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import {
-  DEFAULT_PLACE_POINTS, DEFAULT_PENALTIES, gameDeltas, sessionStats, formatDelta, isLegacyRules,
-} from '../utils/scoring.js';
+import { DEFAULT_PLACE_POINTS, DEFAULT_PENALTIES, sessionStats, isLegacyRules } from '../utils/scoring.js';
 import { HOKM_DEFAULTS, isHokm } from '../utils/hokmScoring.js';
 import { api, getMe, signIn } from '../utils/api.js';
 import { cached, remember, queuedGames, setQueuedGames, newClientId } from '../utils/offline.js';
 import { useLang } from '../i18n/index.jsx';
-import { placeName, chopText, stuckLastText, rulesText, formatDateTime } from '../i18n/describe.js';
+import { rulesText, formatDateTime } from '../i18n/describe.js';
+import { Art, ArtSheet } from '../home/Art.jsx';
+import { PointsChart, HeadToHead } from '../tracker/Charts.jsx';
+import { HokmBoard, HokmSheet, HokmStats } from '../tracker/Hokm.jsx';
+import { TienLenBoard, TienLenStats } from '../tracker/TienLen.jsx';
+import { ScoreSheet } from '../tracker/Sheet.jsx';
+import { ChipRate, Choices, HokmRules, PointValues, TwoTap } from '../tracker/Parts.jsx';
 import ConsentGate from './ConsentGate.jsx';
-import { PointsChart, HeadToHead } from './TrackerCharts.jsx';
-import { HokmBoard, HokmHand, HokmRules, RecordHokm } from './HokmTracker.jsx';
-import './scores.css';
+import '../tracker/tracker.css';
+
+const GAMES = [
+  { id: 'tienlen', name: 'Tiến Lên', art: 'drum' },
+  { id: 'hokm', name: 'Hokm', art: 'tile' },
+];
 
 function parseRoute() {
   const path = window.location.pathname;
@@ -48,41 +55,53 @@ export default function ScoreTracker() {
     setRoute(parseRoute());
   }, [href]);
 
+  if (me?.needsConsent) {
+    return (
+      <div className="st">
+        <div className="st-inner"><ConsentGate onAccepted={loadMe} /></div>
+      </div>
+    );
+  }
+
   let body;
-  if (me === undefined) body = <p className="st-muted">{t('Loading...')}</p>;
+  if (me === undefined) body = <Message>{t('Loading...')}</Message>;
   else if (!me.user) body = <SignInCard offline={me.offline} joining={route.view === 'join'} />;
-  else if (me.needsConsent) body = <ConsentGate onAccepted={loadMe} />;
   else if (route.view === 'join') body = <JoinView code={route.code} onJoined={open} />;
   else if (route.view === 'session') body = <SessionView id={route.id} onBack={() => open(null)} />;
   else body = <SessionList onOpen={open} />;
 
   return (
-    <div className="st">
-      <div className="st-inner">
-        {body}
-      </div>
+    <div className="tk">
+      <ArtSheet />
+      {body}
     </div>
   );
+}
+
+function Panel({ children }) {
+  return <div className="tk-page tk-narrow"><section className="tk-panel">{children}</section></div>;
+}
+
+function Message({ children, error }) {
+  return <div className="tk-page"><p className={error ? 'tk-error' : 'tk-hint'}>{children}</p></div>;
 }
 
 function SignInCard({ offline, joining }) {
   const { t } = useLang();
   const [error, setError] = useState(null);
   const start = () => signIn().catch((e) => setError(e.message));
-  if (offline) {
-    return <p className="st-error">{t("The server isn't reachable right now. Check your connection and reload the page.")}</p>;
-  }
+  if (offline) return <Message error>{t("The server isn't reachable right now. Check your connection and reload the page.")}</Message>;
   return (
-    <section className="st-card st-form">
-      <h1 className="st-title st-title-inline">{t('Score tracker')}</h1>
+    <Panel>
+      <h1>{t('Score tracker')}</h1>
       <p>
         {joining
           ? t('Sign in with Google to join this session.')
-          : t('Sign in with Google to start a session, invite your table and track chips.')}
+          : t('Sign in with Google to start a session, invite your table and keep score.')}
       </p>
-      {error && <p className="st-error">{t(error)}</p>}
-      <button className="st-btn st-btn-primary" onClick={start}>{t('Sign in with Google')}</button>
-    </section>
+      {error && <p className="tk-error" role="alert">{t(error)}</p>}
+      <button type="button" className="tk-btn tk-btn-main" onClick={start}>{t('Sign in with Google')}</button>
+    </Panel>
   );
 }
 
@@ -108,45 +127,48 @@ function JoinView({ code, onJoined }) {
     }
   };
 
-  if (error && !invite) return <p className="st-error">{t(error)}</p>;
-  if (!invite) return <p className="st-muted">{t('Loading invite...')}</p>;
+  if (error && !invite) return <Message error>{t(error)}</Message>;
+  if (!invite) return <Message>{t('Loading invite...')}</Message>;
 
   if (invite.joined && invite.claimed) {
-    const [before, after] = t("You're already in {name}.").split('{name}');
     return (
-      <section className="st-card st-form">
-        <p>{before}<strong>{invite.name}</strong>{after}</p>
-        <button className="st-btn st-btn-primary" onClick={() => onJoined(invite.id)}>{t('Open session')}</button>
-      </section>
+      <Panel>
+        <h1>{invite.name}</h1>
+        <p>{t("You're already in this session.")}</p>
+        <button type="button" className="tk-btn tk-btn-main" onClick={() => onJoined(invite.id)}>{t('Open session')}</button>
+      </Panel>
     );
   }
 
   return (
-    <section className="st-card st-form">
-      <h1 className="st-title st-title-inline">{invite.name}</h1>
-      <p className="st-muted">{t('{name} invited you. Which player are you?', { name: invite.leaderName })}</p>
+    <Panel>
+      <h1>{invite.name}</h1>
+      <p>{t('{name} invited you. Which player are you?', { name: invite.leaderName })}</p>
       {invite.openPlayers.length > 0 ? (
-        <div className="st-order">
+        <div className="tk-claims">
           {invite.openPlayers.map((p) => (
-            <button key={p} className="st-chip" disabled={busy} onClick={() => join(p)}>{p}</button>
+            <button key={p} type="button" className="tk-btn" disabled={busy} onClick={() => join(p)}>{p}</button>
           ))}
         </div>
       ) : (
-        <p className="st-muted">{t('Every seat is taken.')}</p>
+        <p>{t('Every seat is taken.')}</p>
       )}
-      <p className="st-small st-muted">
-        {t("Picking a player links your account to it, so this session's games show up on your profile.")}
-      </p>
-      {error && <p className="st-error">{t(error)}</p>}
-      <button className="st-btn st-btn-ghost" disabled={busy} onClick={() => join(null)}>{t('Just watch')}</button>
-    </section>
+      <p className="tk-hint">{t("Picking a player links your account to it, so this session's games show up on your profile.")}</p>
+      {error && <p className="tk-error" role="alert">{t(error)}</p>}
+      <button type="button" className="tk-btn tk-btn-quiet" disabled={busy} onClick={() => join(null)}>{t('Just watch')}</button>
+    </Panel>
   );
+}
+
+function countText(t, { game, gameCount }) {
+  const unit = game === 'hokm' ? 'hand' : 'game';
+  return t(gameCount === 1 ? `{n} ${unit}` : `{n} ${unit}s`, { n: gameCount });
 }
 
 function SessionList({ onOpen }) {
   const { t, locale } = useLang();
   const [sessions, setSessions] = useState(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -159,247 +181,145 @@ function SessionList({ onOpen }) {
       });
   }, []);
 
+  if (creating) return <NewSession game={creating} onCancel={() => setCreating(null)} onCreated={(s) => onOpen(s.id)} />;
+
   return (
-    <div className="st-wide st-stack">
-      <header className="st-header">
-        <h1 className="st-title">{t('Score tracker')}</h1>
-        {!creating && (
-          <button className="st-btn st-btn-primary" onClick={() => setCreating(true)}>{t('New session')}</button>
-        )}
-      </header>
-
-      {creating && (
-        <div className="st-narrow">
-          <NewSessionForm onCancel={() => setCreating(false)} onCreated={(s) => onOpen(s.id)} />
-        </div>
-      )}
-
-      {error && <p className="st-error">{t(error)}</p>}
-
-      <h2 className="st-h2">{t('Your sessions')}</h2>
-      {sessions === null && !error && <p className="st-muted">{t('Loading...')}</p>}
-      {sessions?.length === 0 && (
-        <p className="st-lead">{t('No sessions yet. Start one, or open an invite link from a session leader.')}</p>
-      )}
-      <ul className="st-session-grid">
-        {sessions?.map((s) => (
-          <li key={s.id}>
-            <button className="st-card st-session-row" onClick={() => onOpen(s.id)}>
-              <span className="st-session-name">
-                {s.name}
-                {s.game === 'hokm' && <span className="st-badge hs-badge">Hokm</span>}
-                {s.role === 'leader' && <span className="st-badge">{t('Leader')}</span>}
-              </span>
-              <span className="st-muted">{s.players.join(', ')}</span>
-              <span className="st-muted st-small">{formatDateTime(locale, s.createdAt)}</span>
-              <span className="st-session-count">
-                {s.gameCount}
-                <span>{t(countLabel(s))}</span>
-              </span>
-            </button>
-          </li>
+    <>
+      <div className="tk-starts">
+        <h1 className="tk-sr">{t('Score tracker')}</h1>
+        {GAMES.map((game) => (
+          <button key={game.id} type="button" className={`tk-start tk-${game.id}`} onClick={() => setCreating(game.id)}>
+            <span className="tk-start-art"><Art name={game.art} /></span>
+            <span className="tk-start-name">{game.name}</span>
+            <span className="tk-start-go">{t('New session')}</span>
+          </button>
         ))}
-      </ul>
+      </div>
+      <div className="tk-page">
+        <h2>{t('Your sessions')}</h2>
+        {error && <p className="tk-error" role="alert">{t(error)}</p>}
+        {sessions === null && !error && <p className="tk-hint">{t('Loading...')}</p>}
+        {sessions?.length === 0 && <p className="tk-hint">{t('No sessions yet. Pick a game above, or open an invite link.')}</p>}
+        <ul className="tk-sessions">
+          {sessions?.map((s) => (
+            <li key={s.id}>
+              <button type="button" className={`tk-session tk-${s.game || 'tienlen'}`} onClick={() => onOpen(s.id)}>
+                <span className="tk-session-name">{s.name}</span>
+                <span>{s.players.join(', ')}</span>
+                <span className="tk-session-foot">
+                  <b>{s.game === 'hokm' ? 'Hokm' : 'Tiến Lên'}</b>
+                  <span>{countText(t, s)}</span>
+                  <span>{formatDateTime(locale, s.createdAt)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
+
+function NameField({ index, value, mine, onChange, onMine }) {
+  const { t } = useLang();
+  const label = t('Player {n}', { n: index + 1 });
+  return (
+    <div className="tk-player">
+      <input aria-label={label} placeholder={label} value={value} maxLength={20} autoComplete="off" onChange={(e) => onChange(e.target.value)} />
+      <button type="button" aria-pressed={mine} aria-label={t("{name}: that's me", { name: value.trim() || label })} onClick={onMine}>{t('Me')}</button>
     </div>
   );
 }
 
-function countLabel({ game, gameCount }) {
-  if (game === 'hokm') return gameCount === 1 ? 'hand' : 'hands';
-  return gameCount === 1 ? 'game' : 'games';
-}
-
-function NewSessionForm({ onCancel, onCreated }) {
+function NewSession({ game, onCancel, onCreated }) {
   const { t } = useLang();
+  const hokm = game === 'hokm';
   const [name, setName] = useState('');
-  const [game, setGame] = useState('tienlen');
-  const [count, setCount] = useState(3);
-  const [hokmRules, setHokmRules] = useState(HOKM_DEFAULTS);
+  const [count, setCount] = useState(hokm ? 4 : 3);
   const [me, setMe] = useState(0);
   const [chipRate, setChipRate] = useState(10);
   const [players, setPlayers] = useState(['', '', '', '']);
-  const [showRules, setShowRules] = useState(false);
-  const [place, setPlace] = useState(null);
+  const [hokmRules, setHokmRules] = useState(HOKM_DEFAULTS);
   const [penalties, setPenalties] = useState(DEFAULT_PENALTIES);
+  const [place, setPlace] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const hokm = game === 'hokm';
-  const pickGame = (next) => {
-    setGame(next);
-    if (next === 'hokm' && count === 3) {
-      setCount(4);
-    }
+  const filled = players.slice(0, count).map((p) => p.trim()).filter(Boolean);
+  const pointRules = { ...penalties, place: place?.length === count ? place : DEFAULT_PLACE_POINTS[count] };
+  const changePoints = ({ place: points, ...rest }) => {
+    setPlace(points);
+    setPenalties(rest);
   };
   const pickCount = (n) => {
     setCount(n);
     if (me >= n) setMe(0);
   };
 
-  const filled = players.slice(0, count).map((p) => p.trim()).filter(Boolean);
-  const placePoints = place && place.length === count ? place : DEFAULT_PLACE_POINTS[count];
-
-  const setPlayer = (i, value) => setPlayers((prev) => prev.map((p, j) => (j === i ? value : p)));
-
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const session = await api('/sessions', {
+      onCreated(await api('/sessions', {
         method: 'POST',
-        body: hokm
-          ? { name, players: filled, me, chipRate: 0, rules: hokmRules }
-          : { name, players: filled, me, chipRate, rules: { place: placePoints, ...penalties } },
-      });
-      onCreated(session);
+        body: { name, players: filled, me, chipRate: hokm ? 0 : chipRate, rules: hokm ? hokmRules : pointRules },
+      }));
     } catch (err) {
       setError(err.message);
       setBusy(false);
     }
   };
 
-  return (
-    <form className="st-card st-form" onSubmit={submit}>
-      <div className="st-label">{t('Which game?')}</div>
-      <div className="hs-games">
-        {[['tienlen', 'Tiến Lên'], ['hokm', 'Hokm']].map(([id, label]) => (
-          <button key={id} type="button" className={`hs-game hs-game-${id}`} aria-pressed={game === id} onClick={() => pickGame(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <label className="st-label">
-        {t('Session name')}
-        <input
-          className="st-input"
-          value={name}
-          maxLength={40}
-          placeholder={t('Friday night')}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </label>
-
-      <div className="st-label">{t('Number of players')}</div>
-      <div className="st-order">
-        {(hokm ? [2, 4] : [2, 3, 4]).map((n) => (
-          <button
-            key={n}
-            type="button"
-            className={`st-chip ${count === n ? 'st-chip-on' : ''}`}
-            onClick={() => pickCount(n)}
-          >
-            {hokm ? t(n === 2 ? '1 vs 1' : '2 vs 2') : t('{n} players', { n })}
-          </button>
-        ))}
-      </div>
-
-      {players.slice(0, count).map((p, i) => (
-        <input
-          key={i}
-          className={`st-input ${hokm ? `hs-input hs-side-${i < count / 2 ? 0 : 1}` : ''}`}
-          value={p}
-          maxLength={20}
-          placeholder={t('Player {n}', { n: i + 1 })}
-          onChange={(e) => setPlayer(i, e.target.value)}
-        />
-      ))}
-
-      {hokm && count === 4 && (
-        <p className="st-small st-muted">{t('The first two play together against the other two.')}</p>
-      )}
-
-      <label className="st-label">
-        {t('Which one is you?')}
-        <select className="st-input" value={me} onChange={(e) => setMe(Number(e.target.value))}>
-          {players.slice(0, count).map((p, i) => (
-            <option key={i} value={i}>{p.trim() || t('Player {n}', { n: i + 1 })}</option>
-          ))}
-          <option value={-1}>{t("I'm not playing")}</option>
-        </select>
-      </label>
-
-      {hokm && <HokmRules rules={hokmRules} onChange={setHokmRules} />}
-
-      {!hokm && <label className="st-label">
-        {t('Chips per point')}
-        <input
-          className="st-input st-num"
-          type="number"
-          min={0}
-          value={chipRate}
-          onChange={(e) => setChipRate(Math.max(0, Number(e.target.value)))}
-        />
-        <span className="st-small st-muted">
-          {t('Chips move against the table average, so every game adds up to zero. They stay inside this session and never touch your chip balance. Use 0 to only track points.')}
-        </span>
-      </label>}
-
-      {!hokm && (
-        <button type="button" className="st-btn st-btn-ghost" onClick={() => setShowRules((v) => !v)}>
-          {showRules ? t('Hide point values') : t('Edit point values')}
-        </button>
-      )}
-
-      {!hokm && showRules && (
-        <div className="st-rules">
-          <div className="st-rule-group">
-            <div className="st-small st-muted">{t('Finish place')}</div>
-            <div className="st-rule-row">
-              {placePoints.map((v, i) => (
-                <label key={i} className="st-num-label">
-                  {placeName(t, i + 1)}
-                  <input
-                    className="st-input st-num"
-                    type="number"
-                    value={v}
-                    onChange={(e) => {
-                      const next = [...placePoints];
-                      next[i] = Number(e.target.value);
-                      setPlace(next);
-                    }}
-                  />
-                </label>
-              ))}
-            </div>
-          </div>
-          <div className="st-rule-row">
-            <PenaltyInput label={t('Chop black 2')} field="chopBlack" values={penalties} onChange={setPenalties} />
-            <PenaltyInput label={t('Chop red 2')} field="chopRed" values={penalties} onChange={setPenalties} />
-            <PenaltyInput label={t('Black 2 left')} field="stuckBlack" values={penalties} onChange={setPenalties} />
-            <PenaltyInput label={t('Red 2 left')} field="stuckRed" values={penalties} onChange={setPenalties} />
-            <PenaltyInput label={t('Cóng (minus)')} field="cong" values={penalties} onChange={setPenalties} />
-            <PenaltyInput label={t('3♠ win bonus')} field="threeSpadeWin" values={penalties} onChange={setPenalties} />
-            <PenaltyInput label={t('Instant win')} field="instantWin" values={penalties} onChange={setPenalties} />
-          </div>
-        </div>
-      )}
-
-      {error && <p className="st-error">{t(error)}</p>}
-
-      <div className="st-actions">
-        <button type="button" className="st-btn" onClick={onCancel}>{t('Cancel')}</button>
-        <button type="submit" className="st-btn st-btn-primary" disabled={busy || filled.length < count}>
-          {t('Start session')}
-        </button>
-      </div>
-    </form>
+  const field = (i) => (
+    <NameField
+      key={i}
+      index={i}
+      value={players[i]}
+      mine={me === i}
+      onChange={(value) => setPlayers(players.map((p, j) => (j === i ? value : p)))}
+      onMine={() => setMe(me === i ? -1 : i)}
+    />
   );
-}
+  const seats = [0, 1, 2, 3].slice(0, count);
 
-function PenaltyInput({ label, field, values, onChange }) {
   return (
-    <label className="st-num-label">
-      {label}
-      <input
-        className="st-input st-num"
-        type="number"
-        min={0}
-        value={values[field]}
-        onChange={(e) => onChange({ ...values, [field]: Math.max(0, Number(e.target.value)) })}
-      />
-    </label>
+    <div className={`tk-table-of tk-${game}`}>
+      <form className="tk-page tk-narrow tk-new" onSubmit={submit}>
+        <h1>{t(hokm ? 'New Hokm session' : 'New Tiến Lên session')}</h1>
+        <Choices
+          label={t('Number of players')}
+          options={hokm ? [[2, t('1 vs 1')], [4, t('2 vs 2')]] : [2, 3, 4].map((n) => [n, t('{n} players', { n })])}
+          value={count}
+          onChange={pickCount}
+        />
+        {hokm ? (
+          <div className="tk-halves tk-seats">
+            {[seats.slice(0, count / 2), seats.slice(count / 2)].map((side, i) => (
+              <div key={i} className={`tk-half tk-side-${i}`}>{side.map(field)}</div>
+            ))}
+          </div>
+        ) : <div className="tk-players">{seats.map(field)}</div>}
+        <label className="tk-field">
+          <span className="tk-label">{t('Session name')}</span>
+          <input value={name} maxLength={40} placeholder={t('Friday night')} onChange={(e) => setName(e.target.value)} />
+        </label>
+        {hokm ? <HokmRules rules={hokmRules} onChange={setHokmRules} /> : (
+          <>
+            <ChipRate value={chipRate} onChange={setChipRate} />
+            <details className="tk-more">
+              <summary>{t('Point values')}</summary>
+              <PointValues key={count} rules={pointRules} onChange={changePoints} />
+            </details>
+          </>
+        )}
+        {error && <p className="tk-error" role="alert">{t(error)}</p>}
+        <div className="tk-actions">
+          <button type="button" className="tk-btn tk-btn-quiet" onClick={onCancel}>{t('Cancel')}</button>
+          <button type="submit" className="tk-btn tk-btn-main" disabled={busy || filled.length < count}>{t('Start session')}</button>
+        </div>
+      </form>
+    </div>
   );
 }
 
@@ -409,7 +329,6 @@ function SessionView({ id, onBack }) {
   const [pending, setPending] = useState(() => queuedGames(id));
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const setSession = useCallback((s) => setServerSession(remember(`session:${id}`, s)), [id]);
 
@@ -461,6 +380,7 @@ function SessionView({ id, onBack }) {
     ],
   }, [serverSession, pending]);
 
+  const hokm = Boolean(session) && isHokm(session.rules);
   const standings = useMemo(() => (session && !isHokm(session.rules) ? sessionStats(session) : []), [session]);
   const links = useMemo(() => Object.fromEntries((session?.links || []).map((l) => [l.name, l])), [session]);
 
@@ -477,12 +397,12 @@ function SessionView({ id, onBack }) {
   };
 
   const deleteSession = async () => {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
+    try {
+      await api(`/sessions/${id}`, { method: 'DELETE' });
+      onBack();
+    } catch (err) {
+      setError(err.message);
     }
-    await api(`/sessions/${id}`, { method: 'DELETE' });
-    onBack();
   };
 
   const removeGame = async (game) => {
@@ -502,395 +422,78 @@ function SessionView({ id, onBack }) {
     ? t(error)
     : t("A game saved offline couldn't sync: {error}", { error: t(error.sync) }));
 
-  if (error && !session) {
+  if (!session) {
     return (
-      <>
-        <button className="st-btn st-btn-ghost" onClick={onBack}>{t('Back')}</button>
-        <p className="st-error">{errorText}</p>
-      </>
+      <div className="tk-page">
+        <button type="button" className="tk-back" onClick={onBack}>{t('All sessions')}</button>
+        <p className={error ? 'tk-error' : 'tk-hint'}>{errorText || t('Loading...')}</p>
+      </div>
     );
   }
-  if (!session) return <p className="st-muted">{t('Loading...')}</p>;
 
-  const { rules } = session;
   const isLeader = session.role === 'leader';
-  const showChips = session.chipRate > 0;
-  const hokm = isHokm(rules);
+  const { games, rules } = session;
+  const remove = isLeader ? removeGame : null;
+  const board = { session, links, canRecord: isLeader, onRecord: recordGame };
 
   return (
-    <div className={`st-wide st-stack ${hokm ? 'hs' : ''}`}>
-      <button className="st-btn st-btn-ghost" onClick={onBack}>{t('All sessions')}</button>
-      <header className="st-header">
-        <h1 className="st-title st-title-sm">{session.name}</h1>
-      </header>
-      <p className="st-small st-muted">
-        {isLeader
-          ? t('You lead this session.')
-          : t('Led by {name}. Only they can record games and change settings.', { name: session.leaderName })}
-      </p>
-      {offline && (
-        <p className="st-card st-small st-offline">
-          {t("You're offline. Games you record stay on this phone and sync when you're back online.")}
-        </p>
-      )}
-      {pending.length > 0 && !offline && (
-        <p className="st-small st-muted">
-          {t(pending.length === 1 ? 'Syncing {n} saved game...' : 'Syncing {n} saved games...', { n: pending.length })}
-        </p>
-      )}
-      {error && <p className="st-error">{errorText}</p>}
-
-      <div className={`st-split ${isLeader ? 'st-split-two' : ''}`}>
-        <div className="st-stack">
-          {hokm ? <HokmBoard session={session} links={links} /> : <section className="st-card st-o-standings">
-            <table className="st-table">
-              <thead>
-                <tr>
-                  <th />
-                  <th className="st-left">{t('Player')}</th>
-                  <th>{t('Pts')}</th>
-                  <th>{t('Wins')}</th>
-                  <th>{t('Last')}</th>
-                  <th>{t('Avg')}</th>
-                  {showChips && <th>{t('Chips')}</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {standings.map((p, i) => (
-                  <tr key={p.name}>
-                    <td className="st-muted">{i + 1}</td>
-                    <td className="st-left">
-                      <span className="st-strong">{p.name}</span>
-                      <span className="st-small st-muted st-link-note">
-                        {links[p.name]?.isMe
-                          ? t('you')
-                          : links[p.name]?.userId
-                            ? <a className="st-link" href={`/u/${links[p.name].userId}`}>{links[p.name].userName}</a>
-                            : t('guest')}
-                      </span>
-                    </td>
-                    <td className={`st-strong ${p.total > 0 ? 'st-pos' : p.total < 0 ? 'st-neg' : ''}`}>
-                      {formatDelta(p.total)}
-                    </td>
-                    <td>{p.wins}</td>
-                    <td>{p.last}</td>
-                    <td>{p.avgPlace === null ? '-' : p.avgPlace.toFixed(1)}</td>
-                    {showChips && (
-                      <td className={links[p.name]?.chips > 0 ? 'st-pos' : links[p.name]?.chips < 0 ? 'st-neg' : 'st-muted'}>
-                        {links[p.name]?.chips === null || links[p.name]?.chips === undefined ? '-' : formatDelta(links[p.name].chips)}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="st-small st-muted st-rules-line">
-              {rulesText(t, rules)}
-              {showChips ? ` · ${t('{n} chips per point', { n: session.chipRate })}` : ''}
-            </p>
-          </section>}
-
-          {!hokm && session.games.length >= 2 && (
-            <div className="st-stack st-o-charts">
-              <PointsChart session={session} />
-              <HeadToHead session={session} />
-            </div>
-          )}
-
-          <div className="st-stack st-o-history">
-            <h2 className="st-h2">{t('History ({n})', { n: session.games.length })}</h2>
-            {session.games.length === 0 && <p className="st-lead">{t(hokm ? 'No hands recorded yet.' : 'No games recorded yet.')}</p>}
-            <ul className="st-list">
-              {session.games.map((g, i) => ({ g, n: i + 1 })).reverse().map(({ g, n }) => (
-                <GameRow key={g.id} game={g} number={n} session={session} onRemove={isLeader ? () => removeGame(g) : null} />
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {isLeader && (
-          <aside className="st-stack st-side">
-            <div className="st-o-record">
-              {hokm
-                ? <RecordHokm session={session} onRecord={recordGame} />
-                : <RecordGame session={session} onRecord={recordGame} />}
-            </div>
-            <div className="st-o-invite">
-              <InvitePanel session={serverSession} offline={offline} onChanged={setSession} />
-            </div>
-            {!offline && (
-              <div className="st-stack st-o-settings">
-                <SettingsPanel session={serverSession} onSaved={setSession} />
-                <button className="st-btn st-btn-danger st-btn-block" onClick={deleteSession}>
-                  {confirmDelete ? t('Tap again to delete this session') : t('Delete session')}
-                </button>
-              </div>
-            )}
-          </aside>
+    <div className={`tk-table-of tk-${hokm ? 'hokm' : 'tienlen'}`}>
+      <div className="tk-page">
+        <header className="tk-head">
+          <button type="button" className="tk-back" onClick={onBack}>{t('All sessions')}</button>
+          <h1>{session.name}</h1>
+          {!isLeader && <p className="tk-hint">{t('{name} keeps the score.', { name: session.leaderName })}</p>}
+        </header>
+        {offline && <p className="tk-notice">{t("You're offline. Games you record stay on this phone and sync when you're back online.")}</p>}
+        {pending.length > 0 && !offline && (
+          <p className="tk-notice">{t(pending.length === 1 ? 'Syncing {n} saved game...' : 'Syncing {n} saved games...', { n: pending.length })}</p>
         )}
+        {error && <p className="tk-error" role="alert">{errorText}</p>}
+
+        <div className="tk-columns">
+          <div className="tk-main">
+            {hokm ? <HokmBoard {...board} /> : <TienLenBoard {...board} standings={standings} />}
+            <section className="tk-paper">
+              <h2>{t('Score sheet')}</h2>
+              {games.length === 0 && <p>{t(hokm ? 'No hands yet.' : 'No games yet.')}</p>}
+              {games.length > 0 && (hokm
+                ? <HokmSheet session={session} onRemove={remove} />
+                : <ScoreSheet session={session} totals={Object.fromEntries(standings.map((s) => [s.name, s.total]))} onRemove={remove} />)}
+              <p className="tk-rules">
+                {hokm
+                  ? t('Match to {n} points. A kot is worth {k}.', { n: rules.target, k: rules.kot })
+                  : rulesText(t, rules)}
+                {session.chipRate > 0 && ` · ${t('{n} chips per point', { n: session.chipRate })}`}
+              </p>
+            </section>
+          </div>
+          <aside className="tk-aside">
+            {games.length > 0 && (
+              <section>
+                <h2>{t('Numbers so far')}</h2>
+                {hokm ? <HokmStats session={session} /> : <TienLenStats standings={standings} />}
+              </section>
+            )}
+            {!hokm && games.length >= 2 && <PointsChart session={session} />}
+            {!hokm && games.length >= 2 && session.players.length > 2 && <HeadToHead session={session} />}
+            {isLeader && <Invite session={serverSession} offline={offline} onChanged={setSession} />}
+            {isLeader && !offline && <Settings session={serverSession} hokm={hokm} onSaved={setSession} onDelete={deleteSession} />}
+          </aside>
+        </div>
       </div>
     </div>
   );
 }
 
-function RecordGame({ session, onRecord }) {
-  const { t } = useLang();
-  const { players, rules } = session;
-  const legacy = isLegacyRules(rules);
-  const [order, setOrder] = useState([]);
-  const [instantWin, setInstantWin] = useState('');
-  const [stuckTwos, setStuckTwos] = useState({});
-  const [stuckLast, setStuckLast] = useState({ black: 0, red: 0 });
-  const [threeSpadeWin, setThreeSpadeWin] = useState(false);
-  const [cong, setCong] = useState([]);
-  const [chops, setChops] = useState([]);
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  const fullOrder = order.length === players.length - 1
-    ? [...order, players.find((p) => !order.includes(p))]
-    : order;
-  const winner = instantWin || fullOrder[0];
-  const complete = Boolean(instantWin) || fullOrder.length === players.length;
-
-  const draft = {
-    order: instantWin ? [] : fullOrder,
-    instantWin: instantWin || null,
-    stuckTwos: instantWin ? {} : Object.fromEntries(Object.entries(stuckTwos).filter(([p, n]) => n > 0 && p !== winner)),
-    threeSpadeWin: !instantWin && !legacy && threeSpadeWin,
-    stuckLast: instantWin || legacy || stuckLast.black + stuckLast.red === 0 ? null : stuckLast,
-    cong: instantWin ? [] : cong.filter((p) => p !== winner),
-    chops: instantWin ? [] : chops.filter((c) => c.by && c.victim && c.by !== c.victim && (legacy || c.black + c.red > 0)),
-  };
-  const preview = complete ? gameDeltas(draft, players, rules) : null;
-
-  const reset = () => {
-    setOrder([]);
-    setInstantWin('');
-    setStuckTwos({});
-    setStuckLast({ black: 0, red: 0 });
-    setThreeSpadeWin(false);
-    setCong([]);
-    setChops([]);
-    setError(null);
-  };
-
-  const tapPlayer = (p) => {
-    const idx = fullOrder.indexOf(p);
-    if (idx === -1) setOrder([...order, p]);
-    else setOrder(fullOrder.slice(0, idx));
-  };
-
-  const save = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await onRecord(draft);
-      reset();
-    } catch (err) {
-      setError(err.message);
-    }
-    setBusy(false);
-  };
-
-  const losers = players.filter((p) => p !== winner);
-  const lastPlace = fullOrder[players.length - 1];
-
-  return (
-    <section className="st-card st-form">
-      <h2 className="st-h2 st-h2-flush">{t('Record game {n}', { n: session.games.length + 1 })}</h2>
-
-      <label className="st-label">
-        {t('Instant win (tới trắng)')}
-        <select className="st-input" value={instantWin} onChange={(e) => setInstantWin(e.target.value)}>
-          <option value="">{t('None')}</option>
-          {players.map((p) => <option key={p} value={p}>{p}</option>)}
-        </select>
-      </label>
-
-      {!instantWin && (
-        <>
-          <div className="st-label">{t('Tap players in finish order')}</div>
-          <div className="st-order">
-            {players.map((p) => {
-              const idx = fullOrder.indexOf(p);
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  className={`st-chip ${idx !== -1 ? 'st-chip-on' : ''}`}
-                  onClick={() => tapPlayer(p)}
-                >
-                  {idx !== -1 && <span className="st-chip-place">{placeName(t, idx + 1)}</span>}
-                  {p}
-                </button>
-              );
-            })}
-          </div>
-
-          {complete && (
-            <>
-              {!legacy && (
-                <label className="st-check st-check-left">
-                  <input type="checkbox" checked={threeSpadeWin} onChange={(e) => setThreeSpadeWin(e.target.checked)} />
-                  {t('{name} won with 3♠ as the last card', { name: winner })}
-                </label>
-              )}
-              <div className="st-label">{t('Penalties')}</div>
-              <div className="st-penalties">
-                {losers.map((p) => (
-                  <div key={p} className="st-penalty-row">
-                    <span className="st-strong">{p}</span>
-                    {legacy && (
-                      <Stepper
-                        label={t('2s left')}
-                        value={stuckTwos[p] || 0}
-                        max={4}
-                        onChange={(v) => setStuckTwos({ ...stuckTwos, [p]: v })}
-                      />
-                    )}
-                    {!legacy && p === lastPlace && (
-                      <>
-                        <Stepper label={t('Black 2s left')} value={stuckLast.black} max={2} onChange={(v) => setStuckLast({ ...stuckLast, black: v })} />
-                        <Stepper label={t('Red 2s left')} value={stuckLast.red} max={2} onChange={(v) => setStuckLast({ ...stuckLast, red: v })} />
-                      </>
-                    )}
-                    <label className="st-check">
-                      <input
-                        type="checkbox"
-                        checked={cong.includes(p)}
-                        onChange={(e) => setCong(e.target.checked ? [...cong, p] : cong.filter((c) => c !== p))}
-                      />
-                      {t('Cóng')}
-                    </label>
-                  </div>
-                ))}
-              </div>
-
-              {chops.map((c, i) => {
-                const update = (patch) => setChops(chops.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-                return (
-                  <div key={i} className="st-chop">
-                    <div className="st-chop-row">
-                      <select className="st-input" value={c.by} onChange={(e) => update({ by: e.target.value })}>
-                        <option value="">{t('Chopper')}</option>
-                        {players.map((p) => <option key={p} value={p}>{p}</option>)}
-                      </select>
-                      <span className="st-muted">{t('chopped')}</span>
-                      <select className="st-input" value={c.victim} onChange={(e) => update({ victim: e.target.value })}>
-                        <option value="">{t('Victim')}</option>
-                        {players.filter((p) => p !== c.by).map((p) => <option key={p} value={p}>{p}</option>)}
-                      </select>
-                      <button type="button" className="st-step" onClick={() => setChops(chops.filter((_, j) => j !== i))}>×</button>
-                    </div>
-                    {!legacy && (
-                      <div className="st-chop-row">
-                        <Stepper label={t('Black 2s')} value={c.black} max={2} onChange={(v) => update({ black: v })} />
-                        <Stepper label={t('Red 2s')} value={c.red} max={2} onChange={(v) => update({ red: v })} />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-              <button
-                type="button"
-                className="st-btn st-btn-ghost"
-                onClick={() => setChops([...chops, legacy ? { by: '', victim: '', count: 1 } : { by: '', victim: '', black: 1, red: 0 }])}
-              >
-                {t('Add chop')}
-              </button>
-            </>
-          )}
-        </>
-      )}
-
-      {preview && (
-        <div className="st-preview">
-          {players.map((p) => (
-            <span key={p} className={preview[p] > 0 ? 'st-pos' : preview[p] < 0 ? 'st-neg' : 'st-muted'}>
-              {p} {formatDelta(preview[p])}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {error && <p className="st-error">{t(error)}</p>}
-
-      <div className="st-actions">
-        <button type="button" className="st-btn" onClick={reset}>{t('Clear')}</button>
-        <button type="button" className="st-btn st-btn-primary" disabled={!complete || busy} onClick={save}>
-          {t('Save game')}
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function GameRow({ game, number, session, onRemove }) {
-  const { t, locale } = useLang();
-  const [confirm, setConfirm] = useState(false);
-  const hokm = isHokm(session.rules);
-  const deltas = gameDeltas(game, session.players, game.rules || session.rules);
-
-  const tags = [];
-  if (game.instantWin) tags.push(t('Instant win: {name}', { name: game.instantWin }));
-  for (const [name, n] of Object.entries(game.stuckTwos || {})) tags.push(t('{name} stuck with {n} × 2', { name, n }));
-  if (game.threeSpadeWin) tags.push(t('{name} won with 3♠', { name: game.order[0] }));
-  if (game.stuckLast) tags.push(stuckLastText(t, game));
-  for (const name of game.cong || []) tags.push(t('{name} cóng', { name }));
-  for (const c of game.chops || []) tags.push(chopText(t, c));
-
-  return (
-    <li className="st-card st-game">
-      <div className="st-game-head">
-        <span className="st-strong">{t(hokm ? 'Hand {n}' : 'Game {n}', { n: number })}</span>
-        <span className="st-small st-muted">
-          {new Date(game.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}
-        </span>
-        {game.pending && <span className="st-badge st-badge-pending">{t('Not synced')}</span>}
-        {onRemove && (
-          <button
-            className="st-btn st-btn-ghost st-btn-sm"
-            onClick={() => (confirm ? onRemove() : setConfirm(true))}
-            onBlur={() => setConfirm(false)}
-          >
-            {confirm ? t('Confirm undo') : t('Undo')}
-          </button>
-        )}
-      </div>
-      {hokm && <HokmHand game={game} session={session} />}
-      {!hokm && !game.instantWin && (
-        <div className="st-small">{game.order.map((p, i) => `${placeName(t, i + 1)} ${p}`).join(' · ')}</div>
-      )}
-      {tags.length > 0 && <div className="st-small st-muted">{tags.join(' · ')}</div>}
-      {!hokm && (
-        <div className="st-preview">
-          {session.players.map((p) => (
-            <span key={p} className={deltas[p] > 0 ? 'st-pos' : deltas[p] < 0 ? 'st-neg' : 'st-muted'}>
-              {p} {formatDelta(deltas[p])}
-            </span>
-          ))}
-        </div>
-      )}
-    </li>
-  );
-}
-
-function InvitePanel({ session, offline, onChanged }) {
+function Invite({ session, offline, onChanged }) {
   const { t, locale } = useLang();
   const [copied, setCopied] = useState(false);
-  const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const link = `${window.location.origin}/scores/join/${session.inviteCode}`;
   const members = session.members || [];
 
-  const act = async (key, request) => {
-    if (confirm !== key) {
-      setConfirm(key);
-      return;
-    }
-    setConfirm(null);
+  const act = async (request) => {
     setBusy(true);
     setError(null);
     try {
@@ -901,8 +504,6 @@ function InvitePanel({ session, offline, onChanged }) {
       setBusy(false);
     }
   };
-  const remove = (member) => act(member.userId, () => api(`/sessions/${session.id}/members/${member.userId}`, { method: 'DELETE' }));
-  const renew = () => act('renew', () => api(`/sessions/${session.id}/invite`, { method: 'POST', body: {} }));
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
@@ -912,144 +513,85 @@ function InvitePanel({ session, offline, onChanged }) {
       setCopied(false);
     }
   };
-  return (
-    <section className="st-card st-form">
-      <div className="st-label">{t('Invite link')}</div>
-      <div className="st-invite">
-        <input className="st-input" readOnly value={link} onFocus={(e) => e.target.select()} />
-        <button className="st-btn" onClick={copy}>{copied ? t('Copied') : t('Copy')}</button>
-      </div>
-      <p className="st-small st-muted">
-        {t('People who open it sign in with Google, pick their player, and can then view this session.')}
-      </p>
-      {!offline && (
-        <button className="st-btn st-btn-ghost" onClick={renew} onBlur={() => setConfirm(null)} disabled={busy}>
-          {confirm === 'renew' ? t('Tap again. The old link stops working.') : t('Make a new link')}
-        </button>
-      )}
 
-      <div className="st-label">{t('People with access')}</div>
-      {members.length === 0 && <p className="st-small st-muted">{t('Nobody has joined with this link yet.')}</p>}
-      <ul className="st-members">
-        {members.map((m) => (
-          <li key={m.userId}>
-            <span className="st-member-text">
-              <span className="st-strong">{m.name}</span>
-              <span className="st-small st-muted">
-                {m.player ? t('Plays as {name}', { name: m.player }) : t('Viewer')}
-                {', '}
-                {t('joined {date}', { date: formatDateTime(locale, m.joinedAt) })}
-              </span>
-            </span>
-            {!offline && (
-              <button className="st-btn st-btn-danger st-btn-sm" onClick={() => remove(m)} onBlur={() => setConfirm(null)} disabled={busy}>
-                {confirm === m.userId ? t('Tap again to remove') : t('Remove')}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+  return (
+    <details className="tk-more" open={session.games.length === 0 || undefined}>
+      <summary>{t('Invite players')}</summary>
+      <div className="tk-invite">
+        <input aria-label={t('Invite link')} readOnly value={link} onFocus={(e) => e.target.select()} />
+        <button type="button" className="tk-btn tk-btn-main" onClick={copy}>{copied ? t('Copied') : t('Copy')}</button>
+      </div>
+      <p className="tk-hint">{t('People who open it sign in with Google, pick their player, and can then view this session.')}</p>
       {members.length > 0 && (
-        <p className="st-small st-muted">{t('Removed people lose access and their player link. Their past games stay.')}</p>
+        <ul className="tk-members">
+          {members.map((m) => (
+            <li key={m.userId}>
+              <span>
+                <b>{m.name}</b>
+                <span className="tk-hint">
+                  {m.player ? t('Plays as {name}', { name: m.player }) : t('Viewer')}, {t('joined {date}', { date: formatDateTime(locale, m.joinedAt) })}
+                </span>
+              </span>
+              {!offline && (
+                <TwoTap className="tk-undo" ask={t('Tap again to remove')} disabled={busy} onConfirm={() => act(() => api(`/sessions/${session.id}/members/${m.userId}`, { method: 'DELETE' }))}>
+                  {t('Remove')}
+                </TwoTap>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
-      {error && <p className="st-error">{t(error)}</p>}
-    </section>
+      {members.length > 0 && <p className="tk-hint">{t('Removed people lose access and their player link. Their past games stay.')}</p>}
+      {!offline && (
+        <TwoTap className="tk-undo" ask={t('Tap again. The old link stops working.')} disabled={busy} onConfirm={() => act(() => api(`/sessions/${session.id}/invite`, { method: 'POST', body: {} }))}>
+          {t('Make a new link')}
+        </TwoTap>
+      )}
+      {error && <p className="tk-error" role="alert">{t(error)}</p>}
+    </details>
   );
 }
 
-function SettingsPanel({ session, onSaved }) {
+function Settings({ session, hokm, onSaved, onDelete }) {
   const { t } = useLang();
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState(session.name);
   const [chipRate, setChipRate] = useState(session.chipRate);
-  const [place, setPlace] = useState(session.rules.place);
-  const [penalties, setPenalties] = useState(session.rules);
+  const [rules, setRules] = useState(session.rules);
+  const [status, setStatus] = useState(null);
   const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const legacy = isLegacyRules(session.rules);
-  const hokm = isHokm(session.rules);
 
   const save = async () => {
-    setBusy(true);
+    setStatus('busy');
     setError(null);
     try {
-      onSaved(await api(`/sessions/${session.id}`, {
-        method: 'PATCH',
-        body: { name, chipRate, rules: hokm ? penalties : { ...penalties, place } },
-      }));
-      setOpen(false);
+      onSaved(await api(`/sessions/${session.id}`, { method: 'PATCH', body: { name, chipRate, rules } }));
+      setStatus('saved');
+      setTimeout(() => setStatus(null), 2000);
     } catch (err) {
       setError(err.message);
+      setStatus(null);
     }
-    setBusy(false);
   };
 
-  if (!open) {
-    return <button className="st-btn st-btn-ghost" onClick={() => setOpen(true)}>{t('Session settings')}</button>;
-  }
-
   return (
-    <section className="st-card st-form">
-      <h2 className="st-h2 st-h2-flush">{t('Session settings')}</h2>
-      <label className="st-label">
-        {t('Session name')}
-        <input className="st-input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+    <details className="tk-more">
+      <summary>{t('Session settings')}</summary>
+      <label className="tk-field">
+        <span className="tk-label">{t('Session name')}</span>
+        <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
       </label>
-      {hokm && <HokmRules rules={penalties} onChange={setPenalties} />}
-      {!hokm && <label className="st-label">
-        {t('Chips per point')}
-        <input
-          className="st-input st-num"
-          type="number"
-          min={0}
-          value={chipRate}
-          onChange={(e) => setChipRate(Math.max(0, Number(e.target.value)))}
-        />
-      </label>}
-      {!hokm && <div className="st-rule-group">
-        <div className="st-small st-muted">{t('Finish place')}</div>
-        <div className="st-rule-row">
-          {place.map((v, i) => (
-            <label key={i} className="st-num-label">
-              {placeName(t, i + 1)}
-              <input
-                className="st-input st-num"
-                type="number"
-                value={v}
-                onChange={(e) => setPlace(place.map((x, j) => (j === i ? Number(e.target.value) : x)))}
-              />
-            </label>
-          ))}
-        </div>
-      </div>}
-      {!hokm && !legacy && (
-        <div className="st-rule-row">
-          <PenaltyInput label={t('Chop black 2')} field="chopBlack" values={penalties} onChange={setPenalties} />
-          <PenaltyInput label={t('Chop red 2')} field="chopRed" values={penalties} onChange={setPenalties} />
-          <PenaltyInput label={t('Black 2 left')} field="stuckBlack" values={penalties} onChange={setPenalties} />
-          <PenaltyInput label={t('Red 2 left')} field="stuckRed" values={penalties} onChange={setPenalties} />
-          <PenaltyInput label={t('Cóng (minus)')} field="cong" values={penalties} onChange={setPenalties} />
-          <PenaltyInput label={t('3♠ win bonus')} field="threeSpadeWin" values={penalties} onChange={setPenalties} />
-          <PenaltyInput label={t('Instant win')} field="instantWin" values={penalties} onChange={setPenalties} />
-        </div>
+      {hokm ? <HokmRules rules={rules} onChange={setRules} /> : (
+        <>
+          <ChipRate value={chipRate} onChange={setChipRate} />
+          <PointValues rules={rules} legacy={isLegacyRules(session.rules)} onChange={setRules} />
+        </>
       )}
-      <p className="st-small st-muted">{t('New values apply to games you record from now on. Past games keep the rules they were played with.')}</p>
-      {error && <p className="st-error">{t(error)}</p>}
-      <div className="st-actions">
-        <button className="st-btn" onClick={() => setOpen(false)}>{t('Cancel')}</button>
-        <button className="st-btn st-btn-primary" disabled={busy} onClick={save}>{t('Save settings')}</button>
+      <p className="tk-hint">{t('New values count from the next game. Past games keep theirs.')}</p>
+      {error && <p className="tk-error" role="alert">{t(error)}</p>}
+      <div className="tk-actions">
+        <TwoTap className="tk-undo" ask={t('Tap again to delete this session')} onConfirm={onDelete}>{t('Delete session')}</TwoTap>
+        <button type="button" className="tk-btn tk-btn-main" disabled={status === 'busy'} onClick={save}>{status === 'saved' ? t('Saved') : t('Save settings')}</button>
       </div>
-    </section>
-  );
-}
-
-function Stepper({ label, value, max, onChange }) {
-  return (
-    <div className="st-stepper">
-      <span className="st-small st-muted">{label}</span>
-      <button type="button" className="st-step" onClick={() => onChange(Math.max(0, value - 1))}>-</button>
-      <span className="st-step-val">{value}</span>
-      <button type="button" className="st-step" onClick={() => onChange(Math.min(max, value + 1))}>+</button>
-    </div>
+    </details>
   );
 }

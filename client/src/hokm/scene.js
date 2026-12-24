@@ -642,14 +642,14 @@ export class HokmScene extends CardScene {
       await Promise.all(this.lists[list].map(async (card, i) => {
         const pose = this.poseOf(list, i, card);
         const up = { ...pose, pos: pose.pos.clone().add(new Vector3(0, 0.14, 0)) };
-        await this.move(card, up, { ms: 170, delay: i * 45 });
-        await this.move(card, pose, { ms: 220 });
+        await this.move(card, up, { ms: 170, delay: i * 45, by: ease.inOut });
+        await this.move(card, pose, { ms: 220, by: ease.inOut });
       }));
       return;
     }
     const cards = [...this.lists.theirs];
     cards.forEach((card, i) => this.setFace(card, e.hand[i]));
-    await Promise.all(cards.map((card, i) => this.move(card, this.spreadPose(i, cards.length), { ms: 420, delay: i * 26, by: ease.back, curl: -0.3, sound: 'flick' })));
+    await Promise.all(cards.map((card, i) => this.move(card, this.spreadPose(i, cards.length), { ms: 420, delay: i * 26, by: ease.lift, curl: -0.3, sound: 'flick' })));
     await new Promise((done) => {
       const end = this.now() + SPY_MS;
       this.tweens.add({ done, step: (now) => now >= end });
@@ -688,8 +688,8 @@ export class HokmScene extends CardScene {
     await this.wait(350);
     this.setFace(into, gained || null);
     await Promise.all([
-      this.move(out, this.onScreen(this.w / 2 - side, this.h * 0.43, width, { lift: 1.6, flip: lost ? 0 : FACE_DOWN }), { ms: 420, spin: -Math.PI, sound: 'flick' }),
-      this.move(into, this.onScreen(this.w / 2 + side, this.h * 0.43, width, { lift: 1.7, flip: gained ? 0 : FACE_DOWN }), { ms: 420, spin: Math.PI, sound: 'flick' }),
+      this.move(out, this.onScreen(this.w / 2 - side, this.h * 0.43, width, { lift: 1.6, flip: lost ? 0 : FACE_DOWN }), { ms: 420, twist: -2.6, by: ease.glide, sound: 'flick' }),
+      this.move(into, this.onScreen(this.w / 2 + side, this.h * 0.43, width, { lift: 1.7, flip: gained ? 0 : FACE_DOWN }), { ms: 420, twist: 2.6, by: ease.glide, sound: 'flick' }),
     ]);
     await this.wait(750);
     this.fade(out, 'uGlow', 0, 200);
@@ -733,7 +733,7 @@ export class HokmScene extends CardScene {
     this.lists[list] = cards;
     if (list === 'mine') cards.forEach((card, i) => this.setFace(card, { id: `fog${i}` }));
     playSound('riffle');
-    await this.settleList(list, ms, { by: ease.back, spin: 0.8 });
+    await this.settleList(list, ms, { by: ease.lift, twist: 1.2 });
   }
 
   tradePose(i, n, shown) {
@@ -756,7 +756,7 @@ export class HokmScene extends CardScene {
     });
     await Promise.all([
       ...out.map((card, i) => this.toDiscard(card, { ms: 460, delay: i * 80, ...(e.t === 'reroll' && { spin: Math.PI * 4, twist: 0 }) })),
-      ...into.map((card, i) => this.move(card, this.tradePose(i, into.length, shown), { ms: 480, delay: 160 + i * 90, by: ease.back, spin: e.t === 'reroll' ? Math.PI * 4 : -Math.PI, sound: 'flick' })),
+      ...into.map((card, i) => this.move(card, this.tradePose(i, into.length, shown), { ms: 480, delay: 160 + i * 90, by: ease.lift, ...(e.t === 'reroll' ? { spin: Math.PI * 4 } : { twist: -2.6 }), sound: 'flick' })),
     ]);
     await this.wait(shown ? 520 : 200);
     into.forEach((card) => this.fade(card, 'uGlow', 0, 200));
@@ -781,7 +781,7 @@ export class HokmScene extends CardScene {
     await Promise.all(top.map(async (card, i) => {
       const pose = this.poseOf('stock', this.lists.stock.indexOf(card), card);
       const up = { ...pose, pos: pose.pos.clone().add(new Vector3((i - 2.5) * 0.16, 0.12, 0.35)) };
-      await this.move(card, up, { ms: 260, delay: i * 30 });
+      await this.move(card, up, { ms: 260, delay: i * 30, by: ease.glide });
       await this.move(card, pose, { ms: 240, by: ease.inOut });
     }));
     top.forEach((card) => this.fade(card, 'uGlow', 0, 200));
@@ -789,7 +789,7 @@ export class HokmScene extends CardScene {
     const [peek] = this.lists.peek;
     const shown = this.showNext(e.next);
     playSound('flick');
-    await Promise.all([shown, peek && this.move(peek, this.poseOf('peek', 0, peek), { ms: 300 })]);
+    await Promise.all([shown, peek && this.move(peek, this.poseOf('peek', 0, peek), { ms: 300, by: ease.glide })]);
   }
 
   async on_blind(e) {
@@ -814,7 +814,7 @@ export class HokmScene extends CardScene {
     await Promise.all(caught.map(async (card, i) => {
       const pose = this.poseOf(list, this.lists[list].indexOf(card), card);
       const up = { ...pose, pos: pose.pos.clone().add(new Vector3(0, mine ? 0.2 : -0.2, 0.05)) };
-      await this.move(card, up, { ms: 200, delay: i * 110 });
+      await this.move(card, up, { ms: 200, delay: i * 110, by: ease.glide });
       for (const side of [1, -1, 1]) await this.move(card, { ...up, base: up.base.clone().multiply(turned(side * 0.12)) }, { ms: 80 });
       this.fade(card, 'uDim', 1, 160);
       await this.move(card, pose, { ms: 200, by: ease.slam });

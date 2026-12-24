@@ -9,6 +9,7 @@ import { SLOW_DOWN } from './security.js';
 const EVENTS = [
   'watch-rooms', 'unwatch-rooms', 'create-room', 'join-room', 'start-game', 'play-cards', 'pass',
   'new-hand', 'rejoin', 'find-match', 'cancel-match', 'emote', 'leave-room', 'resume',
+  'pause', 'unpause', 'reset', 'deck', 'cloth', 'chat',
 ];
 
 const JUNK = [
@@ -22,6 +23,7 @@ const JUNK = [
   { cardIds: 1 }, { cardIds: 'AS' }, { cardIds: [null] }, { cardIds: [{}] }, { cardIds: [1, 2] },
   { cardIds: new Array(60).fill('3S') }, { cardIds: [] }, { cardIds: { length: 2, 0: '3S' } },
   { bet: { valueOf: 1 } }, { bet: 'x' }, { bet: -1, maxPlayers: 99 },
+  { deck: 1 }, { deck: '__proto__' }, { cloth: {} }, { text: {} }, { text: '\ud800' }, { text: 'hi', ref: {} }, { agree: 'yes' }, { start: 'yes' }, { bots: 1 },
   { emoteId: { a: 1 } }, { emoteId: 'x'.repeat(500) }, { emoteId: ['gg'] }, { emoteId: null },
 ];
 
@@ -158,7 +160,6 @@ test('only real emotes reach the other players', async () => {
 
   const seen = [];
   guest.on('emote', ({ emoteId }) => seen.push(emoteId));
-  host.emit('emote', { emoteId: '💀' });
   host.emit('emote', { emoteId: 'not-an-emote' });
   host.emit('emote', { emoteId: 'gg' });
   host.emit('emote', { emoteId: 'chat' });

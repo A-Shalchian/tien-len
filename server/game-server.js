@@ -1,17 +1,21 @@
 import crypto from 'crypto';
 import {
-  createRoom, joinRoom, startManually, getRoomBySocket, seatOf,
+  createRoom, joinRoom, startManually, redealHand, activeHumans, graceMs, getRoomBySocket, seatOf,
   getNicknames, getBotFlags, getAway, isAutoPlayed,
   packRoom, unpackRoom, everyoneBack,
   leaveSeat, rejoinSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,
   joinMatchmaking, leaveMatchmaking, drainMatchmaking, rooms,
-  listOpenRooms, busyReason, closeRoom, liveSnapshot, NO_ROOM, STILL_FINISHING, roomsHostedBy, roomsOpenedFrom, REJOIN_GRACE_MS,
+  listOpenRooms, busyReason, closeRoom, liveSnapshot, NO_ROOM, STILL_FINISHING, roomsHostedBy, roomsOpenedFrom,
 } from './rooms.js';
 import { playCards, pass, getGameState, mustPlay3S } from './game/engine.js';
 import { findBotPlay } from './game/bot.js';
 import { minBalance } from './game/payout.js';
 import { renamePlayers } from '../client/src/utils/scoring.js';
 import { CORE_EMOTE_IDS } from '../client/src/utils/emotes.js';
+import { CHAT_KEPT, cleanChat } from '../client/src/hokm/chat.js';
+import { EMOJIS } from '../client/src/hokm/emojis.js';
+import { DEFAULT_CLOTH, DEFAULT_DECK, isCloth, isDeck } from '../client/src/tienlen/decks.js';
+import { dealMs, playMs, resultMs, RESET_VOTE_MS, RESUME_MS } from '../client/src/tienlen/timing.js';
 import { clientIp, SLOW_DOWN } from './security.js';
 
 export const MAX_MESSAGE_BYTES = 10000;
@@ -36,6 +40,12 @@ export const DEFAULT_LIMITS = {
 };
 const ROOM_EVENTS = { 'create-room': 'join-error', 'join-room': 'join-error', 'find-match': 'match-error' };
 const EMOTE_COOLDOWN_MS = 800;
+const LOOK_COOLDOWN_MS = 1000;
+const ASK_AGAIN_MS = 30000;
+const PAUSED = 'The game is paused';
+const ASKED_TOO_SOON = 'You just asked. Wait a bit before asking again.';
+const NOBODY_TO_ASK = 'The other players are away. Try again when they are back.';
+const pick = (list) => list[crypto.randomInt(list.length)];
 const NOT_IN_HAND = 'Those cards are not in your hand';
 
 const token = (value) => (typeof value === 'string' && /^[\w-]{8,64}$/.test(value) ? value : null);
@@ -100,6 +110,10 @@ export function createGameServer(io, deps) {
   let claimNow = Promise.resolve();
   let draining = false;
   let handedOff = false;
+  const version = deps.version ?? null;
+  const resumeMs = deps.resumeMs ?? RESUME_MS;
+  const resetVoteMs = deps.resetVoteMs ?? RESET_VOTE_MS;
+  const askAgainMs = deps.askAgainMs ?? ASK_AGAIN_MS;
   const isEmoteEnabled = deps.isEmoteEnabled || ((id) => CORE_EMOTE_IDS.includes(id));
   const addresses = new Map();
 
@@ -158,7 +172,7 @@ export function createGameServer(io, deps) {
   }
 
   function stopTimers(room) {
-    for (const timer of [room.botTimer, room.turnTimer, room.nextHandTimer, room.holdTimer]) clearTimeout(timer);
+    for (const timer of [room.botTimer, room.turnTimer, room.nextHandTimer, room.holdTimer, room.voteTimer]) clearTimeout(timer);
   }
 
   function saveOnlineHand(room, result) {
@@ -216,6 +230,13 @@ export function createGameServer(io, deps) {
     }
   }
 
+  const isModern = (seat) => Boolean(io.sockets.sockets.get(seat.socketId)?.data.modern);
+
+  function animationMs(room, ms) {
+    if (deps.animationMs !== undefined) return deps.animationMs;
+    return humans(room).some(isModern) ? ms : 0;
+  }
+
   function connOf(socket, nickname = '') {
     const player = socket.data.player;
     return {
@@ -242,7 +263,10 @@ export function createGameServer(io, deps) {
       nicknames: getNicknames(room),
       stake: room.stake,
     };
-    emitToHumans(room, 'hand-over', { ...room.lastResult, nextHandMs: draining ? null : nextHandMs });
+    const last = lastPlay(result);
+    const showMs = quietMs(room) + animationMs(room, resultMs({ ...result, last }));
+    emitToHumans(room, 'hand-over', { ...room.lastResult, last, nextHandMs: draining ? null : nextHandMs + showMs });
+    botsReact(room, result, showMs);
     const dropped = dropAwayPlayers(room);
     if (dropped.length > 0) {
       emitToHumans(room, 'player-left', { nicknames: getNicknames(room), playerCount: room.players.length });
@@ -256,7 +280,7 @@ export function createGameServer(io, deps) {
       room.nextHandTimer = later(`close room ${room.code} for update`, () => closeRoomFor(room.code, UPDATE_CLOSE), drainCloseMs);
       return;
     }
-    scheduleNextHand(room);
+    scheduleNextHand(room, nextHandMs + showMs);
   }
 
   function scheduleNextHand(room, ms = nextHandMs) {
@@ -297,6 +321,8 @@ export function createGameServer(io, deps) {
       players: game.players,
       stake: room.stake,
       mustPlay3S: mustPlay3S(game, p.id),
+      away: getAway(room),
+      ...tableInfo(room),
       ...turnInfo(room),
     };
   }
@@ -304,29 +330,48 @@ export function createGameServer(io, deps) {
   function turnInfo(room) {
     return {
       turnMsLeft: room.turnDeadline ? Math.max(0, room.turnDeadline - Date.now()) : null,
+      turnMs,
       idle: room.players.filter((p) => p.idle).map((p) => p.id),
     };
+  }
+
+  function tableInfo(room) {
+    return { roomCode: room.code, ranked: room.ranked, deck: room.deck, cloth: room.cloth, paused: pauseInfo(room) };
+  }
+
+  function pauseInfo({ paused }) {
+    if (!paused?.vote) return paused ?? null;
+    const { until, ...rest } = paused;
+    return { ...rest, msLeft: Math.max(0, until - Date.now()) };
+  }
+
+  function lastPlay({ combo, playedBy, chop, finishedPlace }) {
+    return combo ? { cards: combo.cards, type: combo.type, playedBy, chop: chop ?? null, place: finishedPlace ?? null } : undefined;
   }
 
   function statePayload(room, p, result = {}) {
     return {
       ...getGameState(room.game, p.id),
-      lastPlay: result.combo ? { cards: result.combo.cards, playedBy: result.playedBy } : undefined,
+      lastPlay: lastPlay(result),
       passedBy: result.passedBy,
       newRound: result.type === 'new-round' || Boolean(result.newRound),
       nicknames: getNicknames(room),
       bots: getBotFlags(room),
       away: getAway(room),
+      ...tableInfo(room),
       ...turnInfo(room),
     };
   }
 
-  function broadcastGameStart(room, deal) {
+  function broadcastGameStart(room, deal, reset = false) {
     room.moves = (room.moves || 0) + 1;
     room.turnLeft = null;
     room.handId = crypto.randomBytes(6).toString('hex');
+    room.deck ??= DEFAULT_DECK;
+    room.cloth ??= DEFAULT_CLOTH;
+    room.quietUntil = Date.now() + animationMs(room, dealMs(room.game.players.length));
     if (!deal.result) scheduleNextTurn(room);
-    emitToHumans(room, 'game-start', (p) => ({ ...startPayload(room, p), hand: deal.hands[p.id], balances: deal.balances }));
+    emitToHumans(room, 'game-start', (p) => ({ ...startPayload(room, p), hand: deal.hands[p.id], balances: deal.balances, reset }));
     if (deal.result) broadcastHandOver(room, deal.result);
   }
 
@@ -347,8 +392,37 @@ export function createGameServer(io, deps) {
       broadcastHandOver(room, result);
       return;
     }
+    const showMs = result.combo ? animationMs(room, playMs(lastPlay(result))) : 0;
+    room.quietUntil = Date.now() + showMs;
     scheduleNextTurn(room);
     broadcastState(room, result);
+    if (result.chop) botsReact(room, result, showMs);
+  }
+
+  const quietMs = (room) => Math.max(0, (room.quietUntil ?? 0) - Date.now());
+
+  function sendEmote(room, from, emoteId) {
+    for (const p of humans(room)) {
+      if (isModern(p) || (p.id !== from && !EMOJIS.includes(emoteId))) io.to(p.socketId).emit('emote', { from, emoteId });
+    }
+  }
+
+  function botsReact(room, { chop, data }, delayMs) {
+    const isBot = (id) => room.players.some((p) => p.id === id && p.isBot);
+    const choices = [];
+    if (chop && isBot(chop.by)) choices.push([chop.by, ['😎', '🔥', '😂']]);
+    if (chop && isBot(chop.victim)) choices.push([chop.victim, ['😭', '😡', '🤯']]);
+    if (data) {
+      const first = data.instantWin || data.order[0];
+      const last = data.order.at(-1);
+      if (isBot(first)) choices.push([first, ['😎', '👏', '🔥']]);
+      if (last && isBot(last)) choices.push([last, ['😭', '💀', '🙏']]);
+    }
+    if (choices.length === 0 || Math.random() < 0.45) return;
+    const [from, ids] = pick(choices);
+    later('bot emote', () => {
+      if (rooms.get(room.code) === room && !room.paused) sendEmote(room, from, pick(ids));
+    }, delayMs + 300);
   }
 
   function graceLeft(seat) {
@@ -362,7 +436,7 @@ export function createGameServer(io, deps) {
       room.turnDeadline = null;
       return;
     }
-    if (room.holding) return;
+    if (room.holding || room.paused) return;
     const turn = game.turn;
     const seat = room.players.find((p) => p.id === turn);
     if (isAutoPlayed(room, turn)) {
@@ -370,7 +444,7 @@ export function createGameServer(io, deps) {
       if (room.turnDeadline && seat?.away && !seat.left) room.turnLeft = Math.max(0, room.turnDeadline - Date.now());
       room.turnDeadline = null;
       clearTimeout(room.botTimer);
-      room.botTimer = later(`bot turn in room ${room.code}`, () => executeBotTurn(room, turn), Math.max(botDelay(seat), graceLeft(seat)));
+      room.botTimer = later(`bot turn in room ${room.code}`, () => executeBotTurn(room, turn), Math.max(quietMs(room) + botDelay(seat), graceLeft(seat)));
       return;
     }
     clearTimeout(room.botTimer);
@@ -378,7 +452,7 @@ export function createGameServer(io, deps) {
     if (room.turnKey === key && room.turnDeadline) return;
     clearTimeout(room.turnTimer);
     room.turnKey = key;
-    const ms = room.turnLeft === null || room.turnLeft === undefined ? turnMs : Math.max(room.turnLeft, resumeExtraMs);
+    const ms = room.turnLeft === null || room.turnLeft === undefined ? quietMs(room) + turnMs : Math.max(room.turnLeft, resumeExtraMs);
     room.turnLeft = null;
     room.turnDeadline = Date.now() + ms;
     room.turnTimer = later(`turn timer in room ${room.code}`, () => timeOutTurn(room, turn), ms);
@@ -447,7 +521,11 @@ export function createGameServer(io, deps) {
     const { room, seat } = out;
     socket.leave(room.code);
     broadcastRoomList();
-    if (out.closed) return;
+    if (out.closed) {
+      stopTimers(room);
+      return;
+    }
+    if (room.paused?.vote) unpause(room);
 
     if (out.away) {
       emitToHumans(room, 'player-away', { playerId: seat.id, nickname: seat.nickname, left });
@@ -457,6 +535,67 @@ export function createGameServer(io, deps) {
     } else {
       emitToHumans(room, 'player-left', { nicknames: getNicknames(room), playerCount: room.players.length });
     }
+    if (!room.game) tellWaitingRoom(room);
+  }
+
+  function freeze(room) {
+    const now = Date.now();
+    const left = (at) => (at ? Math.max(0, at - now) : null);
+    room.turnLeft = room.turnLeft ?? left(room.turnDeadline);
+    room.nextHandLeft = room.nextHandLeft ?? left(room.nextHandDue);
+    stopTimers(room);
+    room.holding = false;
+    room.turnDeadline = null;
+    room.nextHandDue = null;
+  }
+
+  function pause(room, paused) {
+    freeze(room);
+    room.paused = paused;
+    emitToHumans(room, 'paused', pauseInfo(room));
+  }
+
+  function unpause(room) {
+    const { vote, by } = room.paused;
+    const now = Date.now();
+    clearTimeout(room.voteTimer);
+    room.paused = null;
+    for (const p of room.players) {
+      if (vote && p.id === by) p.askAgainAt = now + askAgainMs;
+      if (p.away) p.awaySince = now;
+    }
+    room.quietUntil = now + resumeMs;
+    if (room.game.handOver) {
+      if (room.nextHandLeft !== null) scheduleNextHand(room, room.nextHandLeft + resumeMs);
+    } else {
+      if (room.turnLeft !== null && room.turnLeft !== undefined) room.turnLeft += resumeMs;
+      scheduleNextTurn(room);
+    }
+    emitToHumans(room, 'unpaused', {
+      waitMs: resumeMs, vote: Boolean(vote), nextHandMs: room.nextHandDue ? room.nextHandDue - now : null, ...turnInfo(room),
+    });
+    if (room.players.some((p) => p.away)) checkAbandoned(room);
+  }
+
+  const voters = (room) => activeHumans(room).filter((p) => !p.idle);
+
+  function resetHand(room) {
+    stopTimers(room);
+    room.paused = null;
+    room.turnDeadline = null;
+    broadcastGameStart(room, redealHand(room), true);
+  }
+
+  function agreeReset(room, seat) {
+    const { agreed } = room.paused;
+    if (!agreed.includes(seat.id)) agreed.push(seat.id);
+    if (voters(room).every((p) => agreed.includes(p.id))) resetHand(room);
+    else emitToHumans(room, 'agreed', { agreed });
+  }
+
+  function askReset(room, seat) {
+    pause(room, { by: seat.id, name: seat.nickname, vote: true, agreed: [seat.id], until: Date.now() + resetVoteMs });
+    room.voteTimer = later(`reset vote in room ${room.code}`, () => unpause(room), resetVoteMs);
   }
 
   function checkAbandoned(room) {
@@ -470,17 +609,27 @@ export function createGameServer(io, deps) {
         tellWaitingRoom(room);
         broadcastRoomList();
       }
-    }, REJOIN_GRACE_MS + 1000);
+    }, graceMs(room) + 1000);
   }
 
-  function tellWaitingRoom(room) {
-    emitToHumans(room, 'player-joined', {
+  function waitingInfo(room, you) {
+    return {
       nicknames: getNicknames(room),
       bots: getBotFlags(room),
       playerCount: room.players.length,
       maxPlayers: room.maxPlayers,
       roomCode: room.code,
-    });
+      you: you.id,
+      host: room.host,
+      seats: room.players.map((p) => ({ id: p.id, name: p.nickname, isBot: p.isBot, away: p.away })),
+      stake: room.stake,
+      isPublic: room.isPublic,
+      fillWithBots: room.fillWithBots,
+    };
+  }
+
+  function tellWaitingRoom(room) {
+    emitToHumans(room, 'player-joined', (you) => waitingInfo(room, you));
   }
 
   function returnToSeat(socket) {
@@ -489,6 +638,7 @@ export function createGameServer(io, deps) {
     const { room, seat } = found;
     leaveMatchmaking(socket.id);
     socket.join(room.code);
+    socket.emit('chat-log', { roomCode: room.code, messages: room.chat ?? [] });
     if (!room.game) {
       tellWaitingRoom(room);
       return true;
@@ -498,6 +648,8 @@ export function createGameServer(io, deps) {
       start: startPayload(room, seat),
       state: statePayload(room, seat),
       handOver: room.game.handOver ? room.lastResult : null,
+      nextHandMs: room.nextHandDue ? Math.max(0, room.nextHandDue - Date.now()) : null,
+      ready: room.readyForNext.has(seat.id),
     });
     for (const p of humans(room)) {
       if (p.id !== seat.id) io.to(p.socketId).emit('player-back', { playerId: seat.id, nickname: seat.nickname });
@@ -542,7 +694,10 @@ export function createGameServer(io, deps) {
   function unpackTable(saved) {
     const room = unpackRoom(saved);
     if (room.turnLeft !== null) room.turnLeft += resumeExtraMs;
-    if (room.game) {
+    room.deck = isDeck(room.deck) ? room.deck : DEFAULT_DECK;
+    room.cloth = isCloth(room.cloth) ? room.cloth : DEFAULT_CLOTH;
+    room.paused ??= null;
+    if (room.game && !room.paused) {
       room.holding = true;
       room.holdTimer = later(`hold room ${room.code} after an update`, () => release(room), holdMs);
     }
@@ -598,6 +753,21 @@ export function createGameServer(io, deps) {
     return seat && room.game ? { room, seat } : null;
   }
 
+  function cooling(store, name, ms) {
+    const now = Date.now();
+    if (now - (store[name] ?? 0) < ms) return true;
+    store[name] = now;
+    return false;
+  }
+
+  function changeLook(socket, name, value, isKnown) {
+    const room = getRoomBySocket(socket.id);
+    const seat = seatOf(room, socket.id);
+    if (!seat || !isKnown(value) || room[name] === value || cooling(socket.data, 'lookAt', LOOK_COOLDOWN_MS)) return;
+    room[name] = value;
+    emitToHumans(room, name, { [name]: value, by: seat.id, name: seat.nickname });
+  }
+
   io.use(async (socket, next) => {
     if (handedOff) {
       socket.conn.close();
@@ -609,6 +779,7 @@ export function createGameServer(io, deps) {
     }
     socket.data.key = token(socket.handshake.auth?.key);
     socket.data.tab = token(socket.handshake.auth?.tab);
+    socket.data.modern = typeof socket.handshake.auth?.version === 'string';
     try {
       const user = await getUser(socket.request.headers);
       socket.data.player = user ? await loadPlayer(user.id) : null;
@@ -624,6 +795,7 @@ export function createGameServer(io, deps) {
       socket.conn.close();
       return;
     }
+    if (version !== null && socket.data.modern && socket.handshake.auth.version !== version) socket.emit('outdated');
     on(socket, 'watch-rooms', () => {
       socket.join('room-browser');
       socket.emit('room-list', listOpenRooms());
@@ -633,7 +805,7 @@ export function createGameServer(io, deps) {
       socket.leave('room-browser');
     });
 
-    on(socket, 'create-room', ({ nickname, stake, maxPlayers, fillWithBots, isPublic }) => {
+    on(socket, 'create-room', ({ nickname, stake, maxPlayers, fillWithBots, isPublic, start, deck, cloth }) => {
       if (draining) {
         socket.emit('join-error', { error: UPDATING });
         return;
@@ -653,8 +825,15 @@ export function createGameServer(io, deps) {
         socket.emit('join-error', { error: 'Too many rooms are open right now. Try again in a minute.' });
         return;
       }
+      const room = rooms.get(code);
+      room.deck = isDeck(deck) ? deck : DEFAULT_DECK;
+      room.cloth = isCloth(cloth) ? cloth : DEFAULT_CLOTH;
       socket.join(code);
-      socket.emit('room-created', { roomCode: code });
+      socket.emit('room-created', waitingInfo(room, room.players[0]));
+      if (start === true) {
+        broadcastGameStart(room, startManually(socket.id, true).dealResult);
+        return;
+      }
       broadcastRoomList();
     });
 
@@ -682,6 +861,7 @@ export function createGameServer(io, deps) {
 
       socket.join(code);
       broadcastRoomList();
+      if (result.room.chat?.length > 0) socket.emit('chat-log', { roomCode: code, messages: result.room.chat });
 
       if (result.waiting) {
         tellWaitingRoom(result.room);
@@ -691,8 +871,8 @@ export function createGameServer(io, deps) {
       broadcastGameStart(result.room, result.dealResult);
     });
 
-    on(socket, 'start-game', () => {
-      const result = startManually(socket.id);
+    on(socket, 'start-game', ({ bots }) => {
+      const result = startManually(socket.id, bots === true);
       if (result.error) {
         socket.emit('join-error', { error: result.error });
         return;
@@ -708,7 +888,7 @@ export function createGameServer(io, deps) {
       const { room, seat } = found;
 
       const cards = cardList(cardIds);
-      const result = cards ? playCards(room.game, seat.id, cards) : { error: NOT_IN_HAND };
+      const result = room.paused ? { error: PAUSED } : cards ? playCards(room.game, seat.id, cards) : { error: NOT_IN_HAND };
       if (result.error) {
         socket.emit('invalid-play', { reason: result.error });
         return;
@@ -722,7 +902,7 @@ export function createGameServer(io, deps) {
       if (!found) return;
       const { room, seat } = found;
 
-      const result = pass(room.game, seat.id);
+      const result = room.paused ? { error: PAUSED } : pass(room.game, seat.id);
       if (result.error) {
         socket.emit('invalid-play', { reason: result.error });
         return;
@@ -742,6 +922,7 @@ export function createGameServer(io, deps) {
     on(socket, 'new-hand', () => {
       if (draining) return;
       const held = seatFor(socket);
+      if (held?.room.paused) return;
       if (held?.room.holding && held.room.game.handOver) {
         markActive(held.seat);
         held.room.readyForNext.add(held.seat.id);
@@ -829,8 +1010,55 @@ export function createGameServer(io, deps) {
 
     on(socket, 'leave-room', () => handleLeave(socket, true));
 
+    on(socket, 'pause', () => {
+      const found = seatFor(socket);
+      if (!found || found.room.ranked || found.room.paused || draining) return;
+      pause(found.room, { by: found.seat.id, name: found.seat.nickname });
+    });
+
+    on(socket, 'unpause', () => {
+      const found = seatFor(socket);
+      if (found?.room.paused) unpause(found.room);
+    });
+
+    on(socket, 'reset', ({ agree }) => {
+      const found = seatFor(socket);
+      if (!found) return;
+      const { room, seat } = found;
+      if (room.ranked || room.game.handOver || room.holding || draining) return;
+      markActive(seat);
+      if (room.paused) {
+        if (room.paused.vote) agreeReset(room, seat);
+        return;
+      }
+      if (agree === true) return;
+      const others = room.players.filter((p) => p !== seat && !p.isBot && !p.left);
+      if (others.length === 0) resetHand(room);
+      else if (!voters(room).some((p) => p !== seat)) socket.emit('notice', { text: NOBODY_TO_ASK });
+      else if (Date.now() < (seat.askAgainAt ?? 0)) socket.emit('notice', { text: ASKED_TOO_SOON });
+      else askReset(room, seat);
+    });
+
+    on(socket, 'deck', ({ deck }) => changeLook(socket, 'deck', deck, isDeck));
+
+    on(socket, 'cloth', ({ cloth }) => changeLook(socket, 'cloth', cloth, isCloth));
+
+    on(socket, 'chat', ({ text: said, ref }) => {
+      const room = getRoomBySocket(socket.id);
+      const seat = seatOf(room, socket.id);
+      const clean = cleanChat(said);
+      if (!seat || !clean || room.players.filter((p) => !p.isBot).length < 2) return;
+      const chat = room.chat ?? [];
+      const sentAs = token(ref);
+      if (sentAs && chat.some((m) => m.p === seat.id && m.ref === sentAs)) return;
+      const id = Math.max(Date.now(), (chat.at(-1)?.id ?? 0) + 1);
+      const message = { id, p: seat.id, name: seat.nickname, ref: sentAs, text: clean };
+      room.chat = [...chat, message].slice(-CHAT_KEPT);
+      emitToHumans(room, 'chat', message);
+    });
+
     on(socket, 'emote', ({ emoteId }) => {
-      const id = typeof emoteId === 'string' && isEmoteEnabled(emoteId) ? emoteId : null;
+      const id = typeof emoteId === 'string' && (EMOJIS.includes(emoteId) || isEmoteEnabled(emoteId)) ? emoteId : null;
       if (!id) return;
       const now = Date.now();
       if (now - (socket.data.lastEmote || 0) < EMOTE_COOLDOWN_MS) return;
@@ -838,9 +1066,7 @@ export function createGameServer(io, deps) {
       const seat = seatOf(room, socket.id);
       if (!seat) return;
       socket.data.lastEmote = now;
-      for (const p of humans(room)) {
-        if (p.id !== seat.id) io.to(p.socketId).emit('emote', { from: seat.id, emoteId: id });
-      }
+      sendEmote(room, seat.id, id);
     });
 
     on(socket, 'disconnect', () => {
@@ -880,6 +1106,7 @@ export function createGameServer(io, deps) {
     draining = true;
     for (const socketId of drainMatchmaking()) io.to(socketId).emit('match-error', { error: UPDATING });
     for (const room of [...rooms.values()]) {
+      if (room.paused) unpause(room);
       if (room.game && !room.game.handOver) emitToHumans(room, 'server-update', { reason: UPDATE_NOTICE });
       else closeRoomFor(room.code, UPDATE_CLOSE);
     }

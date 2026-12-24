@@ -100,6 +100,7 @@ game = createGameServer(io, {
   getBalance,
   recordOnlineHand,
   isEmoteEnabled: (id) => emotes.isEnabled(id),
+  version: pageVersion(clientDist),
   store: createTableStore(pool, 'tienlen_tables', site),
 });
 const hokm = createHokmServer(io, {

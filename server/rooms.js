@@ -5,6 +5,7 @@ import { minBalance } from './game/payout.js';
 import { shortText } from './names.js';
 
 export const REJOIN_GRACE_MS = 60000;
+export const PAUSED_GRACE_MS = 1800000;
 export const MAX_ROOMS = 500;
 export const NO_ROOM = 'Room not found';
 
@@ -104,14 +105,13 @@ function joinRoom(code, conn) {
   return startGame(room);
 }
 
-function startManually(socketId) {
+function startManually(socketId, bots = false) {
   const room = getRoomBySocket(socketId);
   if (!room) return { error: NO_ROOM };
   if (room.host !== seatOf(room, socketId)?.id) return { error: 'Only the host can start the game' };
   if (room.game) return { error: 'Game already in progress' };
 
-  if (room.fillWithBots) fillRoomWithBots(room);
-  if (room.players.length < 2) return { error: 'Need at least 2 players' };
+  if (room.fillWithBots || bots || room.players.length < 2) fillRoomWithBots(room);
 
   return startGame(room);
 }
@@ -127,7 +127,18 @@ function fillRoomWithBots(room) {
 
 function startGame(room) {
   room.game = createGame(room.players.map((p) => p.id), room.stake, room.startingBalances);
-  return { room, dealResult: dealHand(room.game) };
+  return { room, dealResult: dealCards(room) };
+}
+
+function dealCards(room) {
+  room.openingHand = room.game.firstHand;
+  return dealHand(room.game);
+}
+
+function redealHand(room) {
+  room.readyForNext.clear();
+  room.game.firstHand = room.openingHand ?? room.game.require3S;
+  return dealCards(room);
 }
 
 function getRoomBySocket(socketId) {
@@ -155,8 +166,10 @@ function activeHumans(room) {
   return room.players.filter((p) => !p.isBot && !p.away);
 }
 
-function canReturn(seat, now = Date.now()) {
-  return seat.away && !seat.left && now - seat.awaySince < REJOIN_GRACE_MS;
+const graceMs = (room) => (room.paused ? PAUSED_GRACE_MS : REJOIN_GRACE_MS);
+
+function canReturn(seat, room) {
+  return seat.away && !seat.left && Date.now() - seat.awaySince < graceMs(room);
 }
 
 function deleteRoom(room) {
@@ -193,8 +206,8 @@ function leaveSeat(socketId, { left }) {
     dropPlayer(room, seat.id);
   }
 
-  const someoneCanReturn = room.players.some((p) => canReturn(p));
-  if (activeHumans(room).length === 0 && !someoneCanReturn && !handLive) {
+  const someoneCanReturn = room.players.some((p) => canReturn(p, room));
+  if (activeHumans(room).length === 0 && !someoneCanReturn && (!handLive || room.paused)) {
     deleteRoom(room);
     return { room, seat, away: keep, closed: true };
   }
@@ -205,7 +218,7 @@ function leaveSeat(socketId, { left }) {
 
 function rejoinSeat(socketId, { userId, key, tab }) {
   const open = [...rooms.values()].flatMap((room) => room.players
-    .filter((p) => !p.isBot && canReturn(p) && ((userId && p.userId === userId) || (key && p.key === key)))
+    .filter((p) => !p.isBot && p.away && !p.left && (room.game || canReturn(p, room)) && ((userId && p.userId === userId) || (key && p.key === key)))
     .map((seat) => ({ room, seat })));
   const found = open.find(({ seat }) => tab && seat.tab === tab) || open[0];
   if (!found) return null;
@@ -215,9 +228,10 @@ function rejoinSeat(socketId, { userId, key, tab }) {
 }
 
 function packRoom(room) {
-  const { code, host, players, game, stake, maxPlayers, fillWithBots, isPublic, ranked, readyForNext, lastResult, createdAt, moves, handId } = room;
+  const { code, host, players, game, stake, maxPlayers, fillWithBots, isPublic, ranked, readyForNext, lastResult, createdAt, moves, handId, openingHand, deck, cloth, paused } = room;
   return {
-    code, host, players, stake, maxPlayers, fillWithBots, isPublic, ranked, lastResult, createdAt, moves, handId,
+    code, host, players, stake, maxPlayers, fillWithBots, isPublic, ranked, lastResult, createdAt, moves, handId, openingHand, deck, cloth,
+    paused: paused?.vote ? null : paused,
     readyForNext: [...readyForNext],
     game: game && { ...game, passed: [...(game.passed || [])] },
   };
@@ -246,12 +260,12 @@ function unpackRoom(saved) {
 }
 
 function everyoneBack(room) {
-  return !room.players.some((p) => !p.isBot && canReturn(p));
+  return !room.players.some((p) => !p.isBot && canReturn(p, room));
 }
 
 function dropAwayPlayers(room) {
   if (room.game && !room.game.handOver) return [];
-  const gone = room.players.filter((p) => p.away && !canReturn(p)).map((p) => p.id);
+  const gone = room.players.filter((p) => p.away && !canReturn(p, room)).map((p) => p.id);
   for (const id of gone) dropPlayer(room, id);
   return gone;
 }
@@ -260,8 +274,8 @@ function closeIfAbandoned(room) {
   if (!rooms.has(room.code)) return true;
   dropAwayPlayers(room);
   if (!room.players.some((p) => p.id === room.host)) room.host = activeHumans(room)[0]?.id ?? room.players[0]?.id;
-  if (activeHumans(room).length > 0 || room.players.some((p) => canReturn(p))) return false;
-  if (room.game && !room.game.handOver) return false;
+  if (activeHumans(room).length > 0 || room.players.some((p) => canReturn(p, room))) return false;
+  if (room.game && !room.game.handOver && !room.paused) return false;
   deleteRoom(room);
   return true;
 }
@@ -307,8 +321,7 @@ function startNextHand(room) {
     return { room, type: 'game-over', kicked };
   }
   room.lastResult = null;
-  const result = dealHand(room.game);
-  return { room, deal: result, kicked };
+  return { room, deal: dealCards(room), kicked };
 }
 
 const matchQueues = new Map();
@@ -464,7 +477,7 @@ function busyReason(userId) {
 }
 
 export {
-  rooms, createRoom, joinRoom, startManually,
+  rooms, createRoom, joinRoom, startManually, redealHand, activeHumans, graceMs,
   getRoomBySocket, seatOf, getNicknames, getBotFlags, getAway, isAutoPlayed,
   packRoom, unpackRoom, everyoneBack,
   leaveSeat, rejoinSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,

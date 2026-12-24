@@ -437,7 +437,7 @@ export class HokmScene extends CardScene {
       const own = p === this.you;
       this.setFace(card, hands[p][k] ?? null);
       moves.push(this.move(card, this.poseOf(this.handOf(p), k, card), {
-        ms: 430, delay: i * (teams ? TEAM_DEAL_STEP_MS : DEAL_STEP_MS), arc: 0.5, spin: own ? 1.6 : -1.6, curl: 0.45, sound: 'flick',
+        ms: 430, delay: i * (teams ? TEAM_DEAL_STEP_MS : DEAL_STEP_MS), arc: 0.5, twist: own ? 1.8 : -1.8, by: ease.glide, curl: 0.45, sound: 'flick',
       }));
     });
     await Promise.all(moves);
@@ -469,7 +469,7 @@ export class HokmScene extends CardScene {
     });
     const at = new Map(dealt.map(({ card }, i) => [card, i * REST_STEP_MS]));
     await Promise.all(['mine', 'right', 'theirs', 'left'].flatMap((list) => lists[list].map((card, i) => this.move(card, this.poseOf(list, i, card), {
-      ms: 430, delay: at.get(card) ?? 0, arc: held.has(card) ? 0.2 : 0.5, sound: at.has(card) ? 'flick' : null,
+      ms: 430, delay: at.get(card) ?? 0, arc: held.has(card) ? 0.2 : 0.5, by: held.has(card) ? ease.inOut : ease.glide, sound: at.has(card) ? 'flick' : null,
     }))));
     this.releaseHand();
   }

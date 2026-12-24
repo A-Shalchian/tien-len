@@ -16,7 +16,6 @@ const ICE = ['#bfe9ff', '#ffffff', '#7cc4ee'];
 const SWEEP_STEP = 10;
 const DRAG_STARTS = 12;
 const PLAY_DRAG = 64;
-const glide = (t) => 1 - (1 - t ** 1.5) ** 2.6;
 
 export class TienLenScene extends CardScene {
   constructor(canvas, handlers, { deck, cloth, sort }) {
@@ -462,7 +461,7 @@ export class TienLenScene extends CardScene {
       const at = lists[list].push(card) - 1;
       if (list === 'mine') this.setFace(card, e.hand[(at * 5 + 3) % each]);
       moves.push(this.move(card, this.poseOf(list, at, card), {
-        ms: 440, delay: k * step, arc: 0.55, twist: list === 'mine' ? 1.8 : -1.8, by: glide, curl: 0.45, sound: 'flick',
+        ms: 440, delay: k * step, arc: 0.55, twist: list === 'mine' ? 1.8 : -1.8, by: ease.glide, curl: 0.45, sound: 'flick',
       }));
     }
     await Promise.all(moves);

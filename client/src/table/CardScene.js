@@ -22,6 +22,7 @@ export const ease = {
   inOut: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2),
   slam: (t) => t ** 2.4,
   back: (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2,
+  glide: (t) => 1 - (1 - t ** 1.5) ** 2.6,
 };
 
 export const jitter = (n) => {

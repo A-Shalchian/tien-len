@@ -130,7 +130,7 @@ function Dashboard({ live, totals, error, watching }) {
   const refresh = () => Promise.all([live.load(), totals.load()]);
 
   const count = (days) => days.reduce((sum, d) => sum + d.counts.reduce((a, b) => a + b, 0), 0);
-  const played = (days) => count(all.games.tienlen.days.slice(-days)) + count(all.games.hokm.days.slice(-days));
+  const played = (days) => count(all.games.tienlen.days.slice(-days)) + count(all.games.hokm.days.slice(-days)) + count(all.games.pasur.days.slice(-days));
   const meters = Object.keys(PLAN).map((key) => ({ key, ...all.plan[key], share: all.plan[key].used / all.plan[key].limit }));
   const memory = now.server.memory;
   const tables = tablesOf(now);
@@ -155,8 +155,8 @@ function Dashboard({ live, totals, error, watching }) {
       {error && <p className="st-error" role="alert">{t(error)}</p>}
 
       <div className="dash-tiles">
-        <Tile label={t('People online')} value={n(now.connections)} note={t('{n} at a table', { n: n(now.tienlen.people + now.hokm.people) })} onClick={() => go('now')} />
-        <Tile label={t('Games now')} value={n(playing.length)} note={t('{a} Tiến Lên, {b} Hokm', { a: playing.filter((r) => r.game === 'tienlen').length, b: playing.filter((r) => r.game === 'hokm').length })} onClick={() => go('now')} />
+        <Tile label={t('People online')} value={n(now.connections)} note={t('{n} at a table', { n: n(now.tienlen.people + now.hokm.people + now.pasur.people) })} onClick={() => go('now')} />
+        <Tile label={t('Games now')} value={n(playing.length)} note={Object.entries(GAME_NAMES).map(([game, name]) => `${t(name)}: ${n(playing.filter((r) => r.game === game).length)}`).join(t(', '))} onClick={() => go('now')} />
         <Tile label={t('Visitors today')} value={n(all.visits.visitors.today)} note={t('{n} pages opened', { n: n(all.visits.views.today) })} onClick={() => go('visits')} />
         <Tile label={t('Games today')} value={n(played(1))} note={t('{n} this week', { n: n(played(7)) })} onClick={() => go('games')} />
         <Tile label={t('Players in total')} value={n(all.players.total)} note={t('{n} active this week', { n: n(all.players.activeWeek) })} onClick={() => go('players')} />
@@ -202,12 +202,13 @@ function Tile({ label, value, note, onClick }) {
   );
 }
 
+const GAME_NAMES = { tienlen: 'Tiến Lên', hokm: 'Hokm', pasur: 'Pasur' };
 const isPlaying = (room) => room.status === 'playing' || room.status === 'between' || room.status === 'paused';
 const peopleAt = (room) => room.players.filter((p) => !p.isBot && !p.away).length;
 
 function tablesOf(live) {
   const named = (game, rooms) => rooms.map((room) => ({ ...room, game }));
-  return [...named('tienlen', live.tienlen.rooms), ...named('hokm', live.hokm.rooms)]
+  return [...named('tienlen', live.tienlen.rooms), ...named('hokm', live.hokm.rooms), ...named('pasur', live.pasur.rooms)]
     .sort((a, b) => peopleAt(b) - peopleAt(a) || new Date(b.createdAt) - new Date(a.createdAt));
 }
 
@@ -256,6 +257,9 @@ function badgesOf(t, room) {
   if (room.game === 'hokm') {
     return [room.size === 4 ? t('2 vs 2') : t('1 vs 1'), room.chaos && t('Chaos'), room.isPublic && t('Public room'), t('First to {n}', { n: room.target })].filter(Boolean);
   }
+  if (room.game === 'pasur') {
+    return [t('{n} players', { n: room.size }), room.isPublic && t('Public room'), t('First to {n}', { n: room.target })].filter(Boolean);
+  }
   const kind = room.ranked ? 'Quick Match' : room.isPublic ? 'Public room' : 'Private room';
   return [t(kind), t('{n} per point', { n: room.stake })];
 }
@@ -276,7 +280,7 @@ function Room({ room, onClosed, onOpen }) {
       setConfirm(true);
       return;
     }
-    api(`/admin/${room.game === 'hokm' ? 'hokm' : 'rooms'}/${room.code}/close`, { method: 'POST', body: {} })
+    api(`/admin/${room.game === 'tienlen' ? 'rooms' : room.game}/${room.code}/close`, { method: 'POST', body: {} })
       .then(onClosed)
       .catch((e) => {
         setError(e.message);
@@ -288,7 +292,7 @@ function Room({ room, onClosed, onOpen }) {
     <li>
       <details>
         <summary>
-          <span className={`dash-game dash-game-${room.game}`}>{t(room.game === 'hokm' ? 'Hokm' : 'Tiến Lên')}</span>
+          <span className={`dash-game dash-game-${room.game}`}>{t(GAME_NAMES[room.game])}</span>
           <span className="dash-who">
             <strong>{namesOf(t, room)}</strong>
             <span className="st-small st-muted">
@@ -372,25 +376,27 @@ function Visits({ visits }) {
 function Games({ games }) {
   const { t, locale } = useLang();
   const n = (v) => v.toLocaleString(locale);
-  const { tienlen, hokm, tracker } = games;
+  const { tienlen, hokm, pasur, tracker } = games;
   const rows = [
-    [t('Quick Match'), tienlen.totals[0]],
-    [t('Other rooms'), tienlen.totals[1]],
-    [t('1 vs 1'), hokm.totals[0]],
-    [t('2 vs 2'), hokm.totals[1]],
-    [t('Chaos'), hokm.totals[2]],
+    [`${t('Tiến Lên')}: ${t('Quick Match')}`, tienlen.totals[0]],
+    [`${t('Tiến Lên')}: ${t('Other rooms')}`, tienlen.totals[1]],
+    [`${t('Hokm')}: ${t('1 vs 1')}`, hokm.totals[0]],
+    [`${t('Hokm')}: ${t('2 vs 2')}`, hokm.totals[1]],
+    [`${t('Hokm')}: ${t('Chaos')}`, hokm.totals[2]],
+    ...[2, 3, 4].map((size, i) => [`${t('Pasur')}: ${t('{n} players', { n: size })}`, pasur.totals[i]]),
   ];
   return (
     <>
       <div className="dash-two">
         <DayChart title={t('Tiến Lên hands')} days={tienlen.days} series={['Quick Match', 'Other rooms']} />
         <DayChart title={t('Hokm matches finished')} days={hokm.days} series={['1 vs 1', '2 vs 2', 'Chaos']} />
+        <DayChart title={t('Pasur matches finished')} days={pasur.days} series={['2 players', '3 players', '4 players']} />
         <DayChart title={t('Score tracker sessions played')} days={tracker.days} series={[t('Tiến Lên'), t('Hokm')]} />
         <section className="st-card dash-block">
           <h2 className="st-strong">{t('All time')}</h2>
           <ul className="dash-rows">
-            {rows.map(([label, value], i) => (
-              <li key={label}><span>{t(i < 2 ? 'Tiến Lên' : 'Hokm')}: {label}</span><strong>{n(value)}</strong></li>
+            {rows.map(([label, value]) => (
+              <li key={label}><span>{label}</span><strong>{n(value)}</strong></li>
             ))}
           </ul>
           <h3 className="st-strong">{t('Score tracker')}</h3>
@@ -537,6 +543,7 @@ function History({ actions, onOpen }) {
       });
     }
     if (a.action === 'emote') return t('Marked emote {id} as {status}', { id: a.target, status: a.details?.status });
+    if (a.action === 'close-pasur') return t('Closed Pasur table {code}', { code: a.target });
     return t(a.action === 'close-hokm' ? 'Closed Hokm table {code}' : 'Closed room {code}', { code: a.target });
   };
   return (

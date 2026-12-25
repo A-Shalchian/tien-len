@@ -230,6 +230,10 @@
   background: var(--dash-0);
 }
 
+.dash-game-pasur {
+  background: #0f6b5c;
+}
+
 .dash-game-hokm {
   background: var(--dash-2);
 }

@@ -1,18 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, getMe, signIn, signOut } from '../utils/api.js';
 import { cached } from '../utils/offline.js';
 import { MAIN_GAMES, isGamePath } from '../games.js';
 import { SITE_NAME } from '../utils/site.js';
 import { useLang } from '../i18n/index.jsx';
-import LanguageToggle from './LanguageToggle.jsx';
-
-const LINKS = [
-  ...MAIN_GAMES.map((game) => ({ href: game.href, label: game.name, active: (path) => isGamePath(game, path) })),
-  { href: '/scores', label: 'Scores', active: (path) => path.startsWith('/scores') },
-];
+import Caret from './Caret.jsx';
+import { LanguageMenu, LanguageRow } from './LanguageToggle.jsx';
+import OtherGames from './OtherGames.jsx';
+import { useDropdown } from './useDropdown.js';
 
 const MENU = [
   { href: '/profile', label: 'Profile' },
+  { href: '/scores', label: 'Scores' },
   { href: '/profile?tab=online', label: 'Online games' },
   { href: '/profile?tab=chips', label: 'Chip history' },
   { href: '/profile?tab=settings', label: 'Settings' },
@@ -87,26 +86,9 @@ function ChipClaims({ me, onClaimed }) {
 }
 
 function UserMenu({ me, onClaimed }) {
-  const { t, locale } = useLang();
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const { t, locale, href } = useLang();
+  const { open, setOpen, ref } = useDropdown();
   const { user } = me;
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onClick = (e) => {
-      if (!ref.current?.contains(e.target)) setOpen(false);
-    };
-    const onKey = (e) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onClick);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onClick);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   const avatar = user.image
     ? <img className="nav-avatar" src={user.image} alt="" referrerPolicy="no-referrer" />
@@ -125,9 +107,7 @@ function UserMenu({ me, onClaimed }) {
         {avatar}
         {canClaim(me) && <span className="nav-dot" aria-hidden="true" />}
         <span className="nav-name">{user.name}</span>
-        <svg className={`nav-caret ${open ? 'nav-caret-open' : ''}`} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Caret open={open} />
       </button>
       {open && (
         <div className="nav-menu" role="menu">
@@ -142,12 +122,12 @@ function UserMenu({ me, onClaimed }) {
           </div>
           {me.claims && <ChipClaims me={me} onClaimed={onClaimed} />}
           {MENU.map((item) => (
-            <a key={item.href} role="menuitem" className="nav-menu-item" href={item.href}>{t(item.label)}</a>
+            <a key={item.href} role="menuitem" className="nav-menu-item" href={href(item.href)}>{t(item.label)}</a>
           ))}
           {me.isAdmin && <a role="menuitem" className="nav-menu-item" href="/admin">{t('Admin')}</a>}
           <div className="nav-menu-lang">
             <span>{t('Language')}</span>
-            <LanguageToggle className="nav-lang" />
+            <LanguageRow />
           </div>
           <button type="button" role="menuitem" className="nav-menu-item nav-menu-signout" onClick={signOut}>
             {t('Sign out')}
@@ -179,14 +159,14 @@ export default function NavBar({ path, theme = 'dark' }) {
     <nav className={`nav nav-${theme}`}>
       <a className="nav-brand" href={href('/')}>{SITE_NAME}</a>
       <div className="nav-links">
-        {LINKS.map((link) => (
-          <a key={link.href} href={href(link.href)} className={`nav-link ${link.active(path) ? 'nav-on' : ''}`}>
-            {t(link.label)}
-          </a>
+        {MAIN_GAMES.map((game) => (
+          <a key={game.id} href={href(game.href)} className={`nav-link ${isGamePath(game, path) ? 'nav-on' : ''}`}>{t(game.name)}</a>
         ))}
+        <OtherGames path={path} />
+        {me?.user && <a href={href('/scores')} className={`nav-link ${path.startsWith('/scores') ? 'nav-on' : ''}`}>{t('Scores')}</a>}
       </div>
       <div className="nav-right">
-        {!me?.user && <LanguageToggle className="nav-lang" />}
+        {!me?.user && <LanguageMenu />}
         {me?.user && <UserMenu me={me} onClaimed={onClaimed} />}
         {me && !me.user && (
           <button type="button" className="nav-signin" onClick={() => signIn()}>{t('Sign in')}</button>

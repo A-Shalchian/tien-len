@@ -1,3 +1,8 @@
+export const LANGS = {
+  en: { name: 'English', short: 'EN', locale: 'en-US' },
+  vi: { name: 'Tiếng Việt', short: 'VI', locale: 'vi-VN' },
+};
+
 export const PUBLIC_PATHS = ['/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/tv', '/privacy', '/terms'];
 
 export function splitPath(pathname) {

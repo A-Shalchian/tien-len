@@ -13,6 +13,7 @@ export const FOV = 40;
 export const TILT = 0.5;
 export const UP = new Vector3(0, 0, 1);
 export const SIDE = new Vector3(0, 1, 0);
+const SHADOW_BELOW = 1.4;
 const FRAME_MS = 17;
 export const FACE_DOWN = Math.PI;
 export const DECK = [0, 0.55];
@@ -358,7 +359,6 @@ export class CardScene {
           if (now < start) return false;
           if (!begun) {
             begun = true;
-            card.mesh.castShadow = to.shadow;
             if (sound) playSound(sound);
           }
           const t = Math.min(1, (now - start) / ms);
@@ -366,6 +366,7 @@ export class CardScene {
           const hump = Math.sin(Math.PI * t ** peak);
           card.pos.lerpVectors(from.pos, to.pos, e);
           card.pos.z += arc * hump;
+          card.mesh.castShadow = to.shadow && card.pos.z < SHADOW_BELOW;
           card.base.slerpQuaternions(from.base, to.base, Math.min(1, e));
           if (spin) card.base.multiply(turned(spin * (1 - e)));
           if (twist) card.base.multiply(turned(twist * Math.sin(Math.PI * t ** 1.5) * (1 - t)));

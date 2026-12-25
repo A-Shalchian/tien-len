@@ -91,7 +91,7 @@ test('game pages keep zoom locked and use the dark theme color', async () => {
 });
 
 test('private pages are noindex with no canonical', async () => {
-  for (const p of ['/profile', '/u/abc_123', '/scores/abc123', '/scores/join/abc123', '/room/ABCD', '/hokm/ABCD', '/hokm/abcd', '/hokm/replay/abcdefgh-_123456', '/tv/ABCD', '/admin', '/admin/emotes']) {
+  for (const p of ['/profile', '/u/abc_123', '/scores/abc123', '/scores/join/abc123', '/room/ABCD', '/hokm/ABCD', '/hokm/abcd', '/hokm/replay/abcdefgh-_123456', '/pasur/ABCD', '/pasur/abcd', '/tv/ABCD', '/admin', '/admin/emotes']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -167,12 +167,12 @@ test('robots.txt and sitemap.xml use the configured origin', async () => {
   assert.match(sitemap.headers.get('content-type'), /application\/xml/);
   const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [
-    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/tv', '/privacy', '/terms',
+    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/tv', '/privacy', '/terms',
   ].flatMap((p) => (p === '/' ? ['/', '/vi', '/fa'] : [p, `/vi${p}`, `/fa${p}`])).map((p) => ORIGIN + p));
 });
 
 test('vietnamese pages have their own URL, title, language and canonical', async () => {
-  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/privacy', '/vi/terms']) {
+  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/pasur', '/vi/pasur/rules', '/vi/privacy', '/vi/terms']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -266,7 +266,23 @@ test('hokm table links get a preview that names the table', async () => {
   assert.equal(ld(html).length, 0);
 });
 
-test('one person is the author of the site and both games', async () => {
+test('pasur pages and table links have their own title and preview image', async () => {
+  for (const p of ['/pasur', '/vi/pasur', '/fa/pasur', '/pasur/rules', '/vi/pasur/rules', '/fa/pasur/rules']) {
+    const html = await (await get(p)).text();
+    assert.doesNotMatch(html, /noindex/, p);
+    assert.match(html, /<title>[^<]*Pasur[^<]*پاسور/, p);
+    assert.ok(html.includes(`<meta property="og:image" content="${ORIGIN}/og-pasur.png" />`), p);
+    assert.match(html, /<meta property="og:site_name" content="Pasur" \/>/, p);
+  }
+  const table = await (await get('/pasur/abcd')).text();
+  assert.match(table, /<title>Join Pasur table ABCD<\/title>/);
+  assert.ok(table.includes(`<meta property="og:image" content="${ORIGIN}/og-pasur.png" />`));
+  const [, pasur] = ld(await (await get('/pasur')).text());
+  assert.ok(pasur['@graph'][2].alternateName.includes('Chahar Barg'));
+  assert.match(await (await get('/llms.txt')).text(), /\/pasur\/rules\)/);
+});
+
+test('one person is the author of the site and its games', async () => {
   const [home] = ld(await (await get('/')).text());
   const people = home['@graph'].filter((node) => node['@type'] === 'Person');
   assert.equal(people.length, 1);
@@ -276,7 +292,7 @@ test('one person is the author of the site and both games', async () => {
     'https://itsarash.dev/', 'https://github.com/A-Shalchian', 'https://www.linkedin.com/in/a-shalchian',
   ]);
   const authored = home['@graph'].filter((node) => ['WebSite', 'VideoGame'].includes(node['@type']));
-  assert.deepEqual(authored.map((node) => node['@id']), [`${ORIGIN}/#website`, `${ORIGIN}/#game`, `${ORIGIN}/hokm#game`]);
+  assert.deepEqual(authored.map((node) => node['@id']), [`${ORIGIN}/#website`, `${ORIGIN}/#game`, `${ORIGIN}/hokm#game`, `${ORIGIN}/pasur#game`]);
   for (const node of authored) assert.deepEqual(node.author, { '@id': PERSON }, node['@id']);
 
   const [crumbs, hokm] = ld(await (await get('/hokm')).text());

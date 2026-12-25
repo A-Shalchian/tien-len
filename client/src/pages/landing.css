@@ -245,6 +245,13 @@
   --egg: #fdf8ec;
 }
 
+.lp-pasur {
+  --lacquer-deep: #04231f;
+  --gold: #f0b86a;
+  --gold-dim: #2a7a69;
+  --egg: #fff8ea;
+}
+
 .lp [lang='fa'] {
   font-family: 'Geeza Pro', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif;
   font-size: 0.85em;

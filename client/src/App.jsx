@@ -12,6 +12,7 @@ const Privacy = lazy(() => import('./pages/Privacy.jsx'));
 const Terms = lazy(() => import('./pages/Terms.jsx'));
 const Rules = lazy(() => import('./pages/Rules.jsx'));
 const HokmRules = lazy(() => import('./pages/HokmRules.jsx'));
+const PasurRules = lazy(() => import('./pages/PasurRules.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const EmoteReview = lazy(() => import('./pages/EmoteReview.jsx'));
@@ -33,6 +34,7 @@ function Page({ path }) {
   if (path === '/terms') return <Terms />;
   if (path === '/rules') return <Rules />;
   if (path === '/hokm/rules') return <HokmRules />;
+  if (path === '/pasur/rules') return <PasurRules />;
   if (SCORES_PATH.test(path)) return <ScoreTracker />;
   if (path === '/profile') return <Profile />;
   if (path === '/admin') return <Admin />;
@@ -47,7 +49,7 @@ function Page({ path }) {
   return <NotFound />;
 }
 
-const DARK_PAGES = ['/play', '/hokm/rules'];
+const DARK_PAGES = ['/play', '/hokm/rules', '/pasur/rules'];
 
 function navTheme(path) {
   if (path === '/' || SCORES_PATH.test(path)) return 'split';

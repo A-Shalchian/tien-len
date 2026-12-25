@@ -6,8 +6,11 @@ import { LANGS, localePath, splitPath } from '../client/src/i18n/routes.js';
 const SITE = 'Tiến Lên';
 const HOKM = 'Hokm';
 const IMAGE = '/og-image.png';
-const HOKM_IMAGE = '/og-hokm.png';
-const HOKM_IMAGE_ALT = 'Hokm title next to a fanned hand of four aces';
+const PASUR = 'Pasur';
+const BRANDS = {
+  hokm: { name: HOKM, image: '/og-hokm.png', alt: 'Hokm title next to a fanned hand of four aces' },
+  pasur: { name: PASUR, image: '/og-pasur.png', alt: 'Pasur title next to a 5, a 4 and a 2 that add up to 11' },
+};
 const PERSON_ID = `${AUTHOR.url}#person`;
 const ZOOMABLE_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
 const GAME_THEME = '#1a1a1a';
@@ -37,10 +40,15 @@ const HOKM_DESCRIPTION = {
   vi: 'Chơi Hokm (حکم), game bài Ba Tư có chất chủ. Chơi 1 chọi 1 hoặc 2 chọi 2 với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt, không cần tải về.',
   fa: 'حکم آنلاین رایگان، دونفره یا چهارنفره. لینک میز را برای دوستانت بفرست یا با ربات بازی کن. در مرورگر گوشی و کامپیوتر، بدون دانلود و بدون ثبت‌نام.',
 };
+const PASUR_DESCRIPTION = {
+  en: 'Play Pasur (پاسور), the Persian card game of making 11, also called Chahar Barg or Haft Khaj. For 2, 3 or 4 players, with friends or bots. Free in your browser.',
+  vi: 'Chơi Pasur (پاسور), game bài Ba Tư ghép tổng 11, còn gọi là Chahar Barg. Cho 2, 3 hoặc 4 người, chơi với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt.',
+  fa: 'پاسور آنلاین رایگان (چهار برگ یا هفت خاج)، ۲ نفره، ۳ نفره و ۴ نفره. لینک میز را برای دوستانت بفرست یا با ربات بازی کن. در مرورگر گوشی و کامپیوتر، بدون دانلود.',
+};
 
 const PUBLIC_PAGES = {
   '/': {
-    data: (origin, lang) => [organization(origin), website(origin), tienLenGame(origin, lang), hokmGame(origin, lang)],
+    data: (origin, lang) => [organization(origin), website(origin), tienLenGame(origin, lang), hokmGame(origin, lang), pasurGame(origin, lang)],
     ...HOME,
   },
   '/play': {
@@ -98,7 +106,7 @@ const PUBLIC_PAGES = {
   },
   '/hokm': {
     game: true,
-    hokm: true,
+    brand: 'hokm',
     data: (origin, lang) => [website(origin), hokmGame(origin, lang)],
     en: {
       name: HOKM,
@@ -117,7 +125,7 @@ const PUBLIC_PAGES = {
     },
   },
   '/hokm/rules': {
-    hokm: true,
+    brand: 'hokm',
     parent: '/hokm',
     en: {
       name: 'Hokm rules',
@@ -135,22 +143,61 @@ const PUBLIC_PAGES = {
       description: 'آموزش بازی حکم برای ۴ نفر و ۲ نفر: حاکم چطور مشخص می‌شود، کارت‌ها چطور پخش می‌شود، دست و خال حکم یعنی چه و کوت چند امتیاز دارد.',
     },
   },
+  '/pasur': {
+    game: true,
+    brand: 'pasur',
+    data: (origin, lang) => [website(origin), pasurGame(origin, lang)],
+    en: {
+      name: PASUR,
+      title: 'Play Pasur online (پاسور) | Free for 2 to 4 players',
+      description: PASUR_DESCRIPTION.en,
+    },
+    vi: {
+      name: PASUR,
+      title: 'Chơi Pasur online (پاسور) | Game bài Ba Tư cho 2 đến 4 người',
+      description: PASUR_DESCRIPTION.vi,
+    },
+    fa: {
+      name: 'پاسور',
+      title: 'پاسور آنلاین | بازی پاسور ۲، ۳ و ۴ نفره رایگان',
+      description: PASUR_DESCRIPTION.fa,
+    },
+  },
+  '/pasur/rules': {
+    brand: 'pasur',
+    parent: '/pasur',
+    en: {
+      name: 'Pasur rules',
+      title: 'Pasur rules (پاسور) | How to play Chahar Barg, 2 to 4 players',
+      description: 'Pasur rules for 2, 3 and 4 players: how to take cards that add up to 11, what kings, queens and jacks do, what a sur is, and how points are counted.',
+    },
+    vi: {
+      name: 'Luật Pasur',
+      title: 'Luật chơi Pasur (پاسور) | Cách chơi cho 2 đến 4 người',
+      description: 'Luật Pasur cho 2, 3 và 4 người: cách ăn các lá có tổng bằng 11, K, Q và J ăn gì, sur là gì và cách tính điểm.',
+    },
+    fa: {
+      name: 'قوانین پاسور',
+      title: 'قوانین پاسور | آموزش پاسور ۲، ۳ و ۴ نفره',
+      description: 'آموزش بازی پاسور برای ۲، ۳ و ۴ نفر: چطور کارت‌هایی را که جمعشان ۱۱ می‌شود برداری، شاه و بی‌بی و سرباز چه برمی‌دارند، سور چیست و امتیاز چطور حساب می‌شود.',
+    },
+  },
   '/tv': {
     game: true,
     en: {
       name: 'Watch on a TV',
-      title: 'Watch Tiến Lên or Hokm (حکم) on your TV',
-      description: 'Put your Tiến Lên or Hokm game on the big screen. Open this page on the TV, type the table code, and everyone in the room can follow the cards and the score.',
+      title: 'Watch Tiến Lên, Hokm or Pasur on your TV',
+      description: 'Put your Tiến Lên, Hokm or Pasur game on the big screen. Open this page on the TV, type the table code, and everyone in the room can follow the cards and the score.',
     },
     vi: {
       name: 'Xem trên TV',
-      title: 'Xem Tiến Lên hoặc Hokm (حکم) trên TV',
-      description: 'Đưa ván Tiến Lên hoặc Hokm lên màn hình lớn. Mở trang này trên TV, nhập mã bàn, và cả phòng cùng theo dõi các lá bài đánh ra và tỉ số.',
+      title: 'Xem Tiến Lên, Hokm hoặc Pasur trên TV',
+      description: 'Đưa ván Tiến Lên, Hokm hoặc Pasur lên màn hình lớn. Mở trang này trên TV, nhập mã bàn, và cả phòng cùng theo dõi các lá bài đánh ra và tỉ số.',
     },
     fa: {
       name: 'تماشا در تلویزیون',
-      title: 'تماشای حکم یا تین لن در تلویزیون',
-      description: 'بازی حکم یا تین لن را روی صفحهٔ بزرگ ببین. این صفحه را در تلویزیون باز کن، کد میز را بزن و همهٔ جمع می‌توانند کارت‌ها و امتیاز را دنبال کنند.',
+      title: 'تماشای حکم، پاسور یا تین لن در تلویزیون',
+      description: 'بازی حکم، پاسور یا تین لن را روی صفحهٔ بزرگ ببین. این صفحه را در تلویزیون باز کن، کد میز را بزن و همهٔ جمع می‌توانند کارت‌ها و امتیاز را دنبال کنند.',
     },
   },
   '/privacy': {
@@ -191,11 +238,18 @@ const PUBLIC_PAGES = {
 
 const PRIVATE_PAGES = [
   {
+    match: /^\/pasur\/([A-Z0-9]{4})$/i,
+    title: (code) => `Join Pasur table ${code.toUpperCase()}`,
+    description: "You're invited to a game of Pasur, the Persian card game of making 11. Open the link to take a seat. Free in your browser.",
+    game: true,
+    brand: 'pasur',
+  },
+  {
     match: /^\/hokm\/([A-Z0-9]{4})$/i,
     title: (code) => `Join Hokm table ${code.toUpperCase()}`,
     description: "You're invited to a game of Hokm, the Persian card game. Open the link to take a seat. Free in your browser.",
     game: true,
-    hokm: true,
+    brand: 'hokm',
   },
   {
     match: /^\/room\/([A-Z0-9]{4})$/i,
@@ -220,7 +274,7 @@ const PRIVATE_PAGES = [
     title: 'Hokm match replay',
     description: 'Watch a finished Hokm match card by card, with every hand open. Sign in with Google to watch.',
     game: true,
-    hokm: true,
+    brand: 'hokm',
   },
   { match: /^\/profile$/, title: `Your profile | ${SITE}` },
   { match: /^\/u\/[A-Za-z0-9_-]+$/, title: `Player profile | ${SITE}` },
@@ -241,6 +295,7 @@ const PRIVATE_PATHS = [
   /^\/room\//,
   /^\/hokm\/[A-Z0-9]{4}$/i,
   /^\/hokm\/replay\//,
+  /^\/pasur\/[A-Z0-9]{4}$/i,
   /^\/tv\/./,
   /^\/scores\/./,
   /^\/api(\/|$)/,
@@ -359,8 +414,20 @@ function hokmGame(origin, lang) {
     alternateName: ['حکم', 'Court Piece', 'Rang', 'Rung'],
     url: `${origin}/hokm`,
     description: HOKM_DESCRIPTION[lang],
-    image: `${origin}${HOKM_IMAGE}`,
+    image: `${origin}${BRANDS.hokm.image}`,
     numberOfPlayers: [2, 4].map((value) => ({ '@type': 'QuantitativeValue', value })),
+  });
+}
+
+function pasurGame(origin, lang) {
+  return cardGame(origin, {
+    '@id': `${origin}/pasur#game`,
+    name: PASUR,
+    alternateName: ['پاسور', 'Pasoor', 'Chahar Barg', 'Haft Khaj', 'چهار برگ', 'هفت خاج'],
+    url: `${origin}/pasur`,
+    description: PASUR_DESCRIPTION[lang],
+    image: `${origin}${BRANDS.pasur.image}`,
+    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 4 },
   });
 }
 
@@ -388,7 +455,7 @@ function jsonLd(data) {
 
 function headTags(page, origin, pathname) {
   const url = `${origin}${pathname}`;
-  const image = escapeHtml(origin + (page.hokm ? HOKM_IMAGE : IMAGE));
+  const image = escapeHtml(origin + (BRANDS[page.brand]?.image ?? IMAGE));
   const description = page.description || TIENLEN_DESCRIPTION[page.lang];
   const tags = [
     `<title>${escapeHtml(page.title)}</title>`,
@@ -424,10 +491,11 @@ function renderPage(template, page, origin, pathname) {
   } else {
     html = html.replace(/<meta name="viewport" content="[^"]*"/, `<meta name="viewport" content="${ZOOMABLE_VIEWPORT}"`);
   }
-  if (page.hokm) {
+  if (page.brand) {
+    const { name, alt } = BRANDS[page.brand];
     html = html
-      .replace(/<meta property="og:site_name" content="[^"]*"/, `<meta property="og:site_name" content="${HOKM}"`)
-      .replace(/<meta property="og:image:alt" content="[^"]*"/, `<meta property="og:image:alt" content="${HOKM_IMAGE_ALT}"`);
+      .replace(/<meta property="og:site_name" content="[^"]*"/, `<meta property="og:site_name" content="${name}"`)
+      .replace(/<meta property="og:image:alt" content="[^"]*"/, `<meta property="og:image:alt" content="${alt}"`);
   }
   if (page.lang !== 'en') {
     const { dir, locale } = LANGS[page.lang];
@@ -455,7 +523,7 @@ function llmsTxt(origin) {
   return [
     `# ${SITE}`,
     '',
-    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, and a score tracker for games played in person. The site is in English, Vietnamese and Persian.`,
+    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, ${PASUR} (پاسور, Chahar Barg, Haft Khaj) for 2 to 4 players, and a score tracker for games played in person. The site is in English, Vietnamese and Persian.`,
     '',
     `Made by [${AUTHOR.name}](${AUTHOR.url}). [GitHub](${AUTHOR.github}), [LinkedIn](${AUTHOR.linkedin}).`,
     '',
@@ -466,7 +534,9 @@ function llmsTxt(origin) {
     link('Play online', '/play', 'create or join a room, play Quick Match, play against bots, or see the chip leaderboard'),
     link('Play Hokm', '/hokm', 'the Persian trump card game, 1 vs 1 or 2 vs 2, with friends or bots'),
     link('Hokm rules', '/hokm/rules', 'rules for 4 player and 2 player Hokm with a glossary of Persian terms'),
-    link('Watch on a TV', '/tv', 'type a table code to show a live Tiến Lên or Hokm game on a big screen'),
+    link('Play Pasur', '/pasur', 'the Persian card game of making 11, for 2, 3 or 4 players, with friends or bots'),
+    link('Pasur rules', '/pasur/rules', 'rules for 2, 3 and 4 players, how surs work and how points are counted'),
+    link('Watch on a TV', '/tv', 'type a table code to show a live Tiến Lên, Hokm or Pasur game on a big screen'),
     link('Score tracker', '/scores', 'keep score for Tiến Lên or Hokm played at the table'),
     link('Privacy policy', '/privacy'),
     link('Terms of use', '/terms'),
@@ -478,6 +548,8 @@ function llmsTxt(origin) {
     link('Chơi online', '/vi/play'),
     link('Chơi Hokm', '/vi/hokm'),
     link('Luật Hokm', '/vi/hokm/rules'),
+    link('Chơi Pasur', '/vi/pasur'),
+    link('Luật Pasur', '/vi/pasur/rules'),
     link('Xem trên TV', '/vi/tv'),
     link('Ghi điểm', '/vi/scores'),
     '',
@@ -486,6 +558,8 @@ function llmsTxt(origin) {
     link('خانه', '/fa'),
     link('بازی حکم', '/fa/hokm'),
     link('قوانین حکم', '/fa/hokm/rules'),
+    link('بازی پاسور', '/fa/pasur'),
+    link('قوانین پاسور', '/fa/pasur/rules'),
     link('بازی تین لن', '/fa/play'),
     link('قوانین تین لن', '/fa/rules'),
     link('تماشا در تلویزیون', '/fa/tv'),

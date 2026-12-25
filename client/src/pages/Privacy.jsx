@@ -54,6 +54,10 @@ export default function Privacy() {
           {t('if you are signed in, how many Hokm matches you finished.')}
         </li>
         <li>
+          <strong>{t('Daily solitaire:')}</strong>{' '}
+          {t('if you are signed in, the days you opened the daily deal, when you started and won, your time and your number of moves. We do not store random deals or the moves you made.')}
+        </li>
+        <li>
           <strong>{t('Hokm replays:')}</strong>{' '}
           {t('when a Hokm match ends and at least one player was signed in, we store the cards, every move, the score, the date and the name each player used at the table. Chat is never part of a replay. If nobody at the table was signed in, no replay is stored.')}
         </li>
@@ -100,6 +104,10 @@ export default function Privacy() {
           {t('on the Tiến Lên page shows your display name, photo and chip balance. You can leave it in settings.')}
         </li>
         <li>
+          <strong>{t('The daily solitaire leaderboard')}</strong>{' '}
+          {t("shows your display name, photo, time and moves to everyone for that day, and yesterday's winner. The leaderboard setting takes you off this one too.")}
+        </li>
+        <li>
           <strong>{t('Score tracker sessions are private.')}</strong>{' '}
           {t('Only the leader and people who joined with the invite link can see the players, games and chips in a session. Session games never show on public profiles, and session chips never count toward your chip balance or the leaderboard.')}
         </li>
@@ -133,6 +141,9 @@ export default function Privacy() {
       <p className="lp-text">
         {t("We use one cookie to keep you signed in, plus a short-lived cookie during the Google sign-in step. Both are needed for the site to work. There are no advertising or analytics cookies, so there's no cookie banner.")}
       </p>
+      <p className="lp-text">
+        {t('If you open the daily solitaire without signing in, one more cookie keeps the time you first opened it, so the clock is right if you sign in later that day. It ends at midnight in Toronto. Your running game and card design are saved only in your browser.')}
+      </p>
 
       <h2 className="lp-h3">{t('How long we keep it')}</h2>
       <p className="lp-text">
@@ -144,6 +155,10 @@ export default function Privacy() {
 
       <p className="lp-text">
         {t('We delete each Hokm replay after 90 days. If you delete your account, we take your name and the link to your account out of every replay right away, and delete the replays that no other signed-in player has.')}
+      </p>
+
+      <p className="lp-text">
+        {t('We keep your daily solitaire results until you delete your account. They are erased right away with it.')}
       </p>
 
       <h2 className="lp-h3">{t('Your choices and rights')}</h2>

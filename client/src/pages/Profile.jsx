@@ -456,7 +456,7 @@ function Settings({ me, onSaved }) {
             checked={hideFromLeaderboard}
             onChange={(e) => setHideFromLeaderboard(e.target.checked)}
           />
-          {t('Leave the public chip leaderboard and hide my chip balance on my profile')}
+          {t('Leave the leaderboards and hide my chip balance on my profile')}
         </label>
 
         {error && <p className="st-error">{t(error)}</p>}

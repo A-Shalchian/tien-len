@@ -61,8 +61,8 @@ export default {
     'Hiện trên bảng xếp hạng, hồ sơ và các phiên của bạn. Để trống để dùng tên Google. Tên người chơi trong phiên vẫn giữ nguyên vì các ván cũ được ghi theo tên đó.',
   'Hide my Google photo and show my initials instead': 'Ẩn ảnh Google và hiện chữ cái đầu của tên tôi',
   'Make my profile private, so only I can see it': 'Để hồ sơ riêng tư, chỉ mình tôi xem được',
-  'Leave the public chip leaderboard and hide my chip balance on my profile':
-    'Rời bảng xếp hạng chip công khai và ẩn số chip trên hồ sơ của tôi',
+  'Leave the leaderboards and hide my chip balance on my profile':
+    'Rời các bảng xếp hạng và ẩn số chip trên hồ sơ của tôi',
   'Save settings': 'Lưu cài đặt',
 
   'Your data': 'Dữ liệu của bạn',

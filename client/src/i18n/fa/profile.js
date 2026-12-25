@@ -57,8 +57,8 @@ export default {
     'در جدول صدرنشین‌ها، پروفایل و دورهمی‌ها دیده می‌شود. اگر خالی بگذاری اسم گوگلت می‌آید. اسم بازیکن‌ها داخل دورهمی‌ها عوض نمی‌شود، چون بازی‌های قبلی با همان اسم ثبت شده.',
   'Hide my Google photo and show my initials instead': 'عکس گوگلم را پنهان کن و حرف اول اسمم را نشان بده',
   'Make my profile private, so only I can see it': 'پروفایلم خصوصی باشد و فقط خودم ببینمش',
-  'Leave the public chip leaderboard and hide my chip balance on my profile':
-    'از جدول ژتون بیرون بیایم و موجودی ژتونم در پروفایل دیده نشود',
+  'Leave the leaderboards and hide my chip balance on my profile':
+    'از جدول‌های امتیاز بیرون بیایم و موجودی ژتونم در پروفایل دیده نشود',
   'Save settings': 'ذخیرهٔ تنظیمات',
   'Your data': 'داده‌های تو',
   'Download everything we store about you as a JSON file: your account, settings, sessions, every game you played, your Hokm replays, your chip history and your recent sign-ins.':

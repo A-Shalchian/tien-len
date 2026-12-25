@@ -493,8 +493,9 @@ export function createHokmServer(io, deps = {}) {
 
   function takeOver(room, seat) {
     const p = room.seats.indexOf(seat);
+    const stillShowing = room.deadline ? Math.max(0, room.deadline - room.budget - Date.now()) : 0;
     seat.autoplay = true;
-    if (picking(room) ? choosing(room).length === 0 : handLive(room) && room.match.turn === p) schedule(room, 0);
+    if (picking(room) ? choosing(room).length === 0 : handLive(room) && room.match.turn === p) schedule(room, stillShowing);
     else if (!handLive(room)) markReady(room, p);
   }
 

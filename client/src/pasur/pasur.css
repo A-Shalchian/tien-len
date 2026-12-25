@@ -109,6 +109,7 @@
 
 @media (max-width: 480px) {
   .ps-choice .hk-prompt { display: none; }
+  .ps-round > span:last-child { display: none; }
   .ps-options { gap: 6px; }
   .ps-options > div { gap: 6px; }
   .ps-options button { padding: 4px 6px; }

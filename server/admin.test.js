@@ -201,6 +201,8 @@ test('the overview counts games, limits, errors, movers and one-sided pairs', as
   count('tienlen:room', 3);
   count('pasur:3', 2);
   count('khabis:4', 3);
+  count('solitaire:daily', 4);
+  count('solitaire:won', 1);
   count('limit:api', 2);
   count('bytes', 4e9);
   countMatch('duel', ['player']);
@@ -220,6 +222,9 @@ test('the overview counts games, limits, errors, movers and one-sided pairs', as
   assert.deepEqual(body.games.hokm.totals, [1, 1, 0]);
   assert.deepEqual(body.games.pasur.totals, [0, 2, 0]);
   assert.deepEqual(body.games.khabis.totals, [0, 0, 3, 0, 0]);
+  assert.deepEqual(body.games.solitaire.totals, [4, 0]);
+  assert.equal(body.games.solitaire.won, 1);
+  assert.deepEqual(body.games.solitaire.days.at(-1).counts, [4, 0]);
   assert.deepEqual(body.games.pasur.days.at(-1).counts, [0, 2, 0]);
   assert.equal(body.plan.data.level, 'warn');
   assert.ok(body.plan.database.used > 0);
@@ -246,7 +251,7 @@ test('the overview adds up visits, pages and where people came from', async () =
   const { visits } = (await owner('GET', '/overview')).body;
   assert.deepEqual(visits.views, views);
   assert.deepEqual(visits.visitors, { today: 3, week: 3, month: 8 });
-  assert.deepEqual(visits.pages.map((p) => p.page), ['home', 'tienlen', 'hokm', 'pasur', 'khabis', 'scores', 'tv', 'rules', 'other']);
+  assert.deepEqual(visits.pages.map((p) => p.page), ['home', 'tienlen', 'hokm', 'pasur', 'khabis', 'solitaire', 'scores', 'tv', 'rules', 'other']);
   assert.deepEqual(visits.pages[0].visitors, { today: 3, week: 3, month: 3 });
   assert.deepEqual(visits.sources.map((s) => [s.site, s.month]), [['reddit.com', 2], ['other', 1]]);
   assert.deepEqual([visits.viewDays.length, visits.viewDays.at(-1).counts, visits.visitorDays.at(-11).counts], [30, [6], [5]]);

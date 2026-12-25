@@ -35,6 +35,7 @@ const BLOCKS = {
   codes: 'Wrong room codes',
   events: 'Moves in a game',
   chat: 'Chat with strangers',
+  solitaire: 'Solitaire',
   account: 'Daily limit of an account',
   download: 'Downloads of one network',
 };
@@ -131,7 +132,7 @@ function Dashboard({ live, totals, error, watching }) {
   const refresh = () => Promise.all([live.load(), totals.load()]);
 
   const count = (days) => days.reduce((sum, d) => sum + d.counts.reduce((a, b) => a + b, 0), 0);
-  const played = (days) => count(all.games.tienlen.days.slice(-days)) + count(all.games.hokm.days.slice(-days)) + count(all.games.pasur.days.slice(-days)) + count(all.games.khabis.days.slice(-days));
+  const played = (days) => count(all.games.tienlen.days.slice(-days)) + count(all.games.hokm.days.slice(-days)) + count(all.games.pasur.days.slice(-days)) + count(all.games.khabis.days.slice(-days)) + count(all.games.solitaire.days.slice(-days));
   const meters = Object.keys(PLAN).map((key) => ({ key, ...all.plan[key], share: all.plan[key].used / all.plan[key].limit }));
   const memory = now.server.memory;
   const tables = tablesOf(now);
@@ -380,7 +381,7 @@ function Visits({ visits }) {
 function Games({ games }) {
   const { t, locale } = useLang();
   const n = (v) => v.toLocaleString(locale);
-  const { tienlen, hokm, pasur, khabis, tracker } = games;
+  const { tienlen, hokm, pasur, khabis, solitaire, tracker } = games;
   const sum = (counts) => counts.reduce((a, b) => a + b, 0);
   const rows = [
     [`${t('Tiến Lên')}: ${t('Quick Match')}`, tienlen.totals[0]],
@@ -390,6 +391,9 @@ function Games({ games }) {
     [`${t('Hokm')}: ${t('Chaos')}`, hokm.totals[2]],
     ...[2, 3, 4].map((size, i) => [`${t('Pasur')}: ${t('{n} players', { n: size })}`, pasur.totals[i]]),
     [t('7 Khabis'), sum(khabis.totals)],
+    [`${t('Solitaire')}: ${t("Today's deal")}`, solitaire.totals[0]],
+    [`${t('Solitaire')}: ${t('Random deals')}`, solitaire.totals[1]],
+    [`${t('Solitaire')}: ${t('Wins on the leaderboard')}`, solitaire.won],
   ];
   return (
     <>
@@ -398,6 +402,7 @@ function Games({ games }) {
         <DayChart title={t('Hokm matches finished')} days={hokm.days} series={['1 vs 1', '2 vs 2', 'Chaos']} />
         <DayChart title={t('Pasur matches finished')} days={pasur.days} series={['2 players', '3 players', '4 players']} />
         <DayChart title={t('7 Khabis matches finished')} days={khabis.days.map((day) => ({ ...day, counts: [sum(day.counts)] }))} series={['All matches']} />
+        <DayChart title={t('Solitaire deals opened')} days={solitaire.days} series={["Today's deal", 'Random deals']} />
         <DayChart title={t('Score tracker sessions played')} days={tracker.days} series={[t('Tiến Lên'), t('Hokm')]} />
         <section className="st-card dash-block">
           <h2 className="st-strong">{t('All time')}</h2>

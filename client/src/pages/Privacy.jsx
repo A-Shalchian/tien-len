@@ -109,7 +109,7 @@ export default function Privacy() {
         </li>
         <li>
           <strong>{t('Tables can be watched.')}</strong>{' '}
-          {t('Anyone with the code of a Tiến Lên or Hokm table can watch it on another screen and see the names, the cards on the table, the score or chips and the emotes, but not the chat. Hands show only when a hand is over. Players see when a screen is watching and can turn it off.')}
+          {t('Anyone with the code of a table can watch it on another screen and see the names, the cards on the table, the score or chips and the emotes, but not the chat. Hands show only when a hand is over. Players see when a screen is watching and can turn it off.')}
         </li>
         <li>
           <strong>{t('Hokm replays are listed only for their players.')}</strong>{' '}

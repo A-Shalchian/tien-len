@@ -23,8 +23,8 @@ export default {
   'when a Hokm match ends and at least one player was signed in, we store the cards, every move, the score, the date and the name each player used at the table. Chat is never part of a replay. If nobody at the table was signed in, no replay is stored.':
     'khi một trận Hokm kết thúc và có ít nhất một người chơi đã đăng nhập, chúng tôi lưu các lá bài, từng nước đi, tỉ số, ngày chơi và tên mỗi người dùng tại bàn. Tin nhắn trò chuyện không bao giờ nằm trong bản xem lại. Nếu không ai trong bàn đăng nhập, chúng tôi không lưu bản xem lại nào.',
   'Tables can be watched.': 'Bàn chơi có thể được xem.',
-  'Anyone with the code of a Tiến Lên or Hokm table can watch it on another screen and see the names, the cards on the table, the score or chips and the emotes, but not the chat. Hands show only when a hand is over. Players see when a screen is watching and can turn it off.':
-    'Ai có mã bàn Tiến Lên hoặc Hokm đều có thể xem trên màn hình khác và thấy tên, các lá bài trên bàn, tỉ số hoặc chip và biểu cảm, nhưng không thấy trò chuyện. Bài trên tay chỉ hiện khi hết ván. Người chơi thấy khi có màn hình đang xem và có thể tắt.',
+  'Anyone with the code of a table can watch it on another screen and see the names, the cards on the table, the score or chips and the emotes, but not the chat. Hands show only when a hand is over. Players see when a screen is watching and can turn it off.':
+    'Ai có mã bàn đều có thể xem trên màn hình khác và thấy tên, các lá bài trên bàn, tỉ số hoặc chip và biểu cảm, nhưng không thấy trò chuyện. Bài trên tay chỉ hiện khi hết ván. Người chơi thấy khi có màn hình đang xem và có thể tắt.',
   'Hokm replays are listed only for their players.': 'Bản xem lại Hokm chỉ hiện trong danh sách của người đã chơi trận đó.',
   'Any player of a match can share its link. Anyone who has the link and is signed in can watch the match and see the names used at the table.':
     'Người chơi trong trận có thể chia sẻ link. Ai có link và đã đăng nhập đều xem được trận đó và thấy các tên dùng tại bàn.',

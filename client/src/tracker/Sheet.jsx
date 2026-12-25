@@ -24,7 +24,7 @@ export function GameDetail({ game, title, onRemove, children }) {
 const placeIn = (game, name) => (game.instantWin ? Number(name === game.instantWin) : game.order.indexOf(name) + 1);
 
 export function ScoreSheet({ session, totals, onRemove }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const [open, setOpen] = useState(null);
   const { players, rules } = session;
   const games = session.games.map((game, i) => ({ game, n: i + 1 })).reverse();
@@ -38,7 +38,7 @@ export function ScoreSheet({ session, totals, onRemove }) {
           </tr>
           <tr className="tk-sheet-total">
             <th scope="row">{t('Total')}</th>
-            {players.map((p) => <td key={p}>{formatDelta(totals[p])}</td>)}
+            {players.map((p) => <td key={p}>{num(formatDelta(totals[p]))}</td>)}
           </tr>
         </thead>
         <tbody>
@@ -50,17 +50,17 @@ export function ScoreSheet({ session, totals, onRemove }) {
               <Fragment key={game.id}>
                 <tr data-open={shown || undefined} data-pending={game.pending || undefined} onClick={() => setOpen(shown ? null : game.id)}>
                   <th scope="row">
-                    <button type="button" aria-expanded={shown} aria-label={t('Game {n}', { n })}>{n}{events.length > 0 && <i>*</i>}</button>
+                    <button type="button" aria-expanded={shown} aria-label={t('Game {n}', { n })}>{num(n)}{events.length > 0 && <i>*</i>}</button>
                   </th>
                   {players.map((p) => (
-                    <td key={p} data-win={placeIn(game, p) === 1 || undefined}><span>{formatDelta(deltas[p])}</span></td>
+                    <td key={p} data-win={placeIn(game, p) === 1 || undefined}><span>{num(formatDelta(deltas[p]))}</span></td>
                   ))}
                 </tr>
                 {shown && (
                   <tr className="tk-sheet-detail">
                     <td colSpan={players.length + 1}>
                       <GameDetail game={game} title={t('Game {n}', { n })} onRemove={onRemove}>
-                        {!game.instantWin && game.order.map((p, i) => `${placeName(t, i + 1)} ${p}`).join(', ')}
+                        {!game.instantWin && game.order.map((p, i) => `${placeName(t, i + 1)} \u2068${p}\u2069`).join(t(', '))}
                         {events.map((line) => <span key={line}>{line}</span>)}
                       </GameDetail>
                     </td>

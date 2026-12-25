@@ -235,9 +235,9 @@ function Now({ tables, queues, onChanged, onOpen }) {
               {queues.map((q) => (
                 <li key={`${q.stake}-${q.maxPlayers}`}>
                   <span>
-                    <strong>{q.players.map((p) => p.nickname).join(', ')}</strong>
+                    <strong>{q.players.map((p) => p.nickname).join(t(', '))}</strong>
                     <span className="st-small st-muted dash-line-note">
-                      {[t('Quick Match queue'), t('{n} per point', { n: q.stake }), t('{n} players', { n: q.maxPlayers })].join(', ')}
+                      {[t('Quick Match queue'), t('{n} per point', { n: q.stake }), t('{n} players', { n: q.maxPlayers })].join(t(', '))}
                     </span>
                   </span>
                 </li>
@@ -263,11 +263,11 @@ function badgesOf(t, room) {
 function namesOf(t, room) {
   const people = room.players.filter((p) => !p.isBot).map((p) => (p.away ? t('{name} (away)', { name: p.nickname }) : p.nickname));
   const bots = room.players.length - people.length;
-  return [...people, ...(bots ? [bots === 1 ? t('1 bot') : t('{n} bots', { n: bots })] : [])].join(', ');
+  return [...people, ...(bots ? [bots === 1 ? t('1 bot') : t('{n} bots', { n: bots })] : [])].join(t(', '));
 }
 
 function Room({ room, onClosed, onOpen }) {
-  const { t, locale } = useLang();
+  const { t, locale, num } = useLang();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState(null);
 
@@ -288,11 +288,11 @@ function Room({ room, onClosed, onOpen }) {
     <li>
       <details>
         <summary>
-          <span className={`dash-game dash-game-${room.game}`}>{room.game === 'hokm' ? 'Hokm' : 'Tiến Lên'}</span>
+          <span className={`dash-game dash-game-${room.game}`}>{t(room.game === 'hokm' ? 'Hokm' : 'Tiến Lên')}</span>
           <span className="dash-who">
             <strong>{namesOf(t, room)}</strong>
             <span className="st-small st-muted">
-              {[t(STATUS[room.status]), room.scores?.join(' : '), lasted(t, room.createdAt)].filter(Boolean).join(', ')}
+              {[t(STATUS[room.status]), room.scores && num(room.scores.join(' : ')), lasted(t, room.createdAt)].filter(Boolean).join(t(', '))}
             </span>
           </span>
         </summary>
@@ -311,7 +311,7 @@ function Room({ room, onClosed, onOpen }) {
                 </span>
                 {room.game === 'tienlen' && (
                   <span className="st-small st-muted">
-                    {[p.cards !== null && t('{n} cards', { n: p.cards }), p.balance !== null && t('{n} chips', { n: p.balance.toLocaleString(locale) })].filter(Boolean).join(', ')}
+                    {[p.cards !== null && t('{n} cards', { n: p.cards }), p.balance !== null && t('{n} chips', { n: p.balance.toLocaleString(locale) })].filter(Boolean).join(t(', '))}
                   </span>
                 )}
               </li>
@@ -385,19 +385,19 @@ function Games({ games }) {
       <div className="dash-two">
         <DayChart title={t('Tiến Lên hands')} days={tienlen.days} series={['Quick Match', 'Other rooms']} />
         <DayChart title={t('Hokm matches finished')} days={hokm.days} series={['1 vs 1', '2 vs 2', 'Chaos']} />
-        <DayChart title={t('Score tracker sessions played')} days={tracker.days} series={['Tiến Lên', 'Hokm']} />
+        <DayChart title={t('Score tracker sessions played')} days={tracker.days} series={[t('Tiến Lên'), t('Hokm')]} />
         <section className="st-card dash-block">
           <h2 className="st-strong">{t('All time')}</h2>
           <ul className="dash-rows">
             {rows.map(([label, value], i) => (
-              <li key={label}><span>{i < 2 ? 'Tiến Lên' : 'Hokm'}: {label}</span><strong>{n(value)}</strong></li>
+              <li key={label}><span>{t(i < 2 ? 'Tiến Lên' : 'Hokm')}: {label}</span><strong>{n(value)}</strong></li>
             ))}
           </ul>
           <h3 className="st-strong">{t('Score tracker')}</h3>
           <table className="st-table">
             <thead><tr><th className="st-left">{t('Game')}</th><th>{t('Sessions')}</th><th>{t('Games')}</th><th>{t('This week')}</th></tr></thead>
             <tbody>
-              {[['Tiến Lên', tracker.tienlen], ['Hokm', tracker.hokm]].map(([label, row]) => (
+              {[[t('Tiến Lên'), tracker.tienlen], [t('Hokm'), tracker.hokm]].map(([label, row]) => (
                 <tr key={label}><td className="st-left">{label}</td><td>{n(row.sessions)}</td><td>{n(row.games)}</td><td>{n(row.gamesWeek)}</td></tr>
               ))}
             </tbody>
@@ -410,7 +410,7 @@ function Games({ games }) {
 }
 
 function Site({ plan, health, server }) {
-  const { t, locale } = useLang();
+  const { t, locale, num } = useLang();
   const n = (v) => v.toLocaleString(locale);
   const hours = (v) => v.toLocaleString(locale, { maximumFractionDigits: 1 });
   const of = (used, limit) => t('{used} of {limit}', { used, limit });
@@ -422,10 +422,10 @@ function Site({ plan, health, server }) {
         <Meter
           label={t('Data sent')}
           meter={plan.data}
-          value={of(size(locale, plan.data.used), '5 GB')}
+          value={of(size(locale, plan.data.used), num('5 GB'))}
           note={t('This server only. Other services on the same Render account use the same 5 GB, so the real total can be higher.')}
         />
-        <Meter label={t('Database size')} meter={plan.database} value={of(size(locale, plan.database.used), '1 GB')} />
+        <Meter label={t('Database size')} meter={plan.database} value={of(size(locale, plan.database.used), num('1 GB'))} />
         <Meter
           label={t('Hours awake')}
           meter={plan.awake}
@@ -441,7 +441,7 @@ function Site({ plan, health, server }) {
           <Fact label={t('Live commit')} value={server.version || t('Unknown')} small />
           <Fact label={t('Running for')} value={lasted(t, server.startedAt)} note={formatDateTime(locale, server.startedAt, true)} small />
         </dl>
-        <Meter label={t('Memory')} meter={server.memory} value={of(`${Math.round(server.memory.used / 1048576)} MB`, '512 MB')} />
+        <Meter label={t('Memory')} meter={server.memory} value={of(num(`${Math.round(server.memory.used / 1048576)} MB`), num('512 MB'))} />
       </section>
 
       <section className="st-card dash-block">
@@ -452,7 +452,7 @@ function Site({ plan, health, server }) {
             <li key={`${e.message}${e.place}`}>
               <code>{e.message}</code>
               <span className="st-small st-muted">
-                {[t('{n}×', { n: n(e.count) }), ago(locale, e.lastAt), e.place, e.version].filter(Boolean).join(', ')}
+                {[t('{n}×', { n: n(e.count) }), ago(locale, e.lastAt), e.place, e.version].filter(Boolean).join(t(', '))}
               </span>
             </li>
           ))}

@@ -97,7 +97,7 @@ export default function Privacy() {
         </li>
         <li>
           <strong>{t('The chip leaderboard')}</strong>{' '}
-          {t('on the home page shows your display name, photo and chip balance. You can leave it in settings.')}
+          {t('on the Tiến Lên page shows your display name, photo and chip balance. You can leave it in settings.')}
         </li>
         <li>
           <strong>{t('Score tracker sessions are private.')}</strong>{' '}

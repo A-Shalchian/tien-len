@@ -46,7 +46,7 @@ export function DayChart({ title, days, series }) {
         className="dash-plot"
         role="img"
         tabIndex={0}
-        aria-label={`${title}. ${series.map((label, i) => `${t(label)}: ${n(values[i])}`).join(', ')}. ${shown ? date(shown.day) : t('Last 30 days')}`}
+        aria-label={`${title}. ${series.map((label, i) => `${t(label)}: ${n(values[i])}`).join(t(', '))}. ${shown ? date(shown.day) : t('Last 30 days')}`}
         onKeyDown={(e) => stepWithKeys(e, days.length - 1, setPicked)}
         onBlur={() => setPicked(null)}
         onPointerLeave={() => setPicked(null)}

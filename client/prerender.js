@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { LANGS, localePath, splitPath } from './src/i18n/routes.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(root, 'dist');
@@ -23,10 +24,19 @@ const manifest = JSON.parse(readFileSync(path.join(dist, '.vite', 'manifest.json
 
 function chunkKey(source) {
   if (manifest[source]) return source;
-  const name = path.basename(source, '.jsx');
+  const name = path.basename(source).replace(/\.jsx?$/, '');
   const key = Object.keys(manifest).find((k) => manifest[k].isDynamicEntry && manifest[k].name === name);
   if (!key) throw new Error(`No built file for ${source}`);
   return key;
+}
+
+const FONTS = {
+  fa: { 'bricolage-grotesque': 'lalezar-persian', 'be-vietnam-pro-400': 'vazirmatn-persian' },
+};
+
+function withFonts(html, lang) {
+  const file = (name) => `/${manifest[`src/assets/fonts/${name}.woff2`].file}`;
+  return Object.entries(FONTS[lang] || {}).reduce((page, [from, to]) => page.replace(file(from), file(to)), html);
 }
 
 function withImports(key, seen = new Set()) {
@@ -35,9 +45,8 @@ function withImports(key, seen = new Set()) {
   return [...(manifest[key].imports || []).flatMap((next) => withImports(next, seen)), key];
 }
 
-function chunkLinks(source) {
-  if (!source) return '';
-  const chunks = withImports(chunkKey(source)).map((key) => manifest[key]);
+function chunkLinks(sources) {
+  const chunks = [...new Set(sources.flatMap((source) => withImports(chunkKey(source))))].map((key) => manifest[key]);
   const css = [...new Set(chunks.flatMap((chunk) => chunk.css || []))];
   return [
     ...chunks.map((chunk) => `<link rel="modulepreload" crossorigin href="/${chunk.file}">`),
@@ -46,10 +55,11 @@ function chunkLinks(source) {
 }
 
 for (const [base, source] of Object.entries(PAGES)) {
-  for (const pathname of [base, base === '/' ? '/vi' : `/vi${base}`]) {
+  for (const pathname of Object.keys(LANGS).map((lang) => localePath(base, lang))) {
+    const { lang } = splitPath(pathname);
     const body = await render(pathname);
-    const links = chunkLinks(source);
-    const html = template
+    const links = chunkLinks([source, lang !== 'en' && `src/i18n/${lang}.js`].filter(Boolean));
+    const html = withFonts(template, lang)
       .replace('</head>', links ? `  ${links}\n</head>` : '</head>')
       .replace('<div id="root"></div>', () => `<div id="root" data-prerendered="${pathname}">${body}</div>`);
     const file = path.join(out, `${pathname === '/' ? 'index' : pathname.slice(1)}.html`);

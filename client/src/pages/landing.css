@@ -276,7 +276,7 @@
 }
 
 .site-footer a[rel~='author'] {
-  margin-left: -7px;
+  margin-inline-start: -7px;
 }
 
 .lp .site-footer {
@@ -356,7 +356,7 @@
 
 .lp-list {
   margin-top: 12px;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   max-width: 38rem;
   display: grid;
   gap: 8px;

@@ -36,12 +36,13 @@ const CHIP_RULES = [
   ['Leaving', 'A bot finishes your hand and you keep the result'],
 ];
 
-function Choice({ legend, options, value, onPick, disabled = () => false, label = String }) {
+function Choice({ legend, options, value, onPick, disabled = () => false }) {
+  const { num } = useLang();
   return (
     <fieldset className="hk-field hk-targets">
       <legend className="hk-label">{legend}</legend>
       {options.map((option) => (
-        <button key={option} type="button" aria-pressed={option === value} disabled={disabled(option)} onClick={() => onPick(option)}>{label(option)}</button>
+        <button key={option} type="button" aria-pressed={option === value} disabled={disabled(option)} onClick={() => onPick(option)}>{num(option)}</button>
       ))}
     </fieldset>
   );
@@ -126,7 +127,7 @@ function Searching({ queue, stake, players, onCancel }) {
 }
 
 export default function TienLenLobby({ socket, online, invite, waiting, error, onLeave, onError, onSearching }) {
-  const { t, href } = useLang();
+  const { t, num, href } = useLang();
   const [me, setMe] = useState(undefined);
   const [typed, setTyped] = useState('');
   const [players, setPlayers] = useState(4);
@@ -246,7 +247,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
     const short = matchStake * STAKES_TO_PLAY > balance;
     return (
       <>
-        <p className="tl-balance">{t('Your chips')} <span className="tl-chips"><i aria-hidden="true" />{balance}</span></p>
+        <p className="tl-balance">{t('Your chips')} <span className="tl-chips"><i aria-hidden="true" />{num(balance)}</span></p>
         <Choice legend={t('Players')} options={[2, 3, 4]} value={matchPlayers} onPick={setMatchPlayers} />
         <Choice legend={t('Chips per point')} options={STAKES} value={matchStake} onPick={setMatchStake} disabled={(n) => n * STAKES_TO_PLAY > balance} />
         {short && <p className="hk-note">{t('You need {chips} chips for this stake. Pick a smaller one.', { chips: matchStake * STAKES_TO_PLAY })}</p>}
@@ -326,7 +327,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
             </div>
           ))}
         </div>
-        <h1>Tiến Lên</h1>
+        <h1>{t('Tiến Lên')}</h1>
         <p className="hk-note">{t('The Vietnamese card game, for 2 to 4 players. Also called Thirteen.')}</p>
       </header>
       {error && <p className="hk-error" role="alert">{error}</p>}

@@ -137,7 +137,7 @@
 
 .hk-open h2 { font: 800 1.3rem 'Bricolage Grotesque', system-ui, sans-serif; text-align: center; }
 .hk-rooms { display: flex; flex-direction: column; gap: 8px; list-style: none; }
-.hk-rooms li { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: rgb(var(--hk-deep) / 0.55); }
+.hk-rooms li { display: flex; align-items: center; gap: 10px; padding-block: 8px; padding-inline: 14px 8px; border-radius: 14px; background: rgb(var(--hk-deep) / 0.55); }
 .hk-rooms span { flex: 1; min-width: 0; }
 .hk-rooms b { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .hk-rooms small { color: var(--hk-soft); font-size: 0.82rem; }
@@ -285,7 +285,7 @@
 }
 
 .hk-how ol {
-  padding-left: 22px;
+  padding-inline-start: 22px;
   color: var(--hk-soft);
   line-height: 1.55;
 }
@@ -616,7 +616,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 34px;
-  padding-left: 6px;
+  padding-inline-start: 6px;
 }
 
 .hk-pick-title strong { font: 800 1.15rem 'Bricolage Grotesque', system-ui, sans-serif; }
@@ -638,7 +638,7 @@
   background: rgba(18, 53, 107, 0.6);
   color: var(--hk-paper);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: transform 0.12s, border-color 0.12s, background 0.12s;
 }
@@ -902,7 +902,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-left: 14px;
+  padding-inline-start: 14px;
 }
 
 .hk-chat h2 {
@@ -962,7 +962,8 @@
 .hk-chat li {
   max-width: 84%;
   padding: 7px 12px;
-  border-radius: 16px 16px 16px 5px;
+  border-radius: 16px;
+  border-end-start-radius: 5px;
   background: rgba(185, 200, 224, 0.18);
   font-size: 0.95rem;
   line-height: 1.4;
@@ -974,7 +975,8 @@
 
 .hk-chat .hk-said-me {
   align-self: flex-end;
-  border-radius: 16px 16px 5px;
+  border-radius: 16px;
+  border-end-end-radius: 5px;
   background: var(--hk-said);
 }
 
@@ -1063,12 +1065,13 @@
   max-width: min(280px, calc(100% - 96px));
   padding: 8px 14px;
   border: 0;
-  border-radius: 5px 18px 18px;
+  border-radius: 18px;
+  border-start-start-radius: 5px;
   background: var(--hk-paper);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   color: #17203a;
   font: 0.95rem/1.35 'Be Vietnam Pro', system-ui, sans-serif;
-  text-align: left;
+  text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
   animation: hk-pop 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
@@ -1159,7 +1162,7 @@
   background: transparent;
   color: var(--hk-paper);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -1179,7 +1182,7 @@
 .hk-switch i::after {
   content: '';
   position: absolute;
-  left: 4px;
+  inset-inline-start: 4px;
   top: 4px;
   width: 22px;
   height: 22px;
@@ -1481,7 +1484,7 @@
 
 .hk-teams p + p { background: #8c1d2c; animation-name: hk-side-in-right; animation-delay: 0.18s; }
 .hk-teams span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hk-teams span:first-child { text-align: right; }
+.hk-teams span:first-child { text-align: end; }
 .hk-teams i { font-style: normal; opacity: 0.7; }
 
 @keyframes hk-drawing { to { box-shadow: 0 0 0 4px rgba(47, 181, 170, 0.35); } }
@@ -1538,7 +1541,7 @@
 
 .hk-actions:has(.hk-layout) { z-index: 2; }
 .hk-layout header { display: flex; align-items: center; min-height: 40px; }
-.hk-layout h2 { flex: 1; padding-left: 4px; font: 800 1.1rem 'Bricolage Grotesque', system-ui, sans-serif; }
+.hk-layout h2 { flex: 1; padding-inline-start: 4px; font: 800 1.1rem 'Bricolage Grotesque', system-ui, sans-serif; }
 
 .hk-layout button {
   min-height: 40px;
@@ -1556,7 +1559,7 @@
 .hk-layout svg { width: 22px; fill: none; stroke: var(--hk-paper); stroke-width: 2; stroke-linecap: round; }
 .hk-layout-row { display: flex; align-items: center; gap: 4px; }
 .hk-layout-row + .hk-layout-row { margin-top: 4px; }
-.hk-layout-row > span { flex: 0 0 96px; padding-left: 4px; color: var(--hk-soft); font-size: 0.88rem; }
+.hk-layout-row > span { flex: 0 0 96px; padding-inline-start: 4px; color: var(--hk-soft); font-size: 0.88rem; }
 .hk-layout .hk-layout-row button { flex: 1; min-width: 0; padding: 0 2px; background: rgba(185, 200, 224, 0.1); }
 .hk-layout .hk-layout-row button[aria-pressed='true'] { background: var(--hk-turquoise); color: #06231f; }
 

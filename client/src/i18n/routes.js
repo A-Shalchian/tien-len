@@ -1,13 +1,20 @@
 export const LANGS = {
-  en: { name: 'English', short: 'EN', locale: 'en-US' },
-  vi: { name: 'Tiếng Việt', short: 'VI', locale: 'vi-VN' },
+  en: { name: 'English', short: 'EN', locale: 'en-US', dir: 'ltr' },
+  vi: { name: 'Tiếng Việt', short: 'VI', locale: 'vi-VN', dir: 'ltr' },
+  fa: { name: 'فارسی', short: 'فا', locale: 'fa-IR', dir: 'rtl' },
 };
+
+export const PREFIXED = Object.keys(LANGS).filter((code) => code !== 'en');
 
 export const PUBLIC_PATHS = ['/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/tv', '/privacy', '/terms'];
 
+const PREFIX = new RegExp(`^/(${PREFIXED.join('|')})(/.*)?$`);
+
 export function splitPath(pathname) {
-  const match = pathname.match(/^\/vi(\/.*)?$/);
-  return match ? { prefixed: true, path: match[1] || '/' } : { prefixed: false, path: pathname };
+  const match = pathname.match(PREFIX);
+  return match
+    ? { prefixed: true, lang: match[1], path: match[2] || '/' }
+    : { prefixed: false, lang: 'en', path: pathname };
 }
 
 export function isPublicPath(path) {
@@ -15,12 +22,11 @@ export function isPublicPath(path) {
 }
 
 export function langFromUrl(pathname) {
-  const { prefixed, path } = splitPath(pathname);
-  if (!isPublicPath(path)) return null;
-  return prefixed ? 'vi' : 'en';
+  const { lang, path } = splitPath(pathname);
+  return isPublicPath(path) ? lang : null;
 }
 
 export function localePath(path, lang) {
-  if (lang !== 'vi' || !isPublicPath(path)) return path;
-  return path === '/' ? '/vi' : `/vi${path}`;
+  if (lang === 'en' || !isPublicPath(path)) return path;
+  return path === '/' ? `/${lang}` : `/${lang}${path}`;
 }

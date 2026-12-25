@@ -15,11 +15,12 @@ const PENALTY_LABELS = {
 };
 
 export function Stepper({ label, value, max, onChange }) {
+  const { num } = useLang();
   return (
     <div className="tk-stepper" role="group" aria-label={label}>
       <span>{label}</span>
       <button type="button" aria-label={`${label} -1`} disabled={value === 0} onClick={() => onChange(value - 1)}>-</button>
-      <output>{value}</output>
+      <output>{num(value)}</output>
       <button type="button" aria-label={`${label} +1`} disabled={value === max} onClick={() => onChange(value + 1)}>+</button>
     </div>
   );

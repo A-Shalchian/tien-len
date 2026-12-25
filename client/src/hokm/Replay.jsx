@@ -15,7 +15,7 @@ function Icon({ d, solid }) {
 }
 
 function Hands({ steps, at, onJump }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const listRef = useRef(null);
   const hands = useMemo(() => {
     const found = [];
@@ -47,7 +47,7 @@ function Hands({ steps, at, onJump }) {
           style={{ '--done': i < now ? 1 : i === now ? done : 0 }}
           onClick={() => onJump(hand.from)}
         >
-          {i + 1}
+          {num(i + 1)}
         </button>
       ))}
     </div>
@@ -55,7 +55,7 @@ function Hands({ steps, at, onJump }) {
 }
 
 export default function Replay({ replay, onLeave }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { start, steps } = useMemo(() => readReplay(replay, replay.you ?? 0), [replay]);
   const stage = useStage({ view: start, seats: replay.seats, open: true });
   const [at, setAt] = useState(-1);
@@ -197,10 +197,10 @@ export default function Replay({ replay, onLeave }) {
 
   return (
     <Stage stage={stage} back={backButton} tools={tools}>
-      <div className="hk-replay" role="group" aria-label={t('Replay of {names}', { names: replay.seats.map((_, p) => nameOf(p)).join(', ') })}>
+      <div className="hk-replay" role="group" aria-label={t('Replay of {names}', { names: replay.seats.map((_, p) => nameOf(p)).join(t(', ')) })}>
         <Hands steps={steps} at={at} onJump={jumpHand} />
         <div className="hk-replay-keys">
-          <button type="button" className="hk-replay-speed" onClick={changeSpeed} aria-label={t('Speed {n}x', { n: speed })}>{speed}x</button>
+          <button type="button" className="hk-replay-speed" onClick={changeSpeed} aria-label={t('Speed {n}x', { n: speed })}>{num(`${speed}x`)}</button>
           <button type="button" className="hk-icon" disabled={!ready || at < 0} onClick={back} aria-label={t('Step back')}><Icon d="M17 6 9 12l8 6ZM6 6v12" solid /></button>
           <button type="button" className="hk-icon hk-replay-play" disabled={!ready} onClick={toggle} aria-label={playing ? t('Pause') : ended ? t('Watch again') : t('Play the replay')}>
             <Icon d={playing ? 'M8.5 5.5v13m7-13v13' : ended ? 'M4.5 5v5h5M5 10a8 8 0 1 1-.6 5' : 'M8 5.5 18.5 12 8 18.5Z'} solid={!playing && !ended} />

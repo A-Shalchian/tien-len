@@ -139,7 +139,7 @@
   background: var(--st-stock);
   color: var(--st-ink);
   font: inherit;
-  text-align: left;
+  text-align: start;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 10px 28px rgba(20, 3, 2, 0.35);
 }
 
@@ -290,7 +290,7 @@
 .st-btn-sm {
   padding: 4px 0;
   font-size: 0.85rem;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .st-actions {
@@ -312,18 +312,18 @@
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--st-ink-3);
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
 }
 
 .st-table td {
   padding: 11px 6px;
   border-top: 1px solid var(--st-stock-line);
-  text-align: right;
+  text-align: end;
 }
 
 .st-table .st-left {
-  text-align: left;
+  text-align: start;
 }
 
 .st-table tbody tr:first-child td {
@@ -335,7 +335,7 @@
   align-items: flex-start;
   gap: 10px;
   font-size: 0.95rem;
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--st-ink);
 }
 
@@ -345,7 +345,7 @@
 }
 
 .st-check-left {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 .st-game {
@@ -577,7 +577,7 @@
   background: transparent;
   color: var(--st-cream-2);
   font: 600 0.95rem var(--st-body);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -680,7 +680,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -764,7 +764,7 @@
 
 .pf-events li::before {
   content: '♠';
-  margin-right: 8px;
+  margin-inline-end: 8px;
   color: var(--st-ink-3);
 }
 
@@ -777,7 +777,7 @@
 }
 
 .pf-undone-toggle {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 .pf-btn-link {

@@ -1,4 +1,6 @@
 export default {
+  '{name} won': '{name} thắng',
+  Kot: 'Kot',
   '{n} chips': '{n} chip',
   "The server isn't reachable right now. Check your connection and reload the page.": 'Không kết nối được máy chủ. Kiểm tra mạng rồi tải lại trang.',
   'Sign in with Google to join this session.': 'Đăng nhập bằng Google để vào phiên này.',

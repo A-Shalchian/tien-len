@@ -39,3 +39,40 @@
   font-display: swap;
   unicode-range: U+0627, U+0628, U+062A, U+062B, U+062D, U+062E, U+0631, U+0633, U+0641, U+0645, U+0647, U+0648, U+067E, U+06A9, U+06CC;
 }
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('./assets/fonts/lalezar-persian.woff2') format('woff2');
+  font-weight: 400 800;
+  font-stretch: 78% 100%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  src: url('./assets/fonts/vazirmatn-persian.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  src: url('./assets/fonts/vazirmatn-persian.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  src: url('./assets/fonts/vazirmatn-persian.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFC;
+}

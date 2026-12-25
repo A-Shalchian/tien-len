@@ -16,6 +16,7 @@ const TEMPLATE = `<!DOCTYPE html>
   <meta property="og:site_name" content="Tiến Lên" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="vi_VN" />
+  <meta property="og:locale:alternate" content="fa_IR" />
   <meta property="og:image:alt" content="Default alt" />
   <meta name="theme-color" content="#2a0907" />
 </head>
@@ -166,9 +167,8 @@ test('robots.txt and sitemap.xml use the configured origin', async () => {
   assert.match(sitemap.headers.get('content-type'), /application\/xml/);
   const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [
-    '/', '/vi', '/play', '/vi/play', '/scores', '/vi/scores', '/rules', '/vi/rules',
-    '/hokm', '/vi/hokm', '/hokm/rules', '/vi/hokm/rules', '/tv', '/vi/tv', '/privacy', '/vi/privacy', '/terms', '/vi/terms',
-  ].map((p) => ORIGIN + p));
+    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/tv', '/privacy', '/terms',
+  ].flatMap((p) => (p === '/' ? ['/', '/vi', '/fa'] : [p, `/vi${p}`, `/fa${p}`])).map((p) => ORIGIN + p));
 });
 
 test('vietnamese pages have their own URL, title, language and canonical', async () => {
@@ -176,7 +176,7 @@ test('vietnamese pages have their own URL, title, language and canonical', async
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
-    assert.match(html, /<html lang="vi">/, p);
+    assert.match(html, /<html lang="vi" dir="ltr">/, p);
     assert.ok(html.includes(`<link rel="canonical" href="${ORIGIN}${p}" />`), p);
     assert.match(html, /<meta property="og:locale" content="vi_VN" \/>/, p);
     assert.match(html, /<meta property="og:locale:alternate" content="en_US" \/>/, p);
@@ -187,13 +187,34 @@ test('vietnamese pages have their own URL, title, language and canonical', async
   assert.match(await (await get('/')).text(), /<html lang="en">/);
 });
 
-test('public pages link both languages with hreflang and x-default', async () => {
+test('persian pages have their own URL, title, direction and canonical', async () => {
+  const titles = new Set();
+  for (const p of ['/fa', '/fa/play', '/fa/scores', '/fa/rules', '/fa/hokm', '/fa/hokm/rules', '/fa/tv', '/fa/privacy', '/fa/terms']) {
+    const res = await get(p);
+    const html = await res.text();
+    assert.equal(res.status, 200, p);
+    assert.match(html, /<html lang="fa" dir="rtl">/, p);
+    assert.ok(html.includes(`<link rel="canonical" href="${ORIGIN}${p}" />`), p);
+    assert.match(html, /<meta property="og:locale" content="fa_IR" \/>/, p);
+    assert.deepEqual([...html.matchAll(/og:locale:alternate" content="(\w+)"/g)].map((m) => m[1]), ['en_US', 'vi_VN'], p);
+    const title = html.match(/<title>(.*?)<\/title>/)[1];
+    assert.match(title, /[\u0600-\u06ff]/, p);
+    titles.add(title);
+  }
+  assert.equal(titles.size, 9);
+  const [crumbs] = ld(await (await get('/fa/hokm/rules')).text());
+  assert.deepEqual(crumbs.itemListElement.map((i) => i.item), ['/fa', '/fa/hokm', '/fa/hokm/rules'].map((p) => ORIGIN + p));
+  assert.equal((await get('/fa/profile')).status, 404);
+});
+
+test('public pages link every language with hreflang and x-default', async () => {
   const cases = [['/', '/vi'], ['/vi', '/vi'], ['/play', '/vi/play'], ['/hokm', '/vi/hokm'], ['/vi/hokm/rules', '/vi/hokm/rules'], ['/vi/terms', '/vi/terms']];
   for (const [p, vi] of cases) {
     const html = await (await get(p)).text();
     const en = vi === '/vi' ? '/' : vi.replace(/^\/vi/, '');
     assert.ok(html.includes(`<link rel="alternate" hreflang="en" href="${ORIGIN}${en}" />`), p);
     assert.ok(html.includes(`<link rel="alternate" hreflang="vi" href="${ORIGIN}${vi}" />`), p);
+    assert.ok(html.includes(`<link rel="alternate" hreflang="fa" href="${ORIGIN}${vi.replace('/vi', '/fa')}" />`), p);
     assert.ok(html.includes(`<link rel="alternate" hreflang="x-default" href="${ORIGIN}${en}" />`), p);
   }
   assert.doesNotMatch(await (await get('/room/ABCD')).text(), /hreflang/);
@@ -210,14 +231,14 @@ test('vietnamese prefixes only exist for public pages', async () => {
   assert.equal(slash.headers.get('location'), '/vi');
 });
 
-test('llms.txt lists the main pages in both languages', async () => {
+test('llms.txt lists the main pages in every language', async () => {
   const res = await get('/llms.txt');
   const text = await res.text();
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/plain/);
   assert.match(text, /^# Tiến Lên$/m);
   assert.match(text, /^> /m);
-  for (const p of ['/', '/rules', '/play', '/hokm', '/hokm/rules', '/scores', '/vi', '/vi/rules', '/vi/hokm/rules']) {
+  for (const p of ['/', '/rules', '/play', '/hokm', '/hokm/rules', '/scores', '/vi', '/vi/rules', '/vi/hokm/rules', '/fa', '/fa/hokm']) {
     assert.ok(text.includes(`](${ORIGIN}${p})`), p);
   }
 });
@@ -301,7 +322,7 @@ test('prerendered pages are served when they are newer than the app shell', asyn
   const html = await (await get('/vi/rules')).text();
   assert.match(html, /data-prerendered="\/vi\/rules"><h1>Luật<\/h1>/);
   assert.match(html, /<title>Luật chơi Tiến Lên miền Nam/);
-  assert.match(html, /<html lang="vi">/);
+  assert.match(html, /<html lang="vi" dir="ltr">/);
 
   const stale = path.join(pages, 'privacy.html');
   writeFileSync(stale, TEMPLATE.replace('<div id="root"></div>', '<div id="root" data-prerendered="/privacy">old</div>'));

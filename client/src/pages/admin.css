@@ -17,7 +17,7 @@
 }
 
 .dash-head .st-title {
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .dash-head .st-btn-ghost {
@@ -80,17 +80,17 @@
   min-height: 40px;
   padding: 8px 14px;
   border: 0;
-  border-left: 4px solid var(--dash-1);
+  border-inline-start: 4px solid var(--dash-1);
   border-radius: 8px;
   background: #ffe9bd;
   color: #4a2c00;
   font: 600 0.88rem var(--st-body);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
 .dash-alert.dash-high {
-  border-left-color: var(--dash-high);
+  border-inline-start-color: var(--dash-high);
   background: #ffd9d3;
   color: #5c0f0a;
 }
@@ -161,7 +161,7 @@
 
 .dash-block .st-table th:first-child,
 .dash-block .st-table td:first-child {
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 
 .dash-tags {
@@ -199,7 +199,8 @@
   align-self: center;
   width: 8px;
   height: 8px;
-  margin: -4px 4px 0 auto;
+  margin-block: -4px 0;
+  margin-inline: auto 4px;
   border: solid var(--st-ink-3);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
@@ -241,7 +242,7 @@
 }
 
 .dash-code {
-  margin-right: 4px;
+  margin-inline-end: 4px;
   font-family: var(--st-display);
   font-size: 1.3rem;
   letter-spacing: 0.05em;
@@ -272,7 +273,7 @@
 
 .dash-rows li > :last-child:not(:first-child) {
   flex: none;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 
@@ -291,7 +292,7 @@
   color: var(--st-link);
   font: inherit;
   font-weight: 600;
-  text-align: left;
+  text-align: start;
   text-decoration: underline;
   text-decoration-color: rgba(155, 36, 22, 0.35);
   text-underline-offset: 3px;
@@ -494,7 +495,7 @@
 }
 
 .dash-meter-share {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-weight: 700;
 }
 
@@ -509,7 +510,7 @@
 }
 
 .dash-meter .dash-tag {
-  margin-left: 8px;
+  margin-inline-start: 8px;
 }
 
 .dash-track {
@@ -612,7 +613,7 @@
   background: none;
   color: var(--st-ink);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -634,7 +635,7 @@
 
 .dash-end {
   flex: none;
-  text-align: right;
+  text-align: end;
 }
 
 .dash-email {

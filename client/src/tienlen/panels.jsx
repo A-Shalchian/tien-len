@@ -31,7 +31,7 @@ function useCount(value) {
 }
 
 export function Plate({ seat, view, place, deadline, gain, showCount, style }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { id } = seat;
   const mine = id === view.you;
   const chips = useCount(view.balances[id] ?? 0);
@@ -51,14 +51,14 @@ export function Plate({ seat, view, place, deadline, gain, showCount, style }) {
           {status && <em>{status}</em>}
         </span>
         <span className="tl-row">
-          <span className="tl-chips"><i aria-hidden="true" />{chips}</span>
-          {!mine && showCount && left > 0 && <span className={`tl-count ${left === 1 ? 'tl-last' : ''}`} role="img" aria-label={t('{n} cards left', { n: left })}>{left}</span>}
+          <span className="tl-chips"><i aria-hidden="true" />{num(chips)}</span>
+          {!mine && showCount && left > 0 && <span className={`tl-count ${left === 1 ? 'tl-last' : ''}`} role="img" aria-label={t('{n} cards left', { n: left })}>{num(left)}</span>}
         </span>
       </div>
       {active && <Timer deadline={deadline} total={view.turnMs} mine={mine} urgentAt={5} />}
       {finished > 0 && !gain && <b className="tl-tag tl-tag-place">{placeName(t, finished)}</b>}
       {passed && <b className="tl-tag">{t('Passed')}</b>}
-      {Boolean(gain) && <b className={`tl-gain ${tone(gain)}`}>{formatDelta(gain)}</b>}
+      {Boolean(gain) && <b className={`tl-gain ${tone(gain)}`}>{num(formatDelta(gain))}</b>}
     </div>
   );
 }
@@ -75,7 +75,7 @@ function handEvents(t, data, name) {
 export const winnerOf = ({ data }) => data.instantWin || data.order[0];
 
 export function Ranks({ view, total }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { result, you } = view;
   const { data } = result;
   const name = (id) => (id === you ? t('You') : result.nicknames[id] || t('Player'));
@@ -92,7 +92,7 @@ export function Ranks({ view, total }) {
             <b>{data.instantWin && i > 0 ? '-' : placeName(t, i + 1)}</b>
             <span>{name(id)}</span>
             <small>{t('{n} pts', { n: formatDelta(result.points[id]) })}</small>
-            <em className={tone(result.chips[id])}>{formatDelta(result.chips[id])}</em>
+            <em className={tone(result.chips[id])}>{num(formatDelta(result.chips[id]))}</em>
           </li>
         ))}
       </ol>
@@ -102,7 +102,7 @@ export function Ranks({ view, total }) {
 }
 
 export function Result({ view, nextAt, ready, onNext, onLeave }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const secondsLeft = useSecondsLeft(nextAt);
   const { result, you } = view;
   const winner = winnerOf(result);
@@ -115,7 +115,7 @@ export function Result({ view, nextAt, ready, onNext, onLeave }) {
       <Ranks view={view} total={<p className={`tl-total ${tone(mine)}`}>{t('{chips} chips', { chips: formatDelta(mine) })}</p>} />
       <button type="button" className="hk-btn hk-btn-main" disabled={ready} onClick={onNext}>
         {ready ? t('Waiting for the others') : t('Next hand')}
-        {secondsLeft > 0 && ` (${secondsLeft})`}
+        {secondsLeft > 0 && ` (${num(secondsLeft)})`}
       </button>
       <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{t('Leave table')}</button>
     </div>
@@ -123,13 +123,13 @@ export function Result({ view, nextAt, ready, onNext, onLeave }) {
 }
 
 export function Paused({ paused, you, onResume, onLeave }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { until, endsAt } = paused;
   const left = useSecondsLeft(until ?? endsAt);
   useEffect(() => {
     if (until && left > 0) playSound('tick');
   }, [until, left]);
-  if (until) return <p className="hk-countdown" key={left} role="status">{left || ''}</p>;
+  if (until) return <p className="hk-countdown" key={left} role="status">{left ? num(left) : ''}</p>;
   return (
     <div className="hk-veil">
       <div className="hk-result" role="dialog" aria-label={t('Paused')}>
@@ -144,7 +144,7 @@ export function Paused({ paused, you, onResume, onLeave }) {
 }
 
 export function ResetVote({ vote, seats, you, onAgree, onRefuse }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const left = useSecondsLeft(vote.endsAt);
   const agreed = vote.agreed.includes(you);
   const voters = Object.values(seats).filter((s) => vote.agreed.includes(s.id) || (!s.isBot && !s.away && !s.idle)).length;
@@ -155,7 +155,7 @@ export function ResetVote({ vote, seats, you, onAgree, onRefuse }) {
         <h2>{title}</h2>
         <p className="hk-note">{agreed ? t('{n} of {m} agreed. Everyone has to.', { n: vote.agreed.length, m: voters }) : t('The cards are dealt again. No chips move.')}</p>
         {!agreed && <button type="button" className="hk-btn hk-btn-main" onClick={onAgree}>{t('Reset')}</button>}
-        <button type="button" className="hk-btn" onClick={onRefuse}>{agreed ? t('Cancel') : t('Keep playing')}{left !== null && ` (${left})`}</button>
+        <button type="button" className="hk-btn" onClick={onRefuse}>{agreed ? t('Cancel') : t('Keep playing')}{left !== null && ` (${num(left)})`}</button>
       </div>
     </div>
   );

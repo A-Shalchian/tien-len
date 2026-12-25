@@ -10,7 +10,7 @@ const FILTER_LABELS = { pending: 'Pending', approved: 'Approved', rejected: 'Rej
 const SET_LABELS = { core: 'Game set', twitch: 'Twitch set', extra: 'New set' };
 
 export default function EmoteReview() {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const [items, setItems] = useState(null);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('pending');
@@ -67,7 +67,7 @@ export default function EmoteReview() {
               className={`er-filter ${filter === f ? 'er-filter-on' : ''}`}
               onClick={() => setFilter(f)}
             >
-              {t(FILTER_LABELS[f])} <span className="er-count">{counts[f]}</span>
+              {t(FILTER_LABELS[f])} <span className="er-count">{num(counts[f])}</span>
             </button>
           ))}
         </div>

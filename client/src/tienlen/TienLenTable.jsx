@@ -44,7 +44,7 @@ const chipSpot = (root) => (id) => {
 const Icon = ({ children }) => <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
 
 export default function TienLenTable({ socket, feed, first, chat, online, onLeave }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
   const coinsRef = useRef(null);
@@ -448,7 +448,7 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
       <div className="hk-top">
         <button type="button" className="hk-icon" onClick={() => setAsking('leave')} aria-label={t('Leave table')}><Icon><path d="M15 5 8 12l7 7" /></Icon></button>
         <p className="hk-scores tl-stake">
-          <span>{view.ranked ? t('Quick Match') : view.code}</span><b>{view.stake}</b><span>{t('per point')}</span>
+          <span>{view.ranked ? t('Quick Match') : view.code}</span><b>{num(view.stake)}</b><span>{t('per point')}</span>
         </p>
         <button type="button" className="hk-icon hk-icon-sound" onClick={toggleSound} aria-pressed={quiet} aria-label={quiet ? t('Turn sound on') : t('Turn sound off')}>
           <Icon><path d="M4 9v6h4l5 4V5L8 9Z" />{quiet ? <path d="m17 9 5 6m0-6-5 6" /> : <path d="M17 9a4 4 0 0 1 0 6m2.5-9a8 8 0 0 1 0 12" />}</Icon>
@@ -471,7 +471,7 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
           aria-label={tv.count > 0 ? t('TV is watching. Screens: {n}', { n: tv.count }) : t('Watch on a TV')}
         >
           <TvIcon />
-          {tv.count > 0 && <b>{tv.count}</b>}
+          {tv.count > 0 && <b>{num(tv.count)}</b>}
         </button>
         {!view.ranked && (
           <button type="button" className="hk-icon" disabled={Boolean(paused) || view.phase !== 'play'} onClick={() => setAsking('reset')} aria-label={t('Reset this hand')}>
@@ -484,7 +484,7 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
         {friend && (
           <button type="button" className="hk-icon" aria-expanded={sheet === 'chat'} onClick={() => openSheet('chat')} aria-label={unread ? t('Chat, {n} new', { n: unread }) : t('Chat')}>
             <Icon><path d="M12 4c5 0 9 3.2 9 7.4s-4 7.4-9 7.4a11 11 0 0 1-3-.4L4.6 20.5l.9-3.7C4 15.4 3 13.5 3 11.4 3 7.2 7 4 12 4Z" /></Icon>
-            {unread > 0 && <b className="hk-unread">{unread > 99 ? '99+' : unread}</b>}
+            {unread > 0 && <b className="hk-unread">{num(unread > 99 ? '99+' : unread)}</b>}
           </button>
         )}
         <button type="button" className="hk-icon" aria-expanded={sheet === 'look'} onClick={() => openSheet('look')} aria-label={t('Change the cards and table')}>

@@ -24,15 +24,15 @@ const DEAL = [
 const GLOSSARY = [
   ['Hokm', 'حکم', 'The trump suit, and the name of the game. It means command.'],
   ['Hakem', 'حاکم', 'The player who names hokm. It means ruler.'],
-  ['Kot', 'کت', 'Winning a hand 7 tricks to 0.'],
+  ['Kot', 'کوت', 'Winning a hand 7 tricks to 0.'],
 ];
 
 export default function HokmRules() {
-  const { t, href } = useLang();
+  const { t, href, lang } = useLang();
   return (
     <div className="lp lp-lapis">
       <article className="lp-page">
-        <h1 className="lp-h2 lp-legal-title">{t('How to play Hokm')} <span lang="fa" dir="rtl">حکم</span></h1>
+        <h1 className="lp-h2 lp-legal-title">{t('How to play Hokm')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">حکم</span></>}</h1>
         <p className="lp-lead">
           {t('Hokm is a Persian trick-taking card game with a trump suit. These are the rules for four players (2 vs 2) and two players (1 vs 1). You can play both here.')}
         </p>
@@ -117,7 +117,7 @@ export default function HokmRules() {
           <dl className="rl-glossary">
             {GLOSSARY.map(([term, persian, meaning]) => (
               <div key={term}>
-                <dt>{term} <span lang="fa" dir="rtl">{persian}</span></dt>
+                <dt>{lang === 'fa' ? persian : <>{term} <span lang="fa" dir="rtl">{persian}</span></>}</dt>
                 <dd>{t(meaning)}</dd>
               </div>
             ))}

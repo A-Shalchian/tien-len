@@ -208,4 +208,4 @@
 @media (min-width: 2500px) and (min-height: 1400px) {
   .hk-tv-lobby > * { zoom: 2.8; }
 }
-.hk-tv-facts { display: grid; gap: 8px; max-width: 560px; padding-left: 20px; color: var(--hk-soft); }
+.hk-tv-facts { display: grid; gap: 8px; max-width: 560px; padding-inline-start: 20px; color: var(--hk-soft); }

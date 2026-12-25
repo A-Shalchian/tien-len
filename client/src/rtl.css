@@ -1,0 +1,55 @@
+:root[lang='fa'] *,
+:root[lang='fa'] *::before,
+:root[lang='fa'] *::after {
+  letter-spacing: 0 !important;
+}
+
+:root[lang='fa'] body,
+:root[lang='fa'] .nav,
+:root[lang='fa'] .nav button,
+:root[lang='fa'] .nav a {
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+:root[dir='rtl'] .hm-tables,
+:root[dir='rtl'] .hm-fan,
+:root[dir='rtl'] .lp-mini-hand,
+:root[dir='rtl'] .hk-fan,
+:root[dir='rtl'] .hk-table,
+:root[dir='rtl'] .hk-code,
+:root[dir='rtl'] .dash-code,
+:root[dir='rtl'] .dash-plot,
+:root[dir='rtl'] .dash-days,
+:root[dir='rtl'] .tc-svg {
+  direction: ltr;
+}
+
+:root[dir='rtl'] .hm-copy,
+:root[dir='rtl'] .hk-table :is(
+  .hk-name, .hk-note, .hk-prompt, .hk-result, .hk-watch-result, .hk-chat, .hk-bubble, .hk-sheet, .hk-pick,
+  .hk-layout, .hk-toast, .hk-effect, .hk-draw-note, .hk-tv-note, .hk-tv-status, .hk-teams, .hk-stock,
+  .hk-watch-stock, .hk-aim, .hk-btn, .tl-stake, .hk-choice, .hk-double, .hk-panel, .hk-tv-seats, .tl-moment, .tl-buttons, .tc-tooltip
+) {
+  direction: rtl;
+}
+
+:root[dir='rtl'] .hk-switch[aria-checked='true'] i::after {
+  transform: translateX(-20px);
+}
+
+:root[dir='rtl'] .hm-arrow svg {
+  transform: scaleX(-1);
+}
+
+:root[dir='rtl'] .hm-arrow-back svg {
+  transform: none;
+}
+
+:root[dir='rtl'] :is(input[type='email'], input[type='url'], input[readonly]) {
+  direction: ltr;
+  text-align: right;
+}
+
+:root[dir='rtl'] :is(.hk-name > span, .hk-teams span, .hk-scores > span, .hk-scores em, .hk-said-name, .nav-name) {
+  unicode-bidi: plaintext;
+}

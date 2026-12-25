@@ -160,7 +160,7 @@ function Player({ id, onBack, onChanged }) {
         <ul className="dash-rows">
           {player.signIns.map((s, i) => (
             <li key={i}>
-              <span>{[s.browser, s.system].filter(Boolean).join(', ') || t('Unknown device')}</span>
+              <span>{[s.browser, s.system].filter(Boolean).join(t(', ')) || t('Unknown device')}</span>
               <span className="st-small st-muted">{t('Seen {time}', { time: ago(locale, s.lastAt) })}</span>
             </li>
           ))}

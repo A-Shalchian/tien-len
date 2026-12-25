@@ -190,7 +190,7 @@ function SessionList({ onOpen }) {
         {GAMES.map((game) => (
           <button key={game.id} type="button" className={`tk-start tk-${game.id}`} onClick={() => setCreating(game.id)}>
             <span className="tk-start-art"><Art name={game.art} /></span>
-            <span className="tk-start-name">{game.name}</span>
+            <span className="tk-start-name">{t(game.name)}</span>
             <span className="tk-start-go">{t('New session')}</span>
           </button>
         ))}
@@ -205,9 +205,9 @@ function SessionList({ onOpen }) {
             <li key={s.id}>
               <button type="button" className={`tk-session tk-${s.game || 'tienlen'}`} onClick={() => onOpen(s.id)}>
                 <span className="tk-session-name">{s.name}</span>
-                <span>{s.players.join(', ')}</span>
+                <span>{s.players.join(t(', '))}</span>
                 <span className="tk-session-foot">
-                  <b>{s.game === 'hokm' ? 'Hokm' : 'Tiến Lên'}</b>
+                  <b>{t(s.game === 'hokm' ? 'Hokm' : 'Tiến Lên')}</b>
                   <span>{countText(t, s)}</span>
                   <span>{formatDateTime(locale, s.createdAt)}</span>
                 </span>

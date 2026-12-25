@@ -422,7 +422,7 @@
   position: absolute;
   z-index: -1;
   top: -120px;
-  right: -110px;
+  inset-inline-end: -110px;
   width: 400px;
   height: 400px;
   color: var(--half-gold);

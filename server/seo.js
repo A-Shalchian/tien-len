@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'fs';
 import path from 'path';
 import { AUTHOR } from '../client/src/utils/site.js';
+import { LANGS, localePath, splitPath } from '../client/src/i18n/routes.js';
 
 const SITE = 'Tiến Lên';
 const HOKM = 'Hokm';
@@ -21,11 +22,21 @@ const HOME = {
     title: `${SITE} và ${HOKM} online | Chơi bài miễn phí với bạn bè`,
     description: 'Chơi tiến lên miền Nam và Hokm (حکم) online miễn phí ngay trên trình duyệt, với bạn bè hoặc với máy. Kèm công cụ ghi điểm khi ngồi chơi ngoài đời.',
   },
+  fa: {
+    title: 'حکم و تین لن آنلاین | بازی ورق رایگان با دوستان',
+    description: 'حکم آنلاین و تین لن (بازی ورق ویتنامی) را رایگان در مرورگر بازی کن، با دوستان یا با ربات. برای بازی‌های حضوری هم دفتر امتیاز دارد.',
+  },
 };
-const TIENLEN_DESCRIPTION = 'Play Tiến Lên (Tien Len), the Vietnamese card game also called Thirteen. Free in your browser for 2 to 4 players, with bots and a score tracker for the table.';
-const HOKM_DESCRIPTION = 'Play Hokm (حکم), the Persian trump card game also called Court Piece or Rang. 1 vs 1 or 2 vs 2, with friends or bots. Free in your browser, no download.';
-const HOKM_DESCRIPTION_VI = 'Chơi Hokm (حکم), game bài Ba Tư có chất chủ. Chơi 1 chọi 1 hoặc 2 chọi 2 với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt, không cần tải về.';
-const TIENLEN_DESCRIPTION_VI = 'Chơi tiến lên miền Nam online miễn phí ngay trên trình duyệt, cho 2 đến 4 người, có máy chơi cùng khi thiếu người. Kèm công cụ ghi điểm khi ngồi chơi ngoài đời.';
+const TIENLEN_DESCRIPTION = {
+  en: 'Play Tiến Lên (Tien Len), the Vietnamese card game also called Thirteen. Free in your browser for 2 to 4 players, with bots and a score tracker for the table.',
+  vi: 'Chơi tiến lên miền Nam online miễn phí ngay trên trình duyệt, cho 2 đến 4 người, có máy chơi cùng khi thiếu người. Kèm công cụ ghi điểm khi ngồi chơi ngoài đời.',
+  fa: 'تین لن (Tiến Lên) بازی ورق ویتنامی است که به آن Thirteen هم می‌گویند. رایگان در مرورگر برای ۲ تا ۴ نفر، با ربات و دفتر امتیاز برای بازی حضوری.',
+};
+const HOKM_DESCRIPTION = {
+  en: 'Play Hokm (حکم), the Persian trump card game also called Court Piece or Rang. 1 vs 1 or 2 vs 2, with friends or bots. Free in your browser, no download.',
+  vi: 'Chơi Hokm (حکم), game bài Ba Tư có chất chủ. Chơi 1 chọi 1 hoặc 2 chọi 2 với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt, không cần tải về.',
+  fa: 'حکم آنلاین رایگان، دونفره یا چهارنفره. لینک میز را برای دوستانت بفرست یا با ربات بازی کن. در مرورگر گوشی و کامپیوتر، بدون دانلود و بدون ثبت‌نام.',
+};
 
 const PUBLIC_PAGES = {
   '/': {
@@ -45,6 +56,11 @@ const PUBLIC_PAGES = {
       title: `Chơi ${SITE} online | Game bài miễn phí cho 2 đến 4 người`,
       description: 'Tạo phòng rồi gửi link cho bạn bè, hoặc vào Ghép trận nhanh. Tiến lên miền Nam online miễn phí cho 2 đến 4 người, có máy vào chỗ trống. Không cần tải về.',
     },
+    fa: {
+      name: 'بازی آنلاین',
+      title: 'تین لن آنلاین رایگان | بازی ورق ویتنامی برای ۲ تا ۴ نفر',
+      description: 'یک اتاق تین لن باز کن و لینکش را برای دوستانت بفرست، یا برو سراغ بازی سریع. بازی ورق آنلاین رایگان برای ۲ تا ۴ نفر، با ربات برای جاهای خالی. بدون دانلود.',
+    },
   },
   '/scores': {
     en: {
@@ -56,6 +72,11 @@ const PUBLIC_PAGES = {
       name: 'Ghi điểm',
       title: `Ghi điểm ${SITE} và Hokm | Tính điểm khi chơi ngoài đời`,
       description: 'Ghi điểm khi chơi tiến lên hoặc Hokm với bạn bè và gia đình. Lưu từng ván, chặt heo, thối heo, rồi gửi link để cả bàn cùng xem tổng điểm.',
+    },
+    fa: {
+      name: 'دفتر امتیاز',
+      title: 'دفتر امتیاز حکم و تین لن | امتیاز بازی حضوری را نگه دار',
+      description: 'وقتی با دوستانت حکم یا تین لن حضوری بازی می‌کنی، امتیازها را اینجا نگه دار. هر دور را ثبت کن و لینکش را بفرست تا همه جمع امتیازها را ببینند.',
     },
   },
   '/rules': {
@@ -69,6 +90,11 @@ const PUBLIC_PAGES = {
       title: `Luật chơi ${SITE} miền Nam | Cách chơi và thuật ngữ`,
       description: 'Luật tiến lên miền Nam đầy đủ: thứ tự lá bài, các bộ được đánh, chặt heo, tới trắng, thối heo, cóng và giải thích các thuật ngữ thường gặp.',
     },
+    fa: {
+      name: 'قوانین تین لن',
+      title: 'قوانین تین لن (Tiến Lên) | آموزش بازی ورق ویتنامی',
+      description: 'قوانین تین لن به زبان ساده: ترتیب کارت‌ها، ترکیب‌هایی که می‌شود بازی کرد، زدن دو با بمب، برد فوری و معنی واژه‌های ویتنامی مثل heo، chặt و cóng.',
+    },
   },
   '/hokm': {
     game: true,
@@ -77,12 +103,17 @@ const PUBLIC_PAGES = {
     en: {
       name: HOKM,
       title: 'Play Hokm online (حکم) | Free for 2 or 4 players',
-      description: HOKM_DESCRIPTION,
+      description: HOKM_DESCRIPTION.en,
     },
     vi: {
       name: HOKM,
       title: 'Chơi Hokm online (حکم) | Game bài Ba Tư cho 2 hoặc 4 người',
-      description: HOKM_DESCRIPTION_VI,
+      description: HOKM_DESCRIPTION.vi,
+    },
+    fa: {
+      name: 'حکم',
+      title: 'بازی حکم آنلاین | رایگان، دونفره و چهارنفره',
+      description: HOKM_DESCRIPTION.fa,
     },
   },
   '/hokm/rules': {
@@ -98,6 +129,11 @@ const PUBLIC_PAGES = {
       title: 'Luật chơi Hokm (حکم) | Cách chơi Hokm 4 người và 2 người',
       description: 'Luật Hokm cho 4 người và 2 người: ai là hakem, cách chia bài, cách ăn lượt, chất chủ và kot. Còn gọi là Court Piece hoặc Rang.',
     },
+    fa: {
+      name: 'قوانین حکم',
+      title: 'قوانین حکم | آموزش حکم چهارنفره و دونفره',
+      description: 'آموزش بازی حکم برای ۴ نفر و ۲ نفر: حاکم چطور مشخص می‌شود، کارت‌ها چطور پخش می‌شود، دست و خال حکم یعنی چه و کوت چند امتیاز دارد.',
+    },
   },
   '/tv': {
     game: true,
@@ -111,6 +147,11 @@ const PUBLIC_PAGES = {
       title: 'Xem Tiến Lên hoặc Hokm (حکم) trên TV',
       description: 'Đưa ván Tiến Lên hoặc Hokm lên màn hình lớn. Mở trang này trên TV, nhập mã bàn, và cả phòng cùng theo dõi các lá bài đánh ra và tỉ số.',
     },
+    fa: {
+      name: 'تماشا در تلویزیون',
+      title: 'تماشای حکم یا تین لن در تلویزیون',
+      description: 'بازی حکم یا تین لن را روی صفحهٔ بزرگ ببین. این صفحه را در تلویزیون باز کن، کد میز را بزن و همهٔ جمع می‌توانند کارت‌ها و امتیاز را دنبال کنند.',
+    },
   },
   '/privacy': {
     en: {
@@ -123,6 +164,11 @@ const PUBLIC_PAGES = {
       title: `Chính sách quyền riêng tư | ${SITE}`,
       description: `${SITE} lưu những gì về bạn, người khác thấy được gì, và cách tải về hoặc xóa dữ liệu của bạn.`,
     },
+    fa: {
+      name: 'سیاست حریم خصوصی',
+      title: `سیاست حریم خصوصی | ${SITE}`,
+      description: 'این سایت چه چیزی دربارهٔ شما نگه می‌دارد، بازیکن‌های دیگر چه می‌بینند و چطور داده‌هایتان را بگیرید یا پاک کنید.',
+    },
   },
   '/terms': {
     en: {
@@ -134,6 +180,11 @@ const PUBLIC_PAGES = {
       name: 'Điều khoản sử dụng',
       title: `Điều khoản sử dụng | ${SITE}`,
       description: `Điều khoản khi dùng ${SITE}. Gồm tài khoản, chip không có giá trị tiền, phiên ghi điểm và quy tắc ứng xử.`,
+    },
+    fa: {
+      name: 'شرایط استفاده',
+      title: `شرایط استفاده | ${SITE}`,
+      description: 'شرایط استفاده از این سایت: حساب کاربری، ژتون‌هایی که ارزش پولی ندارند، دورهمی‌های امتیاز و رفتار درست.',
     },
   },
 };
@@ -179,7 +230,8 @@ const PRIVATE_PAGES = [
 
 const NOT_FOUND = {
   en: { title: `Page not found | ${SITE}` },
-  vi: { title: `Không tìm thấy trang | ${SITE}`, description: TIENLEN_DESCRIPTION_VI },
+  vi: { title: `Không tìm thấy trang | ${SITE}`, description: TIENLEN_DESCRIPTION.vi },
+  fa: { title: `صفحه پیدا نشد | ${SITE}`, description: TIENLEN_DESCRIPTION.fa },
 };
 
 const PRIVATE_PATHS = [
@@ -213,14 +265,8 @@ function queryString(req) {
   return at === -1 ? '' : req.url.slice(at);
 }
 
-function viPath(base) {
-  return base === '/' ? '/vi' : `/vi${base}`;
-}
-
 function findPage(pathname) {
-  const prefixed = pathname.match(/^\/vi(\/.*)?$/);
-  const base = prefixed ? prefixed[1] || '/' : pathname;
-  const lang = prefixed ? 'vi' : 'en';
+  const { prefixed, lang, path: base } = splitPath(pathname);
   if (Object.hasOwn(PUBLIC_PAGES, base)) {
     const page = PUBLIC_PAGES[base];
     return { ...page, ...page[lang], lang, base };
@@ -237,7 +283,7 @@ function findPage(pathname) {
 }
 
 function notFoundPage(pathname) {
-  const lang = /^\/vi(\/|$)/.test(pathname) ? 'vi' : 'en';
+  const { lang } = splitPath(pathname);
   return { ...NOT_FOUND[lang], lang, noindex: true };
 }
 
@@ -270,7 +316,7 @@ function website(origin) {
     name: SITE,
     alternateName: ['Tien Len', 'Thirteen'],
     url: `${origin}/`,
-    inLanguage: ['en', 'vi'],
+    inLanguage: Object.keys(LANGS),
     author: { '@id': PERSON_ID },
     publisher: { '@id': PERSON_ID },
   };
@@ -284,7 +330,7 @@ function cardGame(origin, details) {
     applicationCategory: 'GameApplication',
     operatingSystem: 'Any',
     playMode: 'MultiPlayer',
-    inLanguage: ['en', 'vi'],
+    inLanguage: Object.keys(LANGS),
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
     isPartOf: { '@id': `${origin}/#website` },
@@ -300,7 +346,7 @@ function tienLenGame(origin, lang) {
     name: SITE,
     alternateName: ['Tien Len', 'Thirteen', 'Vietnamese poker', 'Tiến lên miền Nam'],
     url: `${origin}/play`,
-    description: lang === 'vi' ? TIENLEN_DESCRIPTION_VI : TIENLEN_DESCRIPTION,
+    description: TIENLEN_DESCRIPTION[lang],
     image: `${origin}${IMAGE}`,
     numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 4 },
   });
@@ -312,7 +358,7 @@ function hokmGame(origin, lang) {
     name: HOKM,
     alternateName: ['حکم', 'Court Piece', 'Rang', 'Rung'],
     url: `${origin}/hokm`,
-    description: lang === 'vi' ? HOKM_DESCRIPTION_VI : HOKM_DESCRIPTION,
+    description: HOKM_DESCRIPTION[lang],
     image: `${origin}${HOKM_IMAGE}`,
     numberOfPlayers: [2, 4].map((value) => ({ '@type': 'QuantitativeValue', value })),
   });
@@ -323,7 +369,7 @@ function structuredData(page, origin) {
 }
 
 function breadcrumbs(page, origin) {
-  const localUrl = (base) => origin + (page.lang === 'vi' ? viPath(base) : base);
+  const localUrl = (base) => origin + localePath(base, page.lang);
   const trail = [
     [SITE, '/'],
     ...(page.parent ? [[PUBLIC_PAGES[page.parent][page.lang].name, page.parent]] : []),
@@ -343,7 +389,7 @@ function jsonLd(data) {
 function headTags(page, origin, pathname) {
   const url = `${origin}${pathname}`;
   const image = escapeHtml(origin + (page.hokm ? HOKM_IMAGE : IMAGE));
-  const description = page.description || TIENLEN_DESCRIPTION;
+  const description = page.description || TIENLEN_DESCRIPTION[page.lang];
   const tags = [
     `<title>${escapeHtml(page.title)}</title>`,
     `<meta name="description" content="${escapeHtml(description)}" />`,
@@ -352,13 +398,8 @@ function headTags(page, origin, pathname) {
       : `<link rel="canonical" href="${escapeHtml(url)}" />\n  <meta name="robots" content="max-image-preview:large" />`,
   ];
   if (page.base) {
-    const en = escapeHtml(origin + page.base);
-    const vi = escapeHtml(origin + viPath(page.base));
-    tags.push(
-      `<link rel="alternate" hreflang="en" href="${en}" />`,
-      `<link rel="alternate" hreflang="vi" href="${vi}" />`,
-      `<link rel="alternate" hreflang="x-default" href="${en}" />`,
-    );
+    const link = (code, lang) => `<link rel="alternate" hreflang="${code}" href="${escapeHtml(origin + localePath(page.base, lang))}" />`;
+    tags.push(...Object.keys(LANGS).map((lang) => link(lang, lang)), link('x-default', 'en'));
   }
   tags.push(
     `<meta property="og:title" content="${escapeHtml(page.title)}" />`,
@@ -371,6 +412,8 @@ function headTags(page, origin, pathname) {
   if (page.data) tags.push(jsonLd(structuredData(page, origin)));
   return tags.join('\n  ');
 }
+
+const ogLocale = (locale) => locale.replace('-', '_');
 
 function renderPage(template, page, origin, pathname) {
   let html = template
@@ -386,11 +429,13 @@ function renderPage(template, page, origin, pathname) {
       .replace(/<meta property="og:site_name" content="[^"]*"/, `<meta property="og:site_name" content="${HOKM}"`)
       .replace(/<meta property="og:image:alt" content="[^"]*"/, `<meta property="og:image:alt" content="${HOKM_IMAGE_ALT}"`);
   }
-  if (page.lang === 'vi') {
+  if (page.lang !== 'en') {
+    const { dir, locale } = LANGS[page.lang];
+    const others = Object.keys(LANGS).filter((lang) => lang !== page.lang);
     html = html
-      .replace(/<html lang="[^"]*"/, '<html lang="vi"')
-      .replace('<meta property="og:locale" content="en_US" />', '<meta property="og:locale" content="vi_VN" />')
-      .replace('<meta property="og:locale:alternate" content="vi_VN" />', '<meta property="og:locale:alternate" content="en_US" />');
+      .replace(/<html lang="[^"]*"/, `<html lang="${page.lang}" dir="${dir}"`)
+      .replace(/<meta property="og:locale" content="[^"]*"/, `<meta property="og:locale" content="${ogLocale(locale)}"`)
+      .replace(/(\s*<meta property="og:locale:alternate" content="[^"]*" \/>)+/, others.map((lang) => `\n  <meta property="og:locale:alternate" content="${ogLocale(LANGS[lang].locale)}" />`).join(''));
   }
   return html;
 }
@@ -410,7 +455,7 @@ function llmsTxt(origin) {
   return [
     `# ${SITE}`,
     '',
-    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, and a score tracker for games played in person. The site is in English and Vietnamese.`,
+    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, and a score tracker for games played in person. The site is in English, Vietnamese and Persian.`,
     '',
     `Made by [${AUTHOR.name}](${AUTHOR.url}). [GitHub](${AUTHOR.github}), [LinkedIn](${AUTHOR.linkedin}).`,
     '',
@@ -436,11 +481,21 @@ function llmsTxt(origin) {
     link('Xem trên TV', '/vi/tv'),
     link('Ghi điểm', '/vi/scores'),
     '',
+    '## فارسی',
+    '',
+    link('خانه', '/fa'),
+    link('بازی حکم', '/fa/hokm'),
+    link('قوانین حکم', '/fa/hokm/rules'),
+    link('بازی تین لن', '/fa/play'),
+    link('قوانین تین لن', '/fa/rules'),
+    link('تماشا در تلویزیون', '/fa/tv'),
+    link('دفتر امتیاز', '/fa/scores'),
+    '',
   ].join('\n');
 }
 
 function sitemapXml(origin) {
-  const paths = Object.keys(PUBLIC_PAGES).flatMap((base) => [base, viPath(base)]);
+  const paths = Object.keys(PUBLIC_PAGES).flatMap((base) => Object.keys(LANGS).map((lang) => localePath(base, lang)));
   const urls = paths.map((p) => `  <url>\n    <loc>${escapeHtml(origin + p)}</loc>\n  </url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }

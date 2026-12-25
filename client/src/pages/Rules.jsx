@@ -49,7 +49,7 @@ export function List({ items }) {
 }
 
 function HouseRules() {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const place = DEFAULT_PLACE_POINTS[3];
   const p = DEFAULT_PENALTIES;
   const rows = [
@@ -72,7 +72,7 @@ function HouseRules() {
         {rows.map(([label, value]) => (
           <div key={label} className="lp-ledger-row">
             <dt>{t(label)}</dt>
-            <dd>{value}</dd>
+            <dd>{num(value)}</dd>
           </div>
         ))}
       </dl>

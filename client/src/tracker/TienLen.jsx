@@ -105,7 +105,7 @@ function Extras({ entry, order, players, legacy, onChange }) {
 }
 
 export function TienLenBoard({ session, standings, links, canRecord, onRecord }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { players, rules, games } = session;
   const legacy = isLegacyRules(rules);
   const [entry, setEntry] = useState(EMPTY);
@@ -147,22 +147,22 @@ export function TienLenBoard({ session, standings, links, canRecord, onRecord })
           return (
             <li key={s.name} data-place={place || undefined}>
               <Row className="tk-row" {...(canRecord && { type: 'button', 'aria-pressed': place > 0, onClick: () => tap(s.name) })}>
-                <span className="tk-place">{place > 0 && <b key={place}>{instant ? '★' : place}</b>}</span>
+                <span className="tk-place">{place > 0 && <b key={place}>{num(instant ? '★' : place)}</b>}</span>
                 <span className="tk-who">
                   <span className="tk-name">{s.name}</span>
                   {recent.length > 0 && (
-                    <span className="tk-form" role="img" aria-label={t('Last games: {list}', { list: recent.map((g) => placeOf(g, s.name) || '-').join(', ') })}>
+                    <span className="tk-form" role="img" aria-label={t('Last games: {list}', { list: recent.map((g) => placeOf(g, s.name) || '-').join(t(', ')) })}>
                       {recent.map((g) => {
                         const at = placeOf(g, s.name);
-                        return <i key={g.id} data-first={at === 1 || undefined}>{at || '-'}</i>;
+                        return <i key={g.id} data-first={at === 1 || undefined}>{num(at || '-')}</i>;
                       })}
                     </span>
                   )}
                 </span>
                 <span className="tk-total">
-                  <b key={s.total}>{formatDelta(s.total)}</b>
+                  <b key={s.total}>{num(formatDelta(s.total))}</b>
                   {deltas
-                    ? <span className="tk-delta">{formatDelta(deltas[s.name])}</span>
+                    ? <span className="tk-delta">{num(formatDelta(deltas[s.name]))}</span>
                     : session.chipRate > 0 && Number.isFinite(chips) && <span>{t('{n} chips', { n: formatDelta(chips) })}</span>}
                 </span>
               </Row>
@@ -189,7 +189,7 @@ export function TienLenBoard({ session, standings, links, canRecord, onRecord })
 }
 
 export function TienLenStats({ standings }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   return (
     <table className="tk-table">
       <thead>
@@ -199,9 +199,9 @@ export function TienLenStats({ standings }) {
         {standings.map((p) => (
           <tr key={p.name}>
             <th scope="row">{p.name}</th>
-            <td>{p.wins}</td>
-            <td>{p.last}</td>
-            <td>{p.avgPlace === null ? '-' : p.avgPlace.toFixed(1)}</td>
+            <td>{num(p.wins)}</td>
+            <td>{num(p.last)}</td>
+            <td>{num(p.avgPlace === null ? '-' : p.avgPlace.toFixed(1))}</td>
           </tr>
         ))}
       </tbody>

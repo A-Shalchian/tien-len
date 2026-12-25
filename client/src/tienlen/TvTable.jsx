@@ -19,7 +19,7 @@ const isDeal = (events) => events.some((e) => e.t === 'deal');
 const seatMap = (seats) => Object.fromEntries(seats.map((s) => [s.id, s]));
 
 export default function TvTable({ socket, first, latest, online, idle, onLeave }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
   const coinsRef = useRef(null);
@@ -129,7 +129,7 @@ export default function TvTable({ socket, first, latest, online, idle, onLeave }
       <canvas ref={canvasRef} className="hk-canvas" aria-hidden="true" />
       <div className="hk-watch-over" style={{ zoom }}>
         <div className="hk-watch-top">
-          <p className="hk-scores tl-stake"><span>{view.ranked ? t('Quick Match') : first.code}</span><b>{view.stake}</b><span>{t('per point')}</span></p>
+          <p className="hk-scores tl-stake"><span>{view.ranked ? t('Quick Match') : first.code}</span><b>{num(view.stake)}</b><span>{t('per point')}</span></p>
           <WatchTools onLeave={onLeave} />
         </div>
         {size.w > 0 && players.map((id) => {

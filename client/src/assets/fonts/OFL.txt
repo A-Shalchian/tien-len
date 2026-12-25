@@ -3,6 +3,8 @@ Bricolage Grotesque
 Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 Lalezar
 Copyright 2015 The Lalezar Project Authors (https://github.com/BornaIz/Lalezar)
+Vazirmatn
+Copyright 2015 The Vazirmatn Project Authors (https://github.com/rastikerdar/vazirmatn)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

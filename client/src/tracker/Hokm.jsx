@@ -25,7 +25,7 @@ function MatchWon({ win, onClose }) {
 }
 
 export function HokmBoard({ session, links, canRecord, onRecord }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { rules } = session;
   const { sides, score } = useMemo(() => hokmTally(session), [session]);
   const [won, setWon] = useState(null);
@@ -56,7 +56,7 @@ export function HokmBoard({ session, links, canRecord, onRecord }) {
             <div key={i} className={`tk-half tk-side-${i}`} data-won={won === i || undefined} data-lost={won === 1 - i || undefined}>
               <Half {...(canRecord && { type: 'button', 'aria-pressed': won === i, onClick: () => setWon(won === i ? null : i) })} className="tk-half-tap">
                 <span className="tk-half-names">{side.map((name) => <span key={name}>{name}</span>)}</span>
-                <span className="tk-big" key={score[i]}>{score[i]}</span>
+                <span className="tk-big" key={score[i]}>{num(score[i])}</span>
                 <span className="tk-slots" aria-hidden="true">
                   {Array.from({ length: rules.target }, (_, n) => (
                     <i key={n} data-on={n < score[i] || undefined} data-next={(n >= score[i] && n < next[i]) || undefined} />
@@ -77,7 +77,7 @@ export function HokmBoard({ session, links, canRecord, onRecord }) {
       {won !== null && (
         <SaveBar busy={recorder.busy} label={t('Save hand')} onSave={save} onClear={clear}>
           <Toggle on={kot} onChange={setKot}>{t('Kot, 7 to 0')}</Toggle>
-          <b>{winsMatch ? t('Wins the match {score}', { score: `${next[won]}-${next[1 - won]}` }) : `+${points}`}</b>
+          <b>{winsMatch ? t('Wins the match {score}', { score: `${next[won]}-${next[1 - won]}` }) : num(`+${points}`)}</b>
         </SaveBar>
       )}
       {recorder.error && <p className="tk-error" role="alert">{t(recorder.error)}</p>}
@@ -96,7 +96,7 @@ function byMatch(games, after) {
 }
 
 export function HokmSheet({ session, onRemove }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { sides, after } = useMemo(() => hokmTally(session), [session]);
   const [open, setOpen] = useState(null);
   const matches = byMatch(session.games, after).map((hands, i) => ({ hands, n: i + 1 })).reverse();
@@ -111,7 +111,7 @@ export function HokmSheet({ session, onRemove }) {
             <div className="tk-match-head">
               <h3>{t('Match {n}', { n })}</h3>
               <span>{wonMatch ? t('{name} won', { name: sideName(t, sides[winner]) }) : t('Being played')}</span>
-              <b><i className="tk-ink-0">{score[0]}</i>-<i className="tk-ink-1">{score[1]}</i></b>
+              <b><i className="tk-ink-0">{num(score[0])}</i>-<i className="tk-ink-1">{num(score[1])}</i></b>
             </div>
             <div className="tk-hands">
               {hands.map(({ game, n: hand }) => {
@@ -135,7 +135,7 @@ export function HokmSheet({ session, onRemove }) {
             </div>
             {shown && (
               <GameDetail key={open} game={shown.game} title={t('Hand {n}', { n: shown.n })} onRemove={onRemove}>
-                {sideName(t, shown.game.winners)} +{hokmPoints(shown.game, shown.game.rules || session.rules)}
+                {sideName(t, shown.game.winners)} {num(`+${hokmPoints(shown.game, shown.game.rules || session.rules)}`)}
                 {shown.game.kot && `, ${t('Kot')}`}
               </GameDetail>
             )}
@@ -147,16 +147,16 @@ export function HokmSheet({ session, onRemove }) {
 }
 
 export function HokmStats({ session }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { sides, matches, hands, kots } = useMemo(() => hokmTally(session), [session]);
   return (
     <table className="tk-table">
       <thead>
-        <tr><th />{sides.map((side, i) => <th key={i}>{side.join(', ')}</th>)}</tr>
+        <tr><th />{sides.map((side, i) => <th key={i}>{side.join(t(', '))}</th>)}</tr>
       </thead>
       <tbody>
         {[['Matches', matches], ['Hands won', hands], ['Kots', kots]].map(([label, values]) => (
-          <tr key={label}><th scope="row">{t(label)}</th><td>{values[0]}</td><td>{values[1]}</td></tr>
+          <tr key={label}><th scope="row">{t(label)}</th><td>{num(values[0])}</td><td>{num(values[1])}</td></tr>
         ))}
       </tbody>
     </table>

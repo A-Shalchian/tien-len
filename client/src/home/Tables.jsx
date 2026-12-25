@@ -54,14 +54,14 @@ function Card({ face, game, cardRef }) {
 }
 
 function Half({ game, spotRef, artRef }) {
-  const { t, href } = useLang();
+  const { t, href, lang } = useLang();
   const { name, native, text, href: play, rules } = MAIN_GAMES.find(({ id }) => id === game.id);
   return (
     <section className={`hm-half hm-${game.id}`}>
       <div className="hm-art" ref={artRef}><Art name={game.art} /></div>
       <div className="hm-spot" ref={spotRef} />
       <div className="hm-copy">
-        <h2 className="hm-title">{t(name)}{native && <> <span lang="fa" dir="rtl">{native}</span></>}</h2>
+        <h2 className="hm-title">{t(name)}{native && lang !== 'fa' && <> <span lang="fa" dir="rtl">{native}</span></>}</h2>
         <p>{t(text)}</p>
         <div className="hm-actions">
           <a className="hm-btn hm-btn-play" href={href(play)}>{t('Play {game}', { game: t(name) })}</a>

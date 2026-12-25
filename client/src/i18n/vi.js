@@ -10,7 +10,7 @@ import hokm from './vi/hokm.js';
 import tienlen from './vi/tienlen.js';
 import server, { patterns } from './vi/server.js';
 
-export const viPatterns = patterns;
+export { patterns };
 
 export default {
   ...hokm,

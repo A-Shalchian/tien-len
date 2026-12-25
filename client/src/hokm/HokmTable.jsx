@@ -31,14 +31,14 @@ const HokmBadge = ({ suit }) => {
 };
 
 function TeamScore({ view, us, badge }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   return (
     <p className="hk-scores hk-team-scores" aria-label={t('Score {a} to {b}, first to {n}', { a: view.scores[us], b: view.scores[1 - us], n: view.target })}>
       {[us, 1 - us].map((team) => (
         <Fragment key={team}>
           {team !== us && badge}
           <span className="hk-team">
-            <span>{team === us ? t('Us') : t('Them')} <b>{view.scores[team]}</b><i>/{view.target}</i></span>
+            <span>{team === us ? t('Us') : t('Them')} <b>{num(view.scores[team])}</b><i>/{num(view.target)}</i></span>
             <Pips won={view.tricks[team]} />
           </span>
         </Fragment>
@@ -93,7 +93,7 @@ function KeepLine({ replay, over }) {
 }
 
 function Result({ view, seats, deadline, replay, onReady, onLeave }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const left = useSecondsLeft(deadline);
   const { result, scores, you } = view;
   const teams = seats.length === 4;
@@ -107,13 +107,13 @@ function Result({ view, seats, deadline, replay, onReady, onLeave }) {
   return (
     <div className={`hk-result ${won ? 'hk-result-won' : ''}`} role="dialog" aria-label={title}>
       <h2>{title}</h2>
-      <p className="hk-score-line"><b>{scores[us]}</b><span>{t('first to {n}', { n: view.target })}</span><b>{scores[1 - us]}</b></p>
+      <p className="hk-score-line"><b>{num(scores[us])}</b><span>{t('first to {n}', { n: view.target })}</span><b>{num(scores[1 - us])}</b></p>
       <p className="hk-note">
         {t('Tricks {a} to {b}', { a: result.tricks[us], b: result.tricks[1 - us] })} · {t('+{n} points', { n: result.points })}
       </p>
       <button type="button" className="hk-btn hk-btn-main" disabled={seats[you].ready} onClick={onReady}>
         {seats[you].ready ? (teams ? t('Waiting for the others') : t('Waiting for {name}', { name: them })) : over ? t('Play again') : t('Next hand')}
-        {left !== null && !over && ` (${left})`}
+        {left !== null && !over && ` (${num(left)})`}
       </button>
       <KeepLine replay={replay} over={over} />
       {over && <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{t('Leave table')}</button>}
@@ -122,13 +122,13 @@ function Result({ view, seats, deadline, replay, onReady, onLeave }) {
 }
 
 function Paused({ paused, seats, you, onResume, onLeave }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { until, endsAt } = paused;
   const left = useSecondsLeft(until ?? endsAt);
   useEffect(() => {
     if (until && left > 0) playSound('tick');
   }, [until, left]);
-  if (until) return <p className="hk-countdown" key={left} role="status">{left || ''}</p>;
+  if (until) return <p className="hk-countdown" key={left} role="status">{left ? num(left) : ''}</p>;
   return (
     <div className="hk-veil">
       <div className="hk-result" role="dialog" aria-label={t('Paused')}>
@@ -143,7 +143,7 @@ function Paused({ paused, seats, you, onResume, onLeave }) {
 }
 
 function ResetVote({ vote, seats, you, onAgree, onRefuse }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const left = useSecondsLeft(vote.endsAt);
   const teams = seats.length === 4;
   const mine = vote.agreed.includes(you);
@@ -158,7 +158,7 @@ function ResetVote({ vote, seats, you, onAgree, onRefuse }) {
         <h2>{title}</h2>
         <p className="hk-note">{mine ? need : t('The cards are dealt again. The score stays.')}</p>
         {!mine && <button type="button" className="hk-btn hk-btn-main" onClick={onAgree}>{t('Reset')}</button>}
-        <button type="button" className="hk-btn" onClick={onRefuse}>{mine ? t('Cancel') : t('Keep playing')}{left !== null && ` (${left})`}</button>
+        <button type="button" className="hk-btn" onClick={onRefuse}>{mine ? t('Cancel') : t('Keep playing')}{left !== null && ` (${num(left)})`}</button>
       </div>
     </div>
   );
@@ -169,7 +169,7 @@ const withEnd = (paused) => (paused?.msLeft != null ? { ...paused, endsAt: Date.
 const nearest = (a, b) => (Math.abs(a) < Math.abs(b) ? a : b);
 
 export default function HokmTable({ socket, first, chat, online, onLeave }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const tableRef = useRef(null);
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
@@ -603,7 +603,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
         </button>
         {teams ? <TeamScore view={view} us={us} badge={badge} /> : <p className="hk-scores" aria-label={t('Score {a} to {b}, first to {n}', { a: view.scores[you], b: view.scores[1 - you], n: view.target })}>
-          <span>{t('You')}</span><b>{view.scores[you]}</b><i>/{view.target}</i>{badge}<b>{view.scores[1 - you]}</b><span>{seats[1 - you].name}</span>
+          <span>{t('You')}</span><b>{num(view.scores[you])}</b><i>/{num(view.target)}</i>{badge}<b>{num(view.scores[1 - you])}</b><span>{seats[1 - you].name}</span>
         </p>}
         <button type="button" className="hk-icon hk-icon-sound" onClick={toggleSound} aria-pressed={quiet} aria-label={quiet ? t('Turn sound on') : t('Turn sound off')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" />{quiet ? <path d="m17 9 5 6m0-6-5 6" /> : <path d="M17 9a4 4 0 0 1 0 6m2.5-9a8 8 0 0 1 0 12" />}</svg>
@@ -652,7 +652,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
           aria-label={tv.count > 0 ? t('TV is watching. Screens: {n}', { n: tv.count }) : t('Watch on a TV')}
         >
           <TvIcon />
-          {tv.count > 0 && <b>{tv.count}</b>}
+          {tv.count > 0 && <b>{num(tv.count)}</b>}
         </button>
       </div>
 
@@ -660,7 +660,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         {friend && (
           <button type="button" className="hk-icon" aria-expanded={sheet === 'chat'} onClick={() => setSheet(sheet === 'chat' ? null : 'chat')} aria-label={unread ? t('Chat, {n} new', { n: unread }) : t('Chat')}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c5 0 9 3.2 9 7.4s-4 7.4-9 7.4a11 11 0 0 1-3-.4L4.6 20.5l.9-3.7C4 15.4 3 13.5 3 11.4 3 7.2 7 4 12 4Z" /></svg>
-            {unread > 0 && <b className="hk-unread">{unread > 99 ? '99+' : unread}</b>}
+            {unread > 0 && <b className="hk-unread">{num(unread > 99 ? '99+' : unread)}</b>}
           </button>
         )}
         <button type="button" className="hk-icon" aria-expanded={sheet === 'layout'} onClick={() => setSheet(sheet === 'layout' ? null : 'layout')} aria-label={t('Layout')}>

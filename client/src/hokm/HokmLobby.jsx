@@ -128,7 +128,7 @@ function Waiting({ waiting, socket, onLeave }) {
 }
 
 export default function HokmLobby({ socket, online, invite, waiting, error, onLeave, onError }) {
-  const { t, href } = useLang();
+  const { t, href, lang } = useLang();
   const [name, setName] = useState('');
   const [account, setAccount] = useState(null);
   const [target, setTarget] = useState(7);
@@ -174,7 +174,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
   ) : (
     <label className="hk-field">
       <span className="hk-label">{t('Your name')}</span>
-      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="nickname" placeholder="Player" />
+      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="nickname" placeholder={t('Player')} />
     </label>
   );
 
@@ -236,7 +236,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
     <div className="hk-lobby">
       <header className="hk-title">
         <Fan />
-        <h1>Hokm <span lang="fa" dir="rtl">حکم</span></h1>
+        <h1>{t('Hokm')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">حکم</span></>}</h1>
         <p className="hk-note">{t('The Persian trump card game, 1 vs 1 or 2 vs 2. Also called Court Piece or Rang.')}</p>
       </header>
       {error && <p className="hk-error" role="alert">{error}</p>}

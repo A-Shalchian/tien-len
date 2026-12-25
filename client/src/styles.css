@@ -197,7 +197,7 @@ body {
 }
 
 .nav-right {
-  margin-left: auto;
+  margin-inline-start: auto;
   gap: 14px;
 }
 
@@ -277,7 +277,8 @@ body {
   gap: 10px;
   min-width: 48px;
   min-height: 48px;
-  padding: 5px 10px 5px 5px;
+  padding-block: 5px;
+  padding-inline: 5px 10px;
   border: 1px solid var(--nav-panel-line);
   border-radius: 999px;
   background: transparent;
@@ -328,7 +329,7 @@ body {
 .nav-menu {
   position: absolute;
   top: calc(100% + 8px);
-  right: 0;
+  inset-inline-end: 0;
   min-width: 230px;
   padding: 6px;
   border: 1px solid var(--nav-panel-line);
@@ -342,8 +343,8 @@ ul.nav-menu {
 }
 
 .nav-menu-games {
-  right: auto;
-  left: -12px;
+  inset-inline-end: auto;
+  inset-inline-start: -12px;
   min-width: 260px;
 }
 
@@ -410,7 +411,7 @@ ul.nav-menu {
 .nav-dot {
   position: absolute;
   top: 4px;
-  left: 30px;
+  inset-inline-start: 30px;
   width: 11px;
   height: 11px;
   border: 2px solid var(--nav-bg);
@@ -455,7 +456,7 @@ ul.nav-menu {
   background: none;
   color: var(--nav-strong);
   font: 500 0.95rem system-ui, sans-serif;
-  text-align: left;
+  text-align: start;
   text-decoration: none;
   cursor: pointer;
 }
@@ -481,7 +482,8 @@ ul.nav-menu {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 4px 0 12px;
+  padding-block: 0;
+  padding-inline: 12px 4px;
   color: var(--nav-strong);
   font: 500 0.95rem system-ui, sans-serif;
 }
@@ -539,7 +541,8 @@ ul.nav-menu {
   }
 
   .nav-user-btn {
-    padding: 3px 7px 3px 3px;
+    padding-block: 3px;
+    padding-inline: 3px 7px;
     gap: 4px;
   }
 

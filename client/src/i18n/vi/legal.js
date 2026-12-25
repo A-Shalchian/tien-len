@@ -60,8 +60,8 @@ export default {
   'at /u/your-id shows your display name, photo, join date, chip balance and how many Quick Match hands you played and won. Turn on "Make my profile private" in settings to hide it.':
     'tại /u/your-id cho thấy tên hiển thị, ảnh, ngày tham gia, số chip, cùng số ván Ghép trận nhanh bạn đã chơi và đã thắng. Bật "Để hồ sơ riêng tư" trong phần cài đặt để ẩn hồ sơ.',
   'The chip leaderboard': 'Bảng xếp hạng chip',
-  'on the home page shows your display name, photo and chip balance. You can leave it in settings.':
-    'trên trang chủ cho thấy tên hiển thị, ảnh và số chip của bạn. Bạn có thể rời bảng xếp hạng trong phần cài đặt.',
+  'on the Tiến Lên page shows your display name, photo and chip balance. You can leave it in settings.':
+    'trên trang Tiến Lên cho thấy tên hiển thị, ảnh và số chip của bạn. Bạn có thể rời bảng xếp hạng trong phần cài đặt.',
   'Score tracker sessions are private.': 'Các phiên Ghi điểm là riêng tư.',
   'Only the leader and people who joined with the invite link can see the players, games and chips in a session. Session games never show on public profiles, and session chips never count toward your chip balance or the leaderboard.':
     'Chỉ chủ phiên và những người đã vào bằng link mời mới xem được người chơi, các ván và chip trong phiên. Ván trong phiên không bao giờ hiện trên hồ sơ công khai, và chip trong phiên không bao giờ được tính vào số chip của bạn hay bảng xếp hạng.',

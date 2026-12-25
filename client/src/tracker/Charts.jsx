@@ -27,7 +27,7 @@ function spreadLabels(items, top, bottom) {
 }
 
 export function PointsChart({ session }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { players, games, rules } = session;
   const [hover, setHover] = useState(null);
   const svgRef = useRef(null);
@@ -85,12 +85,12 @@ export function PointsChart({ session }) {
             <g key={tick}>
               <line x1={PAD.left} x2={PAD.left + innerW} y1={y(tick)} y2={y(tick)} className={tick === 0 ? 'tc-zero' : 'tc-grid'} />
               <text x={PAD.left - 6} y={y(tick)} className="tc-axis" textAnchor="end" dominantBaseline="middle">
-                {formatDelta(tick)}
+                {num(formatDelta(tick))}
               </text>
             </g>
           ))}
           {Array.from({ length: steps + 1 }, (_, i) => i).filter((i) => i % xEvery === 0 || i === steps).map((i) => (
-            <text key={i} x={x(i)} y={HEIGHT - 8} className="tc-axis" textAnchor="middle">{i}</text>
+            <text key={i} x={x(i)} y={HEIGHT - 8} className="tc-axis" textAnchor="middle">{num(i)}</text>
           ))}
           {series.map((s) => (
             <polyline
@@ -101,7 +101,7 @@ export function PointsChart({ session }) {
           ))}
           {labels.map((s) => (
             <text key={s.name} x={x(steps) + 8} y={s.y} className={`tc-label tc-fill-${s.slot}`} dominantBaseline="middle">
-              {s.name} {formatDelta(s.values[steps])}
+              {`\u2068${s.name}\u2069 ${num(formatDelta(s.values[steps]))}`}
             </text>
           ))}
           {hover !== null && (
@@ -123,7 +123,7 @@ export function PointsChart({ session }) {
               <div key={s.name} className="tc-tooltip-row">
                 <span className={`tc-swatch tc-series-${s.slot}`} />
                 <span>{s.name}</span>
-                <span className="tc-tooltip-value">{formatDelta(s.values[hover])}</span>
+                <span className="tc-tooltip-value">{num(formatDelta(s.values[hover]))}</span>
               </div>
             ))}
           </div>
@@ -139,7 +139,7 @@ function placeIndex(game, player) {
 }
 
 export function HeadToHead({ session }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { players, games } = session;
   const record = useMemo(() => {
     const r = {};
@@ -175,7 +175,7 @@ export function HeadToHead({ session }) {
               <th scope="row">{a}</th>
               {players.map((b) => (
                 <td key={b}>
-                  {a === b ? '-' : `${record[`${a}|${b}`]}-${record[`${b}|${a}`]}`}
+                  {num(a === b ? '-' : `${record[`${a}|${b}`]}-${record[`${b}|${a}`]}`)}
                 </td>
               ))}
             </tr>

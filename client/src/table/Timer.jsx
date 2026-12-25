@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { playSound } from '../hokm/sound.js';
+import { useLang } from '../i18n/index.jsx';
 
 export function useSecondsLeft(deadline) {
   const [left, setLeft] = useState(null);
@@ -17,6 +18,7 @@ export function useSecondsLeft(deadline) {
 }
 
 export function Timer({ deadline, total, mine, urgentAt = 3 }) {
+  const { num } = useLang();
   const left = useSecondsLeft(deadline);
   const urgent = left !== null && left <= urgentAt;
   useEffect(() => {
@@ -30,7 +32,7 @@ export function Timer({ deadline, total, mine, urgentAt = 3 }) {
         <circle cx="20" cy="20" r="17" />
         <circle key={deadline} className="hk-timer-run" cx="20" cy="20" r="17" pathLength="1" style={{ animationDuration: `${total}ms`, animationDelay: `${delay}ms` }} />
       </svg>
-      <span>{Math.min(left, Math.ceil(total / 1000))}</span>
+      <span>{num(Math.min(left, Math.ceil(total / 1000)))}</span>
     </span>
   );
 }

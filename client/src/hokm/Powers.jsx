@@ -45,7 +45,7 @@ export function PickPanel({ offers, timer, onPick }) {
 }
 
 export function PowerButtons({ view, myTurn, aim, onPress }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   return (
     <div className="hk-powers" role="group" aria-label={t('Modifiers')}>
       {view.abilities.map((a) => {
@@ -71,7 +71,7 @@ export function PowerButtons({ view, myTurn, aim, onPress }) {
         <ul className="hk-chips">
           {view.effects.map(({ id, left }) => (
             <li key={id} className={id === 'foresee' ? 'hk-chip-good' : ''} aria-label={t('{ability}, {n} left', { ability: t(ABILITY_NAMES[id]), n: left })}>
-              <AbilityIcon id={id} />{left}
+              <AbilityIcon id={id} />{num(left)}
             </li>
           ))}
         </ul>
@@ -109,7 +109,7 @@ export function AimPanel({ aim, thrown, picked, onTake, onUse, onCancel }) {
 }
 
 export function DoubleBadge({ double }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   if (!double) return null;
-  return <p className={`hk-double ${double === true ? 'hk-double-now' : ''}`} role="status"><b>x2</b>{double === true ? t('this trick') : t('next trick')}</p>;
+  return <p className={`hk-double ${double === true ? 'hk-double-now' : ''}`} role="status"><b>{num('x2')}</b>{double === true ? t('this trick') : t('next trick')}</p>;
 }

@@ -193,13 +193,13 @@
   padding: 24px clamp(16px, 5vw, 64px) 28px;
   overflow: hidden;
   background: var(--board);
-  text-align: left;
+  text-align: start;
 }
 
 .tk-start-art {
   position: absolute;
   top: -34%;
-  right: -16%;
+  inset-inline-end: -16%;
   width: clamp(260px, 36vw, 480px);
   aspect-ratio: 1;
   color: var(--art);
@@ -248,7 +248,7 @@
   padding: 18px 20px;
   border-radius: 10px;
   background: var(--board);
-  text-align: left;
+  text-align: start;
   overflow-wrap: anywhere;
   transition: translate 0.15s;
 }
@@ -347,15 +347,19 @@
 }
 
 .tk-player input {
-  border-right: 0;
-  border-radius: 8px 0 0 8px;
+  border-inline-end: 0;
+  border-radius: 8px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 
 .tk .tk-player button {
   flex: none;
   padding: 0 14px;
   border: 1.5px solid var(--line);
-  border-radius: 0 8px 8px 0;
+  border-radius: 0;
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
   color: var(--soft);
   font-size: 0.92rem;
 }
@@ -609,7 +613,7 @@ button.tk-half-tap:active .tk-big {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  padding-left: 6px;
+  padding-inline-start: 6px;
 }
 
 .tk-board {
@@ -635,7 +639,7 @@ button.tk-half-tap:active .tk-big {
 .tk-rows li > .tk-note {
   position: absolute;
   bottom: 9px;
-  left: 78px;
+  inset-inline-start: 78px;
 }
 
 .tk .tk-row {
@@ -645,9 +649,10 @@ button.tk-half-tap:active .tk-big {
   gap: 14px;
   width: 100%;
   min-height: 92px;
-  padding: 10px 14px 10px 12px;
+  padding-block: 10px;
+  padding-inline: 12px 14px;
   border-radius: 8px;
-  text-align: left;
+  text-align: start;
   transition: background 0.15s;
 }
 
@@ -747,7 +752,8 @@ li[data-place='1'] .tk-place b {
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  padding: 12px 6px 6px 12px;
+  padding-block: 12px 6px;
+  padding-inline: 12px 6px;
 }
 
 .tk-extras {
@@ -786,7 +792,7 @@ li[data-place='1'] .tk-place b {
 }
 
 .tk-stepper > span {
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 
 .tk-chop {
@@ -837,13 +843,13 @@ li[data-place='1'] .tk-place b {
 .tk-sheet td {
   min-width: 58px;
   padding: 0 6px;
-  border-left: 1px solid var(--ink-line);
+  border-inline-start: 1px solid var(--ink-line);
 }
 
 .tk-sheet tr > :first-child {
   min-width: 44px;
   padding: 0;
-  border-left: 0;
+  border-inline-start: 0;
 }
 
 .tk-sheet thead th {
@@ -859,9 +865,9 @@ li[data-place='1'] .tk-place b {
 }
 
 .tk-sheet .tk-sheet-total > th {
-  padding-right: 8px;
+  padding-inline-end: 8px;
   font-size: 0.95rem;
-  text-align: left;
+  text-align: start;
 }
 
 .tk-sheet tbody tr {
@@ -912,7 +918,7 @@ li[data-place='1'] .tk-place b {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 4px;
-  text-align: left;
+  text-align: start;
   overflow-wrap: anywhere;
 }
 
@@ -931,7 +937,7 @@ li[data-place='1'] .tk-place b {
 }
 
 .tk .tk-pending {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   color: #a3211a;
 }
 
@@ -1018,7 +1024,7 @@ li[data-place='1'] .tk-place b {
 .tk-table td {
   padding: 9px 6px;
   border-bottom: 1px solid var(--line);
-  text-align: right;
+  text-align: end;
   overflow-wrap: anywhere;
 }
 
@@ -1029,8 +1035,8 @@ li[data-place='1'] .tk-place b {
 }
 
 .tk-table tr > :first-child {
-  padding-left: 0;
-  text-align: left;
+  padding-inline-start: 0;
+  text-align: start;
 }
 
 .tk-table tbody th {
@@ -1169,7 +1175,7 @@ li[data-place='1'] .tk-place b {
 }
 
 .tc-tooltip-value {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1215,7 +1221,7 @@ li[data-place='1'] .tk-place b {
   }
 
   .tk-rows li > .tk-note {
-    left: 68px;
+    inset-inline-start: 68px;
   }
 
   .tk-seats .tk-player {
@@ -1223,7 +1229,7 @@ li[data-place='1'] .tk-place b {
   }
 
   .tk-seats .tk-player input {
-    border-right: 1.5px solid var(--line);
+    border-inline-end: 1.5px solid var(--line);
     border-bottom: 0;
     border-radius: 8px 8px 0 0;
   }

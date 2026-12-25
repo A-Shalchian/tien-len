@@ -179,10 +179,11 @@ function PlayerCard({ data, me }) {
 }
 
 function Stat({ label, value }) {
+  const { num } = useLang();
   return (
     <div className="pf-stat">
       <dt>{label}</dt>
-      <dd>{value}</dd>
+      <dd>{num(value)}</dd>
     </div>
   );
 }
@@ -221,7 +222,7 @@ function SessionGroup({ session }) {
       <button className="pf-session-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="pf-session-title">
           <span className="st-strong">{session.name}</span>
-          <span className="st-small st-muted">{session.players.join(', ')}</span>
+          <span className="st-small st-muted">{session.players.join(t(', '))}</span>
           <span className="st-small st-muted">
             {session.lastPlayedAt
               ? t('Last played {date}', { date: formatDateTime(locale, session.lastPlayedAt) })
@@ -259,7 +260,7 @@ function SessionGroup({ session }) {
 }
 
 function GameCard({ game, number }) {
-  const { t, locale } = useLang();
+  const { t, locale, num } = useLang();
   const hasChips = game.players.some((p) => p.chips !== null);
   const person = (name) => (name === DELETED_ACCOUNT ? t(DELETED_ACCOUNT) : name);
   const events = gameEvents(t, game.data);
@@ -293,8 +294,8 @@ function GameCard({ game, number }) {
               <td className="st-left">
                 {p.userId && !p.isMe ? <a className="st-link" href={`/u/${p.userId}`}>{p.name}</a> : p.name}
               </td>
-              <td className={tone(p.points)}>{formatDelta(p.points)}</td>
-              {hasChips && <td className={tone(p.chips)}>{p.chips === null ? '-' : formatDelta(p.chips)}</td>}
+              <td className={tone(p.points)}>{num(formatDelta(p.points))}</td>
+              {hasChips && <td className={tone(p.chips)}>{num(p.chips === null ? '-' : formatDelta(p.chips))}</td>}
             </tr>
           ))}
         </tbody>
@@ -310,7 +311,7 @@ function GameCard({ game, number }) {
 }
 
 function OnlineHands({ hands }) {
-  const { t, locale } = useLang();
+  const { t, locale, num } = useLang();
   if (!hands.length) return <p className="st-lead">{t('No Quick Match hands yet.')}</p>;
   return (
     <ul className="pf-session-grid">
@@ -337,8 +338,8 @@ function OnlineHands({ hands }) {
                   <tr key={i} className={p.isMe ? 'pf-target' : ''}>
                     <td className="st-left st-muted">{p.place ? placeName(t, p.place) : '-'}</td>
                     <td className="st-left">{p.name}</td>
-                    <td className={tone(p.points)}>{formatDelta(p.points)}</td>
-                    <td className={tone(p.chips)}>{formatDelta(p.chips)}</td>
+                    <td className={tone(p.points)}>{num(formatDelta(p.points))}</td>
+                    <td className={tone(p.chips)}>{num(formatDelta(p.chips))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -356,7 +357,7 @@ function OnlineHands({ hands }) {
 }
 
 function ChipHistory({ rows }) {
-  const { t, locale } = useLang();
+  const { t, locale, num } = useLang();
   if (!rows?.length) return <p className="st-lead">{t('No chip movements yet.')}</p>;
   return (
     <section className="st-card">
@@ -373,7 +374,7 @@ function ChipHistory({ rows }) {
             <tr key={i}>
               <td className="st-left st-small st-muted">{formatDateTime(locale, r.created_at, true)}</td>
               <td className="st-left">{t(REASONS[r.reason] || r.reason)}</td>
-              <td className={r.amount > 0 ? 'st-pos' : 'st-neg'}>{formatDelta(r.amount)}</td>
+              <td className={r.amount > 0 ? 'st-pos' : 'st-neg'}>{num(formatDelta(r.amount))}</td>
             </tr>
           ))}
         </tbody>

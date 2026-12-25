@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import vi, { viPatterns } from './vi.js';
-import { splitPath, isPublicPath, langFromUrl, localePath } from './routes.js';
+import { loadBook, showNumber, translate } from './books.js';
+import { LANGS, splitPath, isPublicPath, langFromUrl, localePath } from './routes.js';
 
 const STORAGE_KEY = 'tienlen-lang';
 const LangContext = createContext(null);
@@ -13,44 +13,36 @@ function saveLang(lang) {
   }
 }
 
-function initialLang(pathname) {
+export function pickLang(pathname) {
   const fromUrl = langFromUrl(pathname);
   if (fromUrl) return fromUrl;
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'en' || saved === 'vi') return saved;
+    if (LANGS[saved]) return saved;
   } catch {
     return 'en';
   }
-  return navigator.language?.toLowerCase().startsWith('vi') ? 'vi' : 'en';
+  const wanted = navigator.language?.toLowerCase().split('-')[0];
+  return LANGS[wanted] ? wanted : 'en';
 }
 
-function fill(text, vars) {
-  if (!vars) return text;
-  return text.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? String(vars[key]) : match));
-}
-
-export function translate(lang, text, vars) {
-  if (typeof text !== 'string') return text;
-  if (lang !== 'vi') return fill(text, vars);
-  if (vi[text] !== undefined) return fill(vi[text], vars);
-  for (const [pattern, replacement] of viPatterns) {
-    if (pattern.test(text)) return text.replace(pattern, replacement);
-  }
-  return fill(text, vars);
+export function markPage(lang) {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = LANGS[lang].dir;
 }
 
 export function LanguageProvider({ pathname = window.location.pathname, children }) {
-  const [lang, setLangState] = useState(() => initialLang(pathname));
+  const [lang, setLangState] = useState(() => pickLang(pathname));
   const { path } = splitPath(pathname);
 
-  const setLang = useCallback((next) => {
+  const setLang = useCallback(async (next) => {
     saveLang(next);
     const { path } = splitPath(window.location.pathname);
     if (isPublicPath(path)) {
       window.location.assign(localePath(path, next) + window.location.search + window.location.hash);
       return;
     }
+    await loadBook(next);
     setLangState(next);
   }, []);
 
@@ -59,15 +51,14 @@ export function LanguageProvider({ pathname = window.location.pathname, children
     if (fromUrl) saveLang(fromUrl);
   }, [pathname]);
 
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
+  useEffect(() => markPage(lang), [lang]);
 
   const value = useMemo(() => ({
     lang,
     setLang,
-    locale: lang === 'vi' ? 'vi-VN' : 'en-US',
+    locale: LANGS[lang].locale,
     t: (text, vars) => translate(lang, text, vars),
+    num: (value) => showNumber(lang, value),
     href: (target) => localePath(target, lang),
     path,
   }), [lang, setLang, path]);

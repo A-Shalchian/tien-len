@@ -124,7 +124,7 @@ export function ChatPanel({ chat, seats, you, group = seats.length === 4, tableR
         <input
           ref={inputRef}
           value={text}
-          dir="auto"
+          dir={text ? 'auto' : undefined}
           maxLength={MAX_CHAT_CHARS}
           enterKeyHint="send"
           autoComplete="off"

@@ -111,7 +111,7 @@ export function useNames(seats) {
 }
 
 function Score({ view, seats, room }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { nameOf, sideOf } = useNames(seats);
   const us = teamOf(view.you);
   const short = (team) => (seats.length === 4 ? `${nameOf(team)} + ${nameOf(team + 2)}` : nameOf(team));
@@ -119,7 +119,7 @@ function Score({ view, seats, room }) {
     <p className="hk-scores hk-watch-scores" style={{ maxWidth: room }} aria-label={t('{a} {n}, {b} {m}, first to {target}', { a: sideOf(us), n: view.scores[us], b: sideOf(1 - us), m: view.scores[1 - us], target: view.target })}>
       {[us, 1 - us].map((team) => (
         <span key={team} className="hk-watch-side">
-          <span><em>{short(team)}</em><b>{view.scores[team]}</b><i>/{view.target}</i></span>
+          <span><em>{short(team)}</em><b>{num(view.scores[team])}</b><i>/{num(view.target)}</i></span>
           <Pips won={view.tricks[team]} />
         </span>
       ))}
@@ -189,7 +189,7 @@ function Teams({ seats, you }) {
 }
 
 function Result({ view, seats }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { sideOf } = useNames(seats);
   const { result, scores } = view;
   const name = sideOf(result.winner);
@@ -197,7 +197,7 @@ function Result({ view, seats }) {
   return (
     <div className="hk-watch-result" role="status">
       <h2>{over ? t('{name} won the match', { name }) : t('{name} won the hand', { name })}</h2>
-      <p className="hk-score-line"><b>{scores[result.winner]}</b><span>{t('first to {n}', { n: view.target })}</span><b>{scores[1 - result.winner]}</b></p>
+      <p className="hk-score-line"><b>{num(scores[result.winner])}</b><span>{t('first to {n}', { n: view.target })}</span><b>{num(scores[1 - result.winner])}</b></p>
       <p className="hk-note">
         {t('Tricks {a} to {b}', { a: result.tricks[result.winner], b: result.tricks[1 - result.winner] })} · {t('+{n} points', { n: result.points })}
       </p>

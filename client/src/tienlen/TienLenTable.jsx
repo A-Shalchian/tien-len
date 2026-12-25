@@ -14,6 +14,7 @@ import { flyChips } from './chips.js';
 import { NOTICE_MS } from './timing.js';
 import { savedSort, saveCloth, saveDeck, saveSort } from './prefs.js';
 import Moment, { MOMENT_STAYS } from './Moment.jsx';
+import TvPanel, { TvIcon } from '../hokm/TvPanel.jsx';
 import LookSheet from './LookSheet.jsx';
 import { Ask, Paused, Plate, Result, ResetVote } from './panels.jsx';
 import './sounds.js';
@@ -60,6 +61,7 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
   const [cloth, setCloth] = useState(view.cloth);
   const [moment, setMoment] = useState(null);
   const [gains, setGains] = useState(null);
+  const [tv, setTv] = useState(first.data.tv ?? { count: 0, off: false });
   const [toast, setToast] = useState(null);
   const [paused, setPaused] = useState(null);
   const [nextAt, setNextAt] = useState(null);
@@ -123,6 +125,7 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
     let halted = false;
     let alertDue = false;
     let pauseTimer;
+    let watched = first.data.tv ?? { count: 0, off: false };
     let momentTimer;
     const queue = [];
     const popTimers = new Set();
@@ -255,7 +258,15 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
       if (scene.ready) run();
     };
 
+    const takeTv = (now) => {
+      if (now.off !== watched.off) tell(now.off ? 'Watching is off for this table' : 'Screens can watch this table');
+      else if (now.count > watched.count) tell('A TV is watching');
+      watched = now;
+      setTv(now);
+    };
+
     const handlers = {
+      tv: takeTv,
       paused: (data) => {
         halted = true;
         clearTimeout(pauseTimer);
@@ -333,6 +344,7 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
     };
 
     const unlisten = feed.listen(({ event, data, at }) => {
+      if (data.tv) takeTv(data.tv);
       const step = readMessage(known, event, data);
       if (step) onStep(step, at);
       else handlers[event]?.(data);
@@ -450,11 +462,23 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
         <Plate key={id} seat={newest.seats[id] ?? seats[id]} view={view} place={places[id]} deadline={deadline} gain={gains?.[id]} showCount={view.phase === 'play'} />
       ))}
 
-      {!view.ranked && (
-        <button type="button" className="hk-icon tl-reset" disabled={Boolean(paused) || view.phase !== 'play'} onClick={() => setAsking('reset')} aria-label={t('Reset this hand')}>
-          <Icon><path d="M4.5 5v5h5M5 10a8 8 0 1 1-.6 5" /></Icon>
+      <div className="tl-corner">
+        <button
+          type="button"
+          className={`hk-icon hk-tv-button ${tv.count > 0 ? 'hk-tv-on' : ''}`}
+          aria-expanded={sheet === 'tv'}
+          onClick={() => openSheet('tv')}
+          aria-label={tv.count > 0 ? t('TV is watching. Screens: {n}', { n: tv.count }) : t('Watch on a TV')}
+        >
+          <TvIcon />
+          {tv.count > 0 && <b>{tv.count}</b>}
         </button>
-      )}
+        {!view.ranked && (
+          <button type="button" className="hk-icon" disabled={Boolean(paused) || view.phase !== 'play'} onClick={() => setAsking('reset')} aria-label={t('Reset this hand')}>
+            <Icon><path d="M4.5 5v5h5M5 10a8 8 0 1 1-.6 5" /></Icon>
+          </button>
+        )}
+      </div>
 
       <div className="hk-tools">
         {friend && (
@@ -505,13 +529,13 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
       {pops.map(({ key, p, id }) => seats[p] && <EmotePop key={key} id={id} place={places[p]} name={seats[p].name} />)}
       {friend && bubble && <ChatBubble key={bubble.id} message={bubble} name={seats[bubble.p]?.name ?? bubble.name} named={players.length > 2} onOpen={() => setSheet('chat')} />}
       {friend && sheet === 'chat' && <ChatPanel chat={chat} seats={seats} you={you} group tableRef={rootRef} onClose={() => setSheet(null)} />}
-      {(sheet === 'look' || sheet === 'emotes') && (
+      {['look', 'emotes', 'tv'].includes(sheet) && (
         <>
           <button type="button" className="hk-shade" onClick={() => setSheet(null)} aria-label={t('Close')} />
           <div className="hk-sheet">
-            {sheet === 'emotes'
-              ? <EmoteSheet game="tienlen" onSend={(emoteId) => { setSheet(null); socket.emit('emote', { emoteId }); }} />
-              : <LookSheet deck={deck} cloth={cloth} onDeck={(id) => pickLook('deck', id)} onCloth={(id) => pickLook('cloth', id)} />}
+            {sheet === 'emotes' && <EmoteSheet game="tienlen" onSend={(emoteId) => { setSheet(null); socket.emit('emote', { emoteId }); }} />}
+            {sheet === 'look' && <LookSheet deck={deck} cloth={cloth} onDeck={(id) => pickLook('deck', id)} onCloth={(id) => pickLook('cloth', id)} />}
+            {sheet === 'tv' && <TvPanel code={view.code} tv={tv} onSwitch={(off) => socket.emit('tv', { off })} />}
           </div>
         </>
       )}

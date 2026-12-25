@@ -48,7 +48,7 @@ function Choice({ legend, options, value, onPick, disabled = () => false, label 
 
 function Waiting({ waiting, socket, onLeave }) {
   const { t } = useLang();
-  const { seats, you, host, maxPlayers, roomCode, stake } = waiting;
+  const { seats, you, host, maxPlayers, roomCode, stake, tv } = waiting;
   const [copied, setCopied] = useState(false);
   const hosting = you === host;
   const free = maxPlayers - seats.length;
@@ -101,6 +101,7 @@ function Waiting({ waiting, socket, onLeave }) {
         <button type="button" className="hk-btn" disabled={Boolean(away)} onClick={() => start(true)}>{t('Fill the seats with bots')}</button>
       )}
       <p className="hk-note" role="status">{note}</p>
+      {!tv?.off && <p className="hk-note">{t('To watch on a TV, open {link} there and type the code.', { link: `${window.location.host}/tv` })}</p>}
       <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{hosting ? t('Close table') : t('Leave table')}</button>
     </div>
   );
@@ -340,6 +341,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
         <p>{t('Rooms use practice chips. Nothing is saved.')}</p>
       </details>
       {browsing && <a className="hk-rules-link" href={href('/rules')}>{t('Full Tiến Lên rules')}</a>}
+      {browsing && <a className="hk-rules-link" href={href('/tv')}>{t('Watch on a TV')}</a>}
       {browsing && <SiteFooter />}
     </div>
   );

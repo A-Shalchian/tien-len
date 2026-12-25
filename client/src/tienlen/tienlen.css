@@ -159,7 +159,7 @@
 .tl-stake { align-items: center; }
 .tl-stake span { max-width: none; }
 
-.tl-table .tl-reset { position: absolute; right: 10px; top: calc(max(8px, env(safe-area-inset-top)) + 54px); }
+.tl-corner { position: absolute; display: flex; gap: 8px; right: 10px; top: calc(max(8px, env(safe-area-inset-top)) + 54px); }
 .tl-table .hk-plate-left, .tl-table .hk-plate-right { top: calc(max(250px, 41%) - 10vh - 70px); max-width: 44%; padding: 3px 10px; }
 .tl-table .hk-pop-left, .tl-table .hk-pop-right { background: var(--hk-sheet); }
 .tl-table .hk-bubble { top: max(6px, env(safe-area-inset-top)); left: 56px; right: 108px; z-index: 2; width: fit-content; max-width: 320px; margin: 0 auto; }
@@ -333,7 +333,8 @@
   .tl-table .hk-top .hk-icon:last-child { margin-left: auto; }
   .tl-table .hk-icon-sound { position: absolute; right: 0; top: 104px; }
   .tl-table .hk-plate-them { left: auto; right: calc(50% + 64px); top: 8px; max-width: calc(50% - 126px); }
-  .tl-table .tl-reset { top: 60px; }
+  .tl-corner { top: 60px; }
+  .tl-corner .hk-tv-button { position: fixed; left: 10px; top: 60px; }
   .tl-table .hk-plate-left, .tl-table .hk-plate-right { top: calc(38% - 10vh - 49px); max-width: 24%; transform: none; }
   .tl-table .hk-plate-left { left: calc(50% - min(31%, 330px) - 70px); }
   .tl-table .hk-plate-right { right: calc(50% - min(31%, 330px) - 70px); }

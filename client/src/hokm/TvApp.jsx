@@ -7,10 +7,16 @@ import { useAwake, useIdle } from './useScreen.js';
 import './hokm.css';
 import './watch.css';
 import '../tienlen/tienlen.css';
+import '../pasur/pasur.css';
 
 const TvTable = lazy(() => import('./TvTable.jsx'));
 const TienLenTv = lazy(() => import('../tienlen/TvTable.jsx'));
+const PasurTv = lazy(() => import('../pasur/TvTable.jsx'));
 const QrCode = lazy(() => import('./QrCode.jsx'));
+
+const TABLES = { tienlen: TienLenTv, pasur: PasurTv };
+const LOOKS = { tienlen: 'tl-lobby', pasur: 'ps-lobby' };
+const LINKS = { tienlen: 'room', pasur: 'pasur' };
 
 const TV_PATH = /^\/tv\/([A-Z0-9]{4})$/i;
 const codeFromUrl = () => globalThis.location?.pathname.match(TV_PATH)?.[1].toUpperCase() || null;
@@ -19,10 +25,9 @@ function Seats({ table, idle, onLeave }) {
   const { t } = useLang();
   useAwake();
   const { game, code, seats, size } = table;
-  const tienLen = game === 'tienlen';
-  const link = `${window.location.origin}/${tienLen ? 'room' : 'hokm'}/${code}`;
+  const link = `${window.location.origin}/${LINKS[game] ?? 'hokm'}/${code}`;
   return (
-    <div className={`hk-table hk-tv-wait ${tienLen ? 'tl-lobby' : ''} ${idle ? 'hk-tv-idle' : ''}`}>
+    <div className={`hk-table hk-tv-wait ${LOOKS[game] ?? ''} ${idle ? 'hk-tv-idle' : ''}`}>
       <div className="hk-tv-seats">
         <h1>{t('Waiting for players')}</h1>
         <p className="hk-label">{t('Table code')}</p>
@@ -43,7 +48,8 @@ function Seats({ table, idle, onLeave }) {
 
 function Watching(props) {
   useAwake();
-  return props.first.game === 'tienlen' ? <TienLenTv {...props} /> : <TvTable {...props} />;
+  const Table = TABLES[props.first.game] ?? TvTable;
+  return <Table {...props} />;
 }
 
 export default function TvApp() {
@@ -145,10 +151,11 @@ export default function TvApp() {
       <ul className="hk-tv-facts">
         <li>{t('Players find the code under the TV button at their table.')}</li>
         <li>{t('The TV shows the table and the score. Hands stay hidden until the hand is over.')}</li>
-        <li>{t('Works for Tiến Lên and Hokm. No account needed.')}</li>
+        <li>{t('Works for Tiến Lên, Hokm and Pasur. No account needed.')}</li>
       </ul>
       <a className="hk-rules-link" href={href('/play')}>{t('Play Tiến Lên')}</a>
       <a className="hk-rules-link" href={href('/hokm')}>{t('Play Hokm')}</a>
+      <a className="hk-rules-link" href={href('/pasur')}>{t('Play Pasur')}</a>
       <SiteFooter />
     </div>
   );

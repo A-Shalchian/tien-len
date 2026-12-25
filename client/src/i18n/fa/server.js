@@ -1,4 +1,7 @@
 export default {
+  'Everyone else is away.': 'هیچ‌کس دیگری سر میز نیست.',
+  'The others are away.': 'بقیه نیستند.',
+  'Give them a moment to say it.': 'کمی صبر کن تا خودش بگوید.',
   'Something went wrong on the server. Try again.': 'سرور به مشکل خورد. دوباره امتحان کن.',
   "You're offline. Check your connection.": 'آفلاین هستی. اینترنتت را چک کن.',
   'Request failed': 'درخواست انجام نشد',

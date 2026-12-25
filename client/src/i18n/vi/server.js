@@ -1,4 +1,7 @@
 export default {
+  'Everyone else is away.': 'Mọi người khác đang vắng mặt.',
+  'The others are away.': 'Những người khác đang vắng mặt.',
+  'Give them a moment to say it.': 'Chờ họ một chút để họ kịp hô.',
   'Something went wrong on the server. Try again.': 'Máy chủ bị lỗi. Thử lại nhé.',
   "You're offline. Check your connection.": 'Bạn đang mất mạng. Kiểm tra kết nối nhé.',
   'Request failed': 'Yêu cầu không thành công',

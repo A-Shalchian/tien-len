@@ -28,7 +28,7 @@
 :root[dir='rtl'] .hk-table :is(
   .hk-name, .hk-note, .hk-prompt, .hk-result, .hk-watch-result, .hk-chat, .hk-bubble, .hk-sheet, .hk-pick,
   .hk-layout, .hk-toast, .hk-effect, .hk-draw-note, .hk-tv-note, .hk-tv-status, .hk-teams, .hk-stock,
-  .hk-watch-stock, .hk-aim, .hk-btn, .tl-stake, .hk-choice, .hk-double, .hk-panel, .hk-tv-seats, .tl-moment, .tl-buttons, .tc-tooltip
+  .hk-watch-stock, .hk-aim, .hk-btn, .tl-stake, .hk-choice, .hk-double, .hk-panel, .hk-tv-seats, .tl-moment, .tl-buttons, .ps-row, .ps-moment, .tc-tooltip
 ) {
   direction: rtl;
 }

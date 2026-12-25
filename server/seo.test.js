@@ -270,7 +270,7 @@ test('pasur pages and table links have their own title and preview image', async
   for (const p of ['/pasur', '/vi/pasur', '/fa/pasur', '/pasur/rules', '/vi/pasur/rules', '/fa/pasur/rules']) {
     const html = await (await get(p)).text();
     assert.doesNotMatch(html, /noindex/, p);
-    assert.match(html, /<title>[^<]*Pasur[^<]*پاسور/, p);
+    assert.match(html, /<title>[^<]*پاسور/, p);
     assert.ok(html.includes(`<meta property="og:image" content="${ORIGIN}/og-pasur.png" />`), p);
     assert.match(html, /<meta property="og:site_name" content="Pasur" \/>/, p);
   }

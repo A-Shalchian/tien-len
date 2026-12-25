@@ -88,13 +88,13 @@
 .ps-table .ps-result { width: min(420px, calc(100% - 24px)); max-height: calc(100% - 16px); overflow-y: auto; padding: 18px 16px 14px; }
 .ps-count { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
 .ps-count th, .ps-count td { padding: 5px 4px; text-align: center; }
-.ps-count tr > :first-child { width: 34%; text-align: left; }
+.ps-count tr > :first-child { width: 34%; text-align: start; }
 .ps-count thead th { color: var(--hk-paper); font-size: 0.88rem; }
 .ps-count thead span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ps-count tbody th { color: var(--hk-soft); font-size: 0.9rem; font-weight: 400; }
 .ps-count tbody td { color: var(--hk-hint); }
 .ps-count .ps-got { color: var(--hk-paper); font-weight: 700; }
-.ps-count small { margin-right: 6px; padding: 1px 6px; border-radius: 999px; background: rgb(var(--hk-tint) / 0.16); color: var(--hk-soft); font-size: 0.72rem; font-weight: 400; }
+.ps-count small { margin-inline-end: 6px; padding: 1px 6px; border-radius: 999px; background: rgb(var(--hk-tint) / 0.16); color: var(--hk-soft); font-size: 0.72rem; font-weight: 400; }
 .ps-count tbody tr, .ps-count tfoot tr { animation: ps-count 0.3s calc(var(--at) * 0.09s + 0.2s) ease-out backwards; }
 .ps-count tfoot tr:first-child > * { border-top: 1px solid var(--hk-line); }
 .ps-count tfoot { font-weight: 700; }

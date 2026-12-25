@@ -28,11 +28,11 @@ const GLOSSARY = [
 ];
 
 export default function PasurRules() {
-  const { t, href } = useLang();
+  const { t, href, lang } = useLang();
   return (
     <div className="lp lp-pasur">
       <article className="lp-page">
-        <h1 className="lp-h2 lp-legal-title">{t('How to play Pasur')} <span lang="fa" dir="rtl">پاسور</span></h1>
+        <h1 className="lp-h2 lp-legal-title">{t('How to play Pasur')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">پاسور</span></>}</h1>
         <p className="lp-lead">
           {t('Pasur is a Persian card game where you pick up cards that add up to 11. These are the rules for two, three and four players. You can play all of them here.')}
         </p>
@@ -108,7 +108,7 @@ export default function PasurRules() {
           <dl className="rl-glossary">
             {GLOSSARY.map(([term, persian, meaning]) => (
               <div key={term}>
-                <dt>{term} <span lang="fa" dir="rtl">{persian}</span></dt>
+                <dt>{lang === 'fa' ? persian : <>{term} <span lang="fa" dir="rtl">{persian}</span></>}</dt>
                 <dd>{t(meaning)}</dd>
               </div>
             ))}

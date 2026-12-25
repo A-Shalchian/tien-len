@@ -298,7 +298,6 @@ export default {
   'Open this page on the big screen and type the table code. Everyone in the room can follow the game.': 'Mở trang này trên màn hình lớn rồi nhập mã bàn. Cả phòng cùng theo dõi được ván bài.',
   'Players find the code under the TV button at their table.': 'Người chơi xem mã ở nút TV trong bàn của mình.',
   'The TV shows the table and the score. Hands stay hidden until the hand is over.': 'TV hiện bàn chơi và điểm số. Bài trên tay được giấu đến khi hết ván.',
-  'Works for Tiến Lên and Hokm. No account needed.': 'Dùng được cho Tiến Lên và Hokm. Không cần tài khoản.',
   'Turn sound on': 'Bật âm thanh',
   'Turn sound off': 'Tắt âm thanh',
   'This browser cannot draw the table': 'Trình duyệt này không hiển thị được bàn chơi',

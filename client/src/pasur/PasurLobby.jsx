@@ -95,7 +95,7 @@ function Waiting({ waiting, socket, onLeave }) {
   const share = async () => {
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Pasur', text: t('Play me at Pasur'), url: link });
+        await navigator.share({ title: t('Pasur'), text: t('Play me at Pasur'), url: link });
         return;
       }
       await navigator.clipboard.writeText(link);
@@ -129,7 +129,7 @@ function Waiting({ waiting, socket, onLeave }) {
 }
 
 export default function PasurLobby({ socket, online, invite, waiting, error, onLeave, onError }) {
-  const { t, href } = useLang();
+  const { t, num, href, lang } = useLang();
   const [name, setName] = useState('');
   const [account, setAccount] = useState(null);
   const [target, setTarget] = useState(TARGETS[0]);
@@ -163,7 +163,7 @@ export default function PasurLobby({ socket, online, invite, waiting, error, onL
   ) : (
     <label className="hk-field">
       <span className="hk-label">{t('Your name')}</span>
-      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="nickname" placeholder="Player" />
+      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="nickname" placeholder={t('Player')} />
     </label>
   );
 
@@ -185,7 +185,7 @@ export default function PasurLobby({ socket, online, invite, waiting, error, onL
         <fieldset className="hk-field hk-targets">
           <legend className="hk-label">{t('Players')}</legend>
           {SIZES.map((n) => (
-            <button key={n} type="button" aria-pressed={players === n} onClick={() => setPlayers(n)}>{n === 4 ? t('2 vs 2') : n}</button>
+            <button key={n} type="button" aria-pressed={players === n} onClick={() => setPlayers(n)}>{n === 4 ? t('2 vs 2') : num(n)}</button>
           ))}
         </fieldset>
         <fieldset className="hk-field hk-targets">
@@ -224,7 +224,7 @@ export default function PasurLobby({ socket, online, invite, waiting, error, onL
     <div className="hk-lobby ps-lobby">
       <header className="hk-title">
         <Fan />
-        <h1>Pasur <span lang="fa" dir="rtl">پاسور</span></h1>
+        <h1>{t('Pasur')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">پاسور</span></>}</h1>
         <p className="hk-note">{t('The Persian game of making 11, for 2, 3 or 4 players. Also called Chahar Barg or Haft Khaj.')}</p>
       </header>
       {error && <p className="hk-error" role="alert">{error}</p>}

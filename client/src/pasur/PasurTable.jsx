@@ -29,7 +29,7 @@ const beforeDeal = (view, scores) => ({ ...view, phase: 'intro', turn: null, sur
 const Icon = ({ children }) => <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
 
 export default function PasurTable({ socket, first, chat, online, onLeave }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const tableRef = useRef(null);
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
@@ -386,7 +386,7 @@ export default function PasurTable({ socket, first, chat, online, onLeave }) {
           aria-label={tv.count > 0 ? t('TV is watching. Screens: {n}', { n: tv.count }) : t('Watch on a TV')}
         >
           <TvIcon />
-          {tv.count > 0 && <b>{tv.count}</b>}
+          {tv.count > 0 && <b>{num(tv.count)}</b>}
         </button>
         <button type="button" className="hk-icon" onClick={toggleSound} aria-pressed={quiet} aria-label={quiet ? t('Turn sound on') : t('Turn sound off')}>
           <Icon><path d="M4 9v6h4l5 4V5L8 9Z" />{quiet ? <path d="m17 9 5 6m0-6-5 6" /> : <path d="M17 9a4 4 0 0 1 0 6m2.5-9a8 8 0 0 1 0 12" />}</Icon>
@@ -400,7 +400,7 @@ export default function PasurTable({ socket, first, chat, online, onLeave }) {
         {friend && (
           <button type="button" className="hk-icon" aria-expanded={sheet === 'chat'} onClick={() => openSheet('chat')} aria-label={unread ? t('Chat, {n} new', { n: unread }) : t('Chat')}>
             <Icon><path d="M12 4c5 0 9 3.2 9 7.4s-4 7.4-9 7.4a11 11 0 0 1-3-.4L4.6 20.5l.9-3.7C4 15.4 3 13.5 3 11.4 3 7.2 7 4 12 4Z" /></Icon>
-            {unread > 0 && <b className="hk-unread">{unread > 99 ? '99+' : unread}</b>}
+            {unread > 0 && <b className="hk-unread">{num(unread > 99 ? '99+' : unread)}</b>}
           </button>
         )}
         <button type="button" className="hk-icon" disabled={Boolean(paused) || !['play', 'moving'].includes(view.phase)} onClick={() => setAsking(true)} aria-label={t('Reset this hand')}><Icon><path d="M4.5 5v5h5M5 10a8 8 0 1 1-.6 5" /></Icon></button>
@@ -426,7 +426,7 @@ export default function PasurTable({ socket, first, chat, online, onLeave }) {
                     onClick={() => play(choice.card, cards)}
                     onPointerEnter={(e) => e.pointerType === 'mouse' && point(cards)}
                     onFocus={() => point(cards)}
-                    aria-label={t('Take {cards}', { cards: cards.map((c) => cardName(c, t)).join(', ') })}
+                    aria-label={t('Take {cards}', { cards: cards.map((c) => cardName(c, t)).join(t(', ')) })}
                   >
                     {cards.map((card) => <MiniCard key={card.id} card={card} />)}
                   </button>
@@ -443,7 +443,7 @@ export default function PasurTable({ socket, first, chat, online, onLeave }) {
           {sortHand(view.hand).map((card) => (
             <button key={card.id} type="button" aria-pressed={choice?.card.id === card.id} onClick={() => tapHand(card)}>{cardName(card, t)}</button>
           ))}
-          <p>{t('On the table')}: {view.table.map((card) => cardName(card, t)).join(', ')}</p>
+          <p>{t('On the table')}: {view.table.map((card) => cardName(card, t)).join(t(', '))}</p>
         </div>
       )}
 

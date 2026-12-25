@@ -1,4 +1,8 @@
 export default {
+  'Closed Pasur table {code}': 'میز پاسور {code} را بست',
+  'Pasur matches finished': 'بازی‌های تمام‌شدهٔ پاسور',
+  '3 players': '۳ نفره',
+  '4 players': '۴ نفره',
   Admin: 'مدیریت',
   'This page is only for admins.': 'این صفحه فقط برای ادمین‌هاست.',
   'Updated {time}': 'به‌روز شده در {time}',
@@ -63,7 +67,6 @@ export default {
   'Paused. Tap anywhere to go on.': 'متوقف شده. برای ادامه هر جا را بزن.',
   'People online': 'افراد آنلاین',
   '{n} at a table': '{n} نفر سر میز',
-  '{a} Tiến Lên, {b} Hokm': '{a} تین لن، {b} حکم',
   'Games today': 'بازی‌های امروز',
   'Closed Hokm table {code}': 'بستن میز حکم {code}',
   Chaos: 'آشوب',

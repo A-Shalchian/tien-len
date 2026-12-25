@@ -20,8 +20,8 @@ export default {
   'when a Hokm match ends and at least one player was signed in, we store the cards, every move, the score, the date and the name each player used at the table. Chat is never part of a replay. If nobody at the table was signed in, no replay is stored.':
     'وقتی یک بازی حکم تمام می‌شود و حداقل یک بازیکن وارد شده بوده، کارت‌ها، همهٔ حرکت‌ها، امتیاز، تاریخ و اسمی را که هر بازیکن سر میز داشته نگه می‌داریم. چت هیچ وقت در بازپخش نیست. اگر هیچ کس وارد نشده باشد، بازپخشی ذخیره نمی‌شود.',
   'Tables can be watched.': 'میزها را می‌شود تماشا کرد.',
-  'Anyone with the code of a Tiến Lên or Hokm table can watch it on another screen and see the names, the cards on the table, the score or chips and the emotes, but not the chat. Hands show only when a hand is over. Players see when a screen is watching and can turn it off.':
-    'هر کس کد یک میز تین لن یا حکم را داشته باشد می‌تواند آن را در یک صفحهٔ دیگر تماشا کند و اسم‌ها، کارت‌های روی میز، امتیاز یا ژتون و شکلک‌ها را ببیند، ولی چت را نه. دست بازیکن‌ها فقط بعد از پایان دیده می‌شود. بازیکن‌ها می‌بینند که کسی تماشا می‌کند و می‌توانند آن را خاموش کنند.',
+  'Anyone with the code of a table can watch it on another screen and see the names, the cards on the table, the score or chips and the emotes, but not the chat. Hands show only when a hand is over. Players see when a screen is watching and can turn it off.':
+    'هر کس کد یک میز را داشته باشد می‌تواند آن را در یک صفحهٔ دیگر تماشا کند و اسم‌ها، کارت‌های روی میز، امتیاز یا ژتون و شکلک‌ها را ببیند، ولی چت را نه. دست بازیکن‌ها فقط بعد از پایان دیده می‌شود. بازیکن‌ها می‌بینند که کسی تماشا می‌کند و می‌توانند آن را خاموش کنند.',
   'Hokm replays are listed only for their players.': 'بازپخش‌های حکم فقط در فهرست بازیکن‌های خودش است.',
   'Any player of a match can share its link. Anyone who has the link and is signed in can watch the match and see the names used at the table.':
     'هر بازیکن یک بازی می‌تواند لینکش را بفرستد. هر کس لینک را داشته و وارد شده باشد می‌تواند بازی را تماشا کند و اسم‌های سر میز را ببیند.',

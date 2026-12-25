@@ -338,7 +338,6 @@ export default {
   'Players find the code under the TV button at their table.': 'بازیکن‌ها کد را زیر دکمهٔ تلویزیون سر میزشان پیدا می‌کنند.',
   'The TV shows the table and the score. Hands stay hidden until the hand is over.':
     'تلویزیون میز و امتیازها را نشان می‌دهد. دست بازیکن‌ها تا آخر دور پنهان است.',
-  'Works for Tiến Lên and Hokm. No account needed.': 'برای تین لن و حکم. حساب لازم نیست.',
   'Turn sound on': 'روشن کردن صدا',
   'Turn sound off': 'خاموش کردن صدا',
   'This browser cannot draw the table': 'این مرورگر نمی‌تواند میز را نشان بدهد',

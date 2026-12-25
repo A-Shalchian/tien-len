@@ -7,6 +7,7 @@ import profile from './fa/profile.js';
 import game from './fa/game.js';
 import admin from './fa/admin.js';
 import hokm from './fa/hokm.js';
+import pasur from './fa/pasur.js';
 import tienlen from './fa/tienlen.js';
 import server, { patterns as serverPatterns } from './fa/server.js';
 import { keepCardsReadable } from './digits.js';
@@ -15,6 +16,7 @@ export const patterns = serverPatterns.map(([pattern, line]) => [pattern, keepCa
 
 const lines = {
   ...hokm,
+  ...pasur,
   ...tienlen,
   ...server,
   ...landing,

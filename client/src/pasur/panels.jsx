@@ -19,7 +19,7 @@ const ROWS = [
 export const cardName = (card, t) => t('{rank} of {suit}', { rank: card.rank, suit: t(SUIT_NAMES[card.suit]) });
 
 export function Plate({ seat, view, p, spot, watching, deadline, budget }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const mine = !watching && p === view.you;
   const active = view.turn === p;
   const side = sideOf(p, view.players);
@@ -36,8 +36,8 @@ export function Plate({ seat, view, p, spot, watching, deadline, budget }) {
       <div className="ps-who">
         <span className="hk-name"><span>{mine ? t('You') : seat.name}</span>{status && <em>{status}</em>}</span>
         <span className="ps-row">
-          <b role="img" aria-label={t('{n} points', { n: view.scores[side] })}>{view.scores[side]}</b>
-          {surs > 0 && <span className="ps-surs" key={surs}>{narrow ? `+${surs * SUR_POINTS}` : surs === 1 ? t('1 sur') : t('{n} surs', { n: surs })}</span>}
+          <b role="img" aria-label={t('{n} points', { n: view.scores[side] })}>{num(view.scores[side])}</b>
+          {surs > 0 && <span className="ps-surs" key={surs}>{narrow ? num(`+${surs * SUR_POINTS}`) : surs === 1 ? t('1 sur') : t('{n} surs', { n: surs })}</span>}
         </span>
       </div>
       {active && <Timer deadline={deadline} total={budget || TURN_MS} mine={mine} urgentAt={5} />}
@@ -50,7 +50,7 @@ export function MiniCard({ card }) {
 }
 
 export function Count({ view, seats, you }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const { rows } = view.result;
   const sides = Array.from({ length: sidesIn(view.players) }, (_, side) => side);
   const best = Math.max(...rows.map((row) => row.total));
@@ -67,14 +67,14 @@ export function Count({ view, seats, you }) {
             {sides.map((side) => {
               const got = points(rows[side]);
               const many = amount?.(rows[side]);
-              return <td key={side} className={got > 0 ? 'ps-got' : ''}>{many > 0 && <small>{many}</small>}{got}</td>;
+              return <td key={side} className={got > 0 ? 'ps-got' : ''}>{many > 0 && <small>{num(many)}</small>}{num(got)}</td>;
             })}
           </tr>
         ))}
       </tbody>
       <tfoot>
-        <tr style={{ '--at': 6 }}><th scope="row">{t('This hand')}</th>{sides.map((side) => <td key={side} className={rows[side].total === best ? 'ps-best' : ''}>+{rows[side].total}</td>)}</tr>
-        <tr style={{ '--at': 7 }}><th scope="row">{t('Score')}</th>{sides.map((side) => <td key={side}>{view.scores[side]}</td>)}</tr>
+        <tr style={{ '--at': 6 }}><th scope="row">{t('This hand')}</th>{sides.map((side) => <td key={side} className={rows[side].total === best ? 'ps-best' : ''}>{num(`+${rows[side].total}`)}</td>)}</tr>
+        <tr style={{ '--at': 7 }}><th scope="row">{t('Score')}</th>{sides.map((side) => <td key={side}>{num(view.scores[side])}</td>)}</tr>
       </tfoot>
     </table>
   );
@@ -91,7 +91,7 @@ export function resultTitle(t, { view, seats, you }) {
 }
 
 export function Result({ view, seats, deadline, onReady, onLeave }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const left = useSecondsLeft(deadline);
   const over = view.phase === 'matchOver';
   const won = over && view.result.winner === sideOf(view.you, view.players);
@@ -103,7 +103,7 @@ export function Result({ view, seats, deadline, onReady, onLeave }) {
       <Count view={view} seats={seats} you={view.you} />
       <button type="button" className="hk-btn hk-btn-main" disabled={ready} onClick={onReady}>
         {ready ? t('Waiting for the others') : over ? t('Play again') : t('Next hand')}
-        {left !== null && !over && ` (${left})`}
+        {left !== null && !over && ` (${num(left)})`}
       </button>
       {over && <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{t('Leave table')}</button>}
     </div>
@@ -111,7 +111,7 @@ export function Result({ view, seats, deadline, onReady, onLeave }) {
 }
 
 export function ResetVote({ vote, seats, you, onAgree, onRefuse }) {
-  const { t } = useLang();
+  const { t, num } = useLang();
   const left = useSecondsLeft(vote.endsAt);
   const mine = vote.agreed.includes(you);
   const { name } = seats[vote.by];
@@ -123,7 +123,7 @@ export function ResetVote({ vote, seats, you, onAgree, onRefuse }) {
         <h2>{title}</h2>
         <p className="hk-note">{mine ? t('{n} of {m} agreed. Everyone has to.', { n: vote.agreed.length, m: voters }) : t('The cards are dealt again. The score stays.')}</p>
         {!mine && <button type="button" className="hk-btn hk-btn-main" onClick={onAgree}>{t('Reset')}</button>}
-        <button type="button" className="hk-btn" onClick={onRefuse}>{mine ? t('Cancel') : t('Keep playing')}{left !== null && ` (${left})`}</button>
+        <button type="button" className="hk-btn" onClick={onRefuse}>{mine ? t('Cancel') : t('Keep playing')}{left !== null && ` (${num(left)})`}</button>
       </div>
     </div>
   );

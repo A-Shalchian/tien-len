@@ -100,6 +100,8 @@ export default {
   'The name of the game. In Iran it is also a word for playing cards.': 'Tên của game. Ở Iran từ này cũng có nghĩa là bài lá.',
   'Another name for the game. It means four cards.': 'Tên khác của game. Nghĩa là bốn lá.',
   'Another name for the game. It means seven clubs.': 'Tên khác của game. Nghĩa là bảy lá chuồn.',
+  'Chahar Barg': 'Chahar Barg',
+  'Haft Khaj': 'Haft Khaj',
   'Clearing the table with one card.': 'Dùng một lá ăn sạch bàn.',
   'Play a card. If it makes 11 with cards on the table, you take them.': 'Đánh một lá. Nếu lá đó cộng với các lá trên bàn được 11, bạn ăn các lá đó.',
   'A jack takes everything except kings and queens. A king takes a king and a queen takes a queen.': 'J ăn tất cả trừ K và Q. K ăn K, Q ăn Q.',

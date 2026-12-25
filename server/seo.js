@@ -232,18 +232,18 @@ const PUBLIC_PAGES = {
     game: true,
     en: {
       name: 'Watch on a TV',
-      title: 'Watch Tiến Lên, Hokm or Pasur on your TV',
-      description: 'Put your Tiến Lên, Hokm or Pasur game on the big screen. Open this page on the TV, type the table code, and everyone in the room can follow the cards and the score.',
+      title: 'Watch Tiến Lên, Hokm, Pasur or 7 Khabis on your TV',
+      description: 'Put your card game on the big screen. Open this page on the TV, type the table code, and everyone in the room can follow the cards and the score.',
     },
     vi: {
       name: 'Xem trên TV',
-      title: 'Xem Tiến Lên, Hokm hoặc Pasur trên TV',
-      description: 'Đưa ván Tiến Lên, Hokm hoặc Pasur lên màn hình lớn. Mở trang này trên TV, nhập mã bàn, và cả phòng cùng theo dõi các lá bài đánh ra và tỉ số.',
+      title: 'Xem Tiến Lên, Hokm, Pasur hoặc 7 Khabis trên TV',
+      description: 'Đưa ván bài của bạn lên màn hình lớn. Mở trang này trên TV, nhập mã bàn, và cả phòng cùng theo dõi các lá bài đánh ra và tỉ số.',
     },
     fa: {
       name: 'تماشا در تلویزیون',
-      title: 'تماشای حکم، پاسور یا تین لن در تلویزیون',
-      description: 'بازی حکم، پاسور یا تین لن را روی صفحهٔ بزرگ ببین. این صفحه را در تلویزیون باز کن، کد میز را بزن و همهٔ جمع می‌توانند کارت‌ها و امتیاز را دنبال کنند.',
+      title: 'تماشای حکم، پاسور، هفت خبیث یا تین لن در تلویزیون',
+      description: 'بازی ورقتان را روی صفحهٔ بزرگ ببین. این صفحه را در تلویزیون باز کن، کد میز را بزن و همهٔ جمع می‌توانند کارت‌ها و امتیاز را دنبال کنند.',
     },
   },
   '/privacy': {
@@ -604,7 +604,7 @@ function llmsTxt(origin) {
     link('Pasur rules', '/pasur/rules', 'rules for 2, 3 and 4 players, how surs work and how points are counted'),
     link('Play 7 Khabis', '/khabis', 'the Persian card game for groups of 2 to 6, with friends or bots'),
     link('7 Khabis rules', '/khabis/rules', 'what every card does, the last card call, points and house rules'),
-    link('Watch on a TV', '/tv', 'type a table code to show a live Tiến Lên, Hokm or Pasur game on a big screen'),
+    link('Watch on a TV', '/tv', 'type a table code to show a live game on a big screen'),
     link('Score tracker', '/scores', 'keep score for Tiến Lên or Hokm played at the table'),
     link('Privacy policy', '/privacy'),
     link('Terms of use', '/terms'),

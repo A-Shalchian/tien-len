@@ -102,5 +102,5 @@ export default {
   'A jack takes everything except kings and queens. A king takes a king and a queen takes a queen.': 'سرباز همه چیز را برمی‌دارد، جز شاه و بی‌بی. شاه یک شاه و بی‌بی یک بی‌بی برمی‌دارد.',
   'Clear the table with one card and you get a sur, worth 5 points. A jack does not count.': 'اگر با یک کارت زمین را خالی کنی سور زده‌ای و ۵ امتیاز می‌گیری. سرباز حساب نیست.',
   'The first side to 62 points wins. It is also called Chahar Barg or Haft Khaj.': 'هر طرفی زودتر به ۶۲ امتیاز برسد برده. چهار برگ و هفت خاج هم می‌گویند.',
-  'Works for Tiến Lên, Hokm and Pasur. No account needed.': 'برای تین لن، حکم و پاسور. حساب لازم نیست.',
+  'Works for every game here. No account needed.': 'برای همهٔ بازی‌های اینجا. حساب لازم نیست.',
 };

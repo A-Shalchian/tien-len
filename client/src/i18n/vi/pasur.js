@@ -107,5 +107,5 @@ export default {
   'A jack takes everything except kings and queens. A king takes a king and a queen takes a queen.': 'J ăn tất cả trừ K và Q. K ăn K, Q ăn Q.',
   'Clear the table with one card and you get a sur, worth 5 points. A jack does not count.': 'Dùng một lá ăn sạch bàn là được một sur, 5 điểm. Dùng J thì không tính.',
   'The first side to 62 points wins. It is also called Chahar Barg or Haft Khaj.': 'Bên nào đạt 62 điểm trước thì thắng. Còn gọi là Chahar Barg hoặc Haft Khaj.',
-  'Works for Tiến Lên, Hokm and Pasur. No account needed.': 'Dùng được cho Tiến Lên, Hokm và Pasur. Không cần tài khoản.',
+  'Works for every game here. No account needed.': 'Dùng được cho mọi game ở đây. Không cần tài khoản.',
 };

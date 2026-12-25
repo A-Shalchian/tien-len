@@ -8,15 +8,17 @@ import './hokm.css';
 import './watch.css';
 import '../tienlen/tienlen.css';
 import '../pasur/pasur.css';
+import '../khabis/khabis.css';
 
 const TvTable = lazy(() => import('./TvTable.jsx'));
 const TienLenTv = lazy(() => import('../tienlen/TvTable.jsx'));
 const PasurTv = lazy(() => import('../pasur/TvTable.jsx'));
+const KhabisTv = lazy(() => import('../khabis/TvTable.jsx'));
 const QrCode = lazy(() => import('./QrCode.jsx'));
 
-const TABLES = { tienlen: TienLenTv, pasur: PasurTv };
-const LOOKS = { tienlen: 'tl-lobby', pasur: 'ps-lobby' };
-const LINKS = { tienlen: 'room', pasur: 'pasur' };
+const TABLES = { tienlen: TienLenTv, pasur: PasurTv, khabis: KhabisTv };
+const LOOKS = { tienlen: 'tl-lobby', pasur: 'ps-lobby', khabis: 'kb-lobby' };
+const LINKS = { tienlen: 'room', pasur: 'pasur', khabis: 'khabis' };
 
 const TV_PATH = /^\/tv\/([A-Z0-9]{4})$/i;
 const codeFromUrl = () => globalThis.location?.pathname.match(TV_PATH)?.[1].toUpperCase() || null;
@@ -151,11 +153,12 @@ export default function TvApp() {
       <ul className="hk-tv-facts">
         <li>{t('Players find the code under the TV button at their table.')}</li>
         <li>{t('The TV shows the table and the score. Hands stay hidden until the hand is over.')}</li>
-        <li>{t('Works for Tiến Lên, Hokm and Pasur. No account needed.')}</li>
+        <li>{t('Works for every game here. No account needed.')}</li>
       </ul>
       <a className="hk-rules-link" href={href('/play')}>{t('Play Tiến Lên')}</a>
       <a className="hk-rules-link" href={href('/hokm')}>{t('Play Hokm')}</a>
       <a className="hk-rules-link" href={href('/pasur')}>{t('Play Pasur')}</a>
+      <a className="hk-rules-link" href={href('/khabis')}>{t('Play 7 Khabis')}</a>
       <SiteFooter />
     </div>
   );

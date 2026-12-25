@@ -69,13 +69,19 @@ export const GAMES = [
     href: '/khabis',
     rules: '/khabis/rules',
     paths: ['/khabis'],
-    ready: false,
+    ready: true,
     text: 'Match the suit or the number, and make someone pick up cards with a 7. Fun with a big group.',
-    players: 'For groups',
+    players: '2 to 6 players',
     art: 'seven',
     colors: { back: '#4a1d5c', deep: '#1f0a28', accent: '#f2a03d' },
     cards: [['7', '♠'], ['7', '♥'], ['7', '♦']],
-    howTo: [],
+    howTo: [
+      'Everyone gets 7 cards. Play a card with the same suit or the same number as the top card.',
+      'After a 7, the next player takes 2 cards or plays a 7 and passes it on. Every 7 adds 2 more cards.',
+      'A 2 gives someone a card, an 8 plays again, a 10 turns the direction, an ace skips the next player and a jack names the suit.',
+      'Say "last card" when you have 1 card left. If someone catches you first, you take 1.',
+      'The first player without cards wins the hand.',
+    ],
   },
 ];
 

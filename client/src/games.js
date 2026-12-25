@@ -83,6 +83,26 @@ export const GAMES = [
       'The first player without cards wins the hand.',
     ],
   },
+  {
+    id: 'solitaire',
+    name: 'Solitaire',
+    href: '/solitaire',
+    rules: '/solitaire/rules',
+    paths: ['/solitaire'],
+    ready: true,
+    text: 'One FreeCell deal a day, the same for everyone. Be the fastest on the leaderboard.',
+    players: '1 player',
+    art: 'cells',
+    colors: { back: '#37552a', deep: '#15220f', accent: '#f0cd74' },
+    cards: [['A', '♠'], ['2', '♠'], ['3', '♠']],
+    howTo: [
+      'Build four piles from ace to king, one for each suit.',
+      'In the columns, a card goes on a card one higher in the other color. A red 6 goes on a black 7.',
+      'Four free cells hold one card each. Any card can go in an empty column.',
+      'Everyone gets the same deal, and it can always be won. A new one starts at midnight in Toronto.',
+      'Sign in to get a place on the leaderboard and to play as many random deals as you like.',
+    ],
+  },
 ];
 
 export const MAIN_GAMES = GAMES.filter((game) => game.main);

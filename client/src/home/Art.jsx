@@ -43,6 +43,11 @@ const SEVEN = {
   line: [36, 42, 80, 84].map((r) => star(7, r, r * 0.62)).join('') + dots(21, 74, 2.6) + circle(86) + circle(98),
 };
 
+const CELLS = {
+  fill: each(4, (t) => shape([at(16, t), at(34, t + 0.07), at(50, t), at(34, t - 0.07)])) + each(8, (t, gap) => star(4, 9, 4, ...xy(66, t + gap / 2))) + teeth(52, 88, 95),
+  line: circle(12) + each(8, (t) => circle(13, ...xy(66, t))) + [54, 57, 79, 82, 98].map((r) => circle(r)).join('') + dots(32, 85, 1.8),
+};
+
 const SUITS = {
   '♠': 'M12 1C9 6 2 9.5 2 15a4.7 4.7 0 0 0 8.6 2.7C10.4 20 9.5 21.5 8 23h8c-1.5-1.5-2.4-3-2.6-5.3A4.7 4.7 0 0 0 22 15C22 9.5 15 6 12 1Z',
   '♥': 'M12 22C6 16.5 1.5 13 1.5 7.8A5.3 5.3 0 0 1 12 5.5a5.3 5.3 0 0 1 10.5 2.3C22.5 13 18 16.5 12 22Z',
@@ -67,6 +72,7 @@ export function ArtSheet() {
       <Pattern id="hm-tile" art={TILE} />
       <Pattern id="hm-scales" art={SCALES} />
       <Pattern id="hm-seven" art={SEVEN} />
+      <Pattern id="hm-cells" art={CELLS} />
       {Object.entries(SUITS).map(([suit, d]) => (
         <symbol key={suit} id={SUIT_IDS[suit]} viewBox="0 0 24 24"><path d={d} fill="currentColor" /></symbol>
       ))}

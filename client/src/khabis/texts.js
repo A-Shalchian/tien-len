@@ -1,0 +1,28 @@
+import { limitOf } from './options.js';
+
+export const OPTION_TEXTS = {
+  end: { title: 'The game ends', labels: { 100: 'At 100 points', 200: 'At 200 points', last: 'One player left' } },
+  cards: { title: 'Cards at the start', labels: { 7: '7 cards', 5: '5 cards' } },
+  two: { title: 'A 2 gives a card from', labels: { deck: 'The deck', hand: 'Your hand' } },
+  eight: { title: 'Last card is an 8', labels: { more: 'Play on', win: 'You win' } },
+  call: { title: 'Say "last card"', labels: { on: 'Yes', off: 'No' } },
+};
+
+export const goalText = (t, options) => (options.end === 'last' ? t('Until one player is left') : t('To {n} points', { n: limitOf(options) }));
+
+export const CARD_TEXTS = [
+  ['7', 'The next player takes 2 cards, or plays a 7 and passes it on. Every 7 adds 2 more cards.'],
+  ['2', 'Pick a player. They take 1 card.'],
+  ['8', 'You play again. You cannot finish on an 8.'],
+  ['10', 'The direction turns around.'],
+  ['A', 'The next player is skipped.'],
+  ['J', 'Goes on any card except a waiting 7. You name the suit.'],
+];
+
+export const HOW_TO = [
+  'Everyone gets 7 cards. Play a card with the same suit or the same number as the top card.',
+  'Nothing fits? Take a card. If it fits, play it. If not, the next player goes.',
+  'Down to 1 card? Tap "Last card!" before someone catches you, or take 1 more.',
+  'First to play every card wins the hand. The others count the points left in their hand.',
+  'When someone reaches 100 points the game ends. The lowest score wins.',
+];

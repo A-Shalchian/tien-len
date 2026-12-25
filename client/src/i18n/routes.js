@@ -6,7 +6,7 @@ export const LANGS = {
 
 export const PREFIXED = Object.keys(LANGS).filter((code) => code !== 'en');
 
-export const PUBLIC_PATHS = ['/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/tv', '/privacy', '/terms'];
+export const PUBLIC_PATHS = ['/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/tv', '/privacy', '/terms'];
 
 const PREFIX = new RegExp(`^/(${PREFIXED.join('|')})(/.*)?$`);
 

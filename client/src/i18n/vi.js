@@ -9,6 +9,7 @@ import admin from './vi/admin.js';
 import hokm from './vi/hokm.js';
 import pasur from './vi/pasur.js';
 import tienlen from './vi/tienlen.js';
+import khabis from './vi/khabis.js';
 import server, { patterns } from './vi/server.js';
 
 export { patterns };
@@ -17,6 +18,7 @@ export default {
   ...hokm,
   ...pasur,
   ...tienlen,
+  ...khabis,
   ...server,
   ...landing,
   ...rules,

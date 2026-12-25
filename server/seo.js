@@ -7,9 +7,11 @@ const SITE = 'Tiến Lên';
 const HOKM = 'Hokm';
 const IMAGE = '/og-image.png';
 const PASUR = 'Pasur';
+const KHABIS = '7 Khabis';
 const BRANDS = {
   hokm: { name: HOKM, image: '/og-hokm.png', alt: 'Hokm title next to a fanned hand of four aces' },
   pasur: { name: PASUR, image: '/og-pasur.png', alt: 'Pasur title next to a 5, a 4 and a 2 that add up to 11' },
+  khabis: { name: KHABIS, image: '/og-khabis.png', alt: '7 Khabis title next to the four sevens' },
 };
 const PERSON_ID = `${AUTHOR.url}#person`;
 const ZOOMABLE_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
@@ -45,10 +47,15 @@ const PASUR_DESCRIPTION = {
   vi: 'Chơi Pasur (پاسور), game bài Ba Tư ghép tổng 11, còn gọi là Chahar Barg. Cho 2, 3 hoặc 4 người, chơi với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt.',
   fa: 'پاسور آنلاین رایگان (چهار برگ یا هفت خاج)، ۲ نفره، ۳ نفره و ۴ نفره. لینک میز را برای دوستانت بفرست یا با ربات بازی کن. در مرورگر گوشی و کامپیوتر، بدون دانلود.',
 };
+const KHABIS_DESCRIPTION = {
+  en: 'Play 7 Khabis (Haft Khabis, هفت خبیث), the Persian card game for groups. 2 to 6 players, with friends or bots. Free in your browser, no download.',
+  vi: 'Chơi 7 Khabis (Haft Khabis, هفت خبیث), game bài Ba Tư cho cả nhóm. 2 đến 6 người, chơi với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt, không cần tải về.',
+  fa: 'هفت خبیث آنلاین رایگان برای ۲ تا ۶ نفر. لینک میز را برای دوستانت بفرست یا با ربات بازی کن. در مرورگر گوشی و کامپیوتر، بدون دانلود و بدون ثبت‌نام.',
+};
 
 const PUBLIC_PAGES = {
   '/': {
-    data: (origin, lang) => [organization(origin), website(origin), tienLenGame(origin, lang), hokmGame(origin, lang), pasurGame(origin, lang)],
+    data: (origin, lang) => [organization(origin), website(origin), tienLenGame(origin, lang), hokmGame(origin, lang), pasurGame(origin, lang), khabisGame(origin, lang)],
     ...HOME,
   },
   '/play': {
@@ -182,6 +189,26 @@ const PUBLIC_PAGES = {
       description: 'آموزش بازی پاسور برای ۲، ۳ و ۴ نفر: چطور کارت‌هایی را که جمعشان ۱۱ می‌شود برداری، شاه و بی‌بی و سرباز چه برمی‌دارند، سور چیست و امتیاز چطور حساب می‌شود.',
     },
   },
+  '/khabis': {
+    game: true,
+    brand: 'khabis',
+    data: (origin, lang) => [website(origin), khabisGame(origin, lang)],
+    en: {
+      name: KHABIS,
+      title: 'Play 7 Khabis online (هفت خبیث) | Free for 2 to 6 players',
+      description: KHABIS_DESCRIPTION.en,
+    },
+    vi: {
+      name: KHABIS,
+      title: 'Chơi 7 Khabis online (هفت خبیث) | Game bài cho 2 đến 6 người',
+      description: KHABIS_DESCRIPTION.vi,
+    },
+    fa: {
+      name: 'هفت خبیث',
+      title: 'بازی هفت خبیث آنلاین | رایگان، ۲ تا ۶ نفره',
+      description: KHABIS_DESCRIPTION.fa,
+    },
+  },
   '/tv': {
     game: true,
     en: {
@@ -237,6 +264,13 @@ const PUBLIC_PAGES = {
 };
 
 const PRIVATE_PAGES = [
+  {
+    match: /^\/khabis\/([A-Z0-9]{4})$/i,
+    title: (code) => `Join 7 Khabis table ${code.toUpperCase()}`,
+    description: "You're invited to a game of 7 Khabis, the Persian card game for groups. Open the link to take a seat. Free in your browser.",
+    game: true,
+    brand: 'khabis',
+  },
   {
     match: /^\/pasur\/([A-Z0-9]{4})$/i,
     title: (code) => `Join Pasur table ${code.toUpperCase()}`,
@@ -296,6 +330,7 @@ const PRIVATE_PATHS = [
   /^\/hokm\/[A-Z0-9]{4}$/i,
   /^\/hokm\/replay\//,
   /^\/pasur\/[A-Z0-9]{4}$/i,
+  /^\/khabis\/[A-Z0-9]{4}$/i,
   /^\/tv\/./,
   /^\/scores\/./,
   /^\/api(\/|$)/,
@@ -419,6 +454,18 @@ function hokmGame(origin, lang) {
   });
 }
 
+function khabisGame(origin, lang) {
+  return cardGame(origin, {
+    '@id': `${origin}/khabis#game`,
+    name: KHABIS,
+    alternateName: ['هفت خبیث', 'Haft Khabis', 'Haft Khabees'],
+    url: `${origin}/khabis`,
+    description: KHABIS_DESCRIPTION[lang],
+    image: `${origin}${BRANDS.khabis.image}`,
+    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 6 },
+  });
+}
+
 function pasurGame(origin, lang) {
   return cardGame(origin, {
     '@id': `${origin}/pasur#game`,
@@ -523,7 +570,7 @@ function llmsTxt(origin) {
   return [
     `# ${SITE}`,
     '',
-    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, ${PASUR} (پاسور, Chahar Barg, Haft Khaj) for 2 to 4 players, and a score tracker for games played in person. The site is in English, Vietnamese and Persian.`,
+    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, ${PASUR} (پاسور, Chahar Barg, Haft Khaj) for 2 to 4 players, ${KHABIS} (هفت خبیث, Haft Khabis) for 2 to 6 players, and a score tracker for games played in person. The site is in English, Vietnamese and Persian.`,
     '',
     `Made by [${AUTHOR.name}](${AUTHOR.url}). [GitHub](${AUTHOR.github}), [LinkedIn](${AUTHOR.linkedin}).`,
     '',
@@ -536,6 +583,7 @@ function llmsTxt(origin) {
     link('Hokm rules', '/hokm/rules', 'rules for 4 player and 2 player Hokm with a glossary of Persian terms'),
     link('Play Pasur', '/pasur', 'the Persian card game of making 11, for 2, 3 or 4 players, with friends or bots'),
     link('Pasur rules', '/pasur/rules', 'rules for 2, 3 and 4 players, how surs work and how points are counted'),
+    link('Play 7 Khabis', '/khabis', 'the Persian card game for groups of 2 to 6, with friends or bots'),
     link('Watch on a TV', '/tv', 'type a table code to show a live Tiến Lên, Hokm or Pasur game on a big screen'),
     link('Score tracker', '/scores', 'keep score for Tiến Lên or Hokm played at the table'),
     link('Privacy policy', '/privacy'),
@@ -550,6 +598,7 @@ function llmsTxt(origin) {
     link('Luật Hokm', '/vi/hokm/rules'),
     link('Chơi Pasur', '/vi/pasur'),
     link('Luật Pasur', '/vi/pasur/rules'),
+    link('Chơi 7 Khabis', '/vi/khabis'),
     link('Xem trên TV', '/vi/tv'),
     link('Ghi điểm', '/vi/scores'),
     '',
@@ -560,6 +609,7 @@ function llmsTxt(origin) {
     link('قوانین حکم', '/fa/hokm/rules'),
     link('بازی پاسور', '/fa/pasur'),
     link('قوانین پاسور', '/fa/pasur/rules'),
+    link('بازی هفت خبیث', '/fa/khabis'),
     link('بازی تین لن', '/fa/play'),
     link('قوانین تین لن', '/fa/rules'),
     link('تماشا در تلویزیون', '/fa/tv'),

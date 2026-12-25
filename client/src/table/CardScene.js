@@ -141,6 +141,7 @@ export class CardScene {
     this.clock = performance.now();
     this.tickedAt = this.clock;
     this.frame = this.frame.bind(this);
+    this.pool = 52;
     this.lists = { stock: [], mine: [] };
   }
 
@@ -185,7 +186,7 @@ export class CardScene {
     this.scene.add(sun);
 
     const geometry = cardGeometry();
-    this.cards = Array.from({ length: 52 }, (_, i) => {
+    this.cards = Array.from({ length: this.pool }, (_, i) => {
       const { material, uniforms } = cardMaterial(atlas);
       const mesh = new Mesh(geometry, material);
       mesh.receiveShadow = true;
@@ -567,7 +568,7 @@ export class CardScene {
   async riffle(pace) {
     const deck = this.lists.stock;
     const [x, y] = this.deckAt();
-    const half = 26;
+    const half = deck.length / 2;
     const tilt = (side) => new Quaternion().setFromAxisAngle(SIDE, side * 0.24);
     const each = (fn) => Promise.all(deck.map((card, i) => fn(card, i % half, i < half ? -1 : 1, i)));
     playSound('sweep');
@@ -578,7 +579,7 @@ export class CardScene {
     for (let k = 0; k < half; k++) mixed.push(deck[k], deck[half + k]);
     await Promise.all(mixed.map((card, i) => {
       const side = i % 2 ? 1 : -1;
-      return this.move(card, this.onTable(x + side * 0.27, y, i), { ms: 170 * pace, delay: Math.floor(i / 2) * 15 * pace, by: ease.slam });
+      return this.move(card, this.onTable(x + side * 0.27, y, i), { ms: 170 * pace, delay: ((Math.floor(i / 2) * 390) / half) * pace, by: ease.slam });
     }));
     await Promise.all(mixed.map((card, i) => {
       const side = i % 2 ? 1 : -1;
@@ -586,7 +587,7 @@ export class CardScene {
     }));
     playSound('flick');
     this.lists.stock = mixed;
-    await Promise.all(mixed.map((card, i) => this.move(card, this.poseOf('stock', i, card), { ms: 170 * pace, delay: i * 1.5 * pace, by: ease.slam })));
+    await Promise.all(mixed.map((card, i) => this.move(card, this.poseOf('stock', i, card), { ms: 170 * pace, delay: ((i * 39) / half) * pace, by: ease.slam })));
     this.jolt(0.025);
   }
 }

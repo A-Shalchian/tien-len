@@ -9,6 +9,7 @@ import admin from './fa/admin.js';
 import hokm from './fa/hokm.js';
 import pasur from './fa/pasur.js';
 import tienlen from './fa/tienlen.js';
+import khabis from './fa/khabis.js';
 import server, { patterns as serverPatterns } from './fa/server.js';
 import { keepCardsReadable } from './digits.js';
 
@@ -18,6 +19,7 @@ const lines = {
   ...hokm,
   ...pasur,
   ...tienlen,
+  ...khabis,
   ...server,
   ...landing,
   ...rules,

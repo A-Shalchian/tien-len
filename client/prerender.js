@@ -15,6 +15,7 @@ const PAGES = {
   '/hokm/rules': 'src/pages/HokmRules.jsx',
   '/pasur': 'src/pasur/PasurApp.jsx',
   '/pasur/rules': 'src/pages/PasurRules.jsx',
+  '/khabis': 'src/khabis/KhabisApp.jsx',
   '/tv': 'src/hokm/TvApp.jsx',
   '/privacy': 'src/pages/Privacy.jsx',
   '/terms': 'src/pages/Terms.jsx',

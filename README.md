@@ -97,6 +97,17 @@ Open `/pasur` for Pasur (also called Chahar Barg or Haft Khaj), the Persian game
 - 4 players are always 2 teams. The host picks a partner.
 - Each move has 20 seconds. After that the game picks at random.
 
+## 7 Khabis
+
+Open `/khabis` for 7 Khabis (هفت خبیث), a Persian card game for 2 to 6 players, with friends or bots. Full rules are at `/khabis/rules`.
+
+- Match the suit or the number of the top card. If nothing fits, take 1 card.
+- 7: the next player takes 2 cards or plays a 7 and passes it on. Every 7 adds 2 more.
+- 2: pick a player who takes 1 card. 8: play again. 10: turn the direction. Ace: skip the next player. Jack: name the suit.
+- With 1 card left, say "last card". If someone catches you first, you take 1.
+- Cards left in your hand are points. The game ends at 100, and the lowest score wins.
+- The table can change the end of the game, the cards at the start, the 2, the last 8 and the last card call.
+
 ## Score tracker
 
 Open `/scores` to start a session with 2 to 4 players. After each game, enter the finish order and any penalties. The page keeps running totals, wins and game history with undo. For Hokm (1 vs 1 or 2 vs 2), tap the side that won each hand and mark a kot. The page counts hands, kots and matches.

@@ -44,8 +44,9 @@ const deps = {
   live: () => ({
     tienlen: { rooms: tables.tienlen.map((code) => ({ code })) },
     hokm: { rooms: tables.hokm.map((code) => ({ code })) },
+    pasur: { rooms: tables.pasur.map((code) => ({ code })) },
   }),
-  close: { tienlen: (code) => closed.push(`tienlen ${code}`), hokm: (code) => closed.push(`hokm ${code}`) },
+  close: { tienlen: (code) => closed.push(`tienlen ${code}`), hokm: (code) => closed.push(`hokm ${code}`), pasur: (code) => closed.push(`pasur ${code}`) },
   emotes: { list: () => [{ id: 'gg', status: 'approved' }], setStatus: async (id) => id === 'gg' },
   saveCounts: stats.flush,
 };
@@ -94,7 +95,7 @@ before(async () => {
 });
 
 beforeEach(async () => {
-  tables = { tienlen: ['ABCD'], hokm: ['WXYZ'] };
+  tables = { tienlen: ['ABCD'], hokm: ['WXYZ'], pasur: ['PQRS'] };
   closed.length = 0;
   await pool.query('delete from admin_log');
 });
@@ -117,7 +118,7 @@ async function refused(person, why) {
 test('the list of tested endpoints is complete', () => {
   assert.deepEqual(endpoints.map((e) => e.join(' ')).sort(), [
     'GET /emotes', 'GET /live', 'GET /overview', 'GET /users', 'GET /users/player',
-    'POST /chips', 'POST /emotes/player', 'POST /hokm/ABCD/close', 'POST /rooms/ABCD/close',
+    'POST /chips', 'POST /emotes/player', 'POST /hokm/ABCD/close', 'POST /pasur/ABCD/close', 'POST /rooms/ABCD/close',
   ]);
 });
 
@@ -169,8 +170,9 @@ test('closing a table in either game is logged', async () => {
   assert.equal((await owner('POST', '/rooms/abcd/close')).status, 200);
   assert.equal((await owner('POST', '/hokm/wxyz/close')).status, 200);
   assert.equal((await owner('POST', '/hokm/ABCD/close')).status, 404);
-  assert.deepEqual(closed, ['tienlen ABCD', 'hokm WXYZ']);
-  assert.deepEqual((await log()).map((r) => [r.admin_id, r.action, r.target]), [['owner', 'close-room', 'ABCD'], ['owner', 'close-hokm', 'WXYZ']]);
+  assert.equal((await owner('POST', '/pasur/pqrs/close')).status, 200);
+  assert.deepEqual(closed, ['tienlen ABCD', 'hokm WXYZ', 'pasur PQRS']);
+  assert.deepEqual((await log()).map((r) => [r.admin_id, r.action, r.target]), [['owner', 'close-room', 'ABCD'], ['owner', 'close-hokm', 'WXYZ'], ['owner', 'close-pasur', 'PQRS']]);
 });
 
 test('chip changes need a recent sign-in and are logged', async () => {
@@ -195,6 +197,7 @@ test('the overview counts games, limits, errors, movers and one-sided pairs', as
   for (let i = 0; i < 6; i++) await hand(`farm-${i}`, [['farmer', 100], ['feeder', -100]]);
   for (let i = 0; i < 6; i++) await hand(`fair-${i}`, [['player', i % 2 ? 100 : -100], ['friend', i % 2 ? -100 : 100]]);
   count('tienlen:room', 3);
+  count('pasur:3', 2);
   count('limit:api', 2);
   count('bytes', 4e9);
   countMatch('duel', ['player']);
@@ -212,6 +215,8 @@ test('the overview counts games, limits, errors, movers and one-sided pairs', as
   assert.deepEqual(body.games.tienlen.totals, [12, 3]);
   assert.deepEqual(body.games.tienlen.days.at(-1).counts, [12, 3]);
   assert.deepEqual(body.games.hokm.totals, [1, 1, 0]);
+  assert.deepEqual(body.games.pasur.totals, [0, 2, 0]);
+  assert.deepEqual(body.games.pasur.days.at(-1).counts, [0, 2, 0]);
   assert.equal(body.plan.data.level, 'warn');
   assert.ok(body.plan.database.used > 0);
   assert.deepEqual(body.health.blocked.api, { today: 2, week: 2, month: 2 });
@@ -237,7 +242,7 @@ test('the overview adds up visits, pages and where people came from', async () =
   const { visits } = (await owner('GET', '/overview')).body;
   assert.deepEqual(visits.views, views);
   assert.deepEqual(visits.visitors, { today: 3, week: 3, month: 8 });
-  assert.deepEqual(visits.pages.map((p) => p.page), ['home', 'tienlen', 'hokm', 'scores', 'tv', 'rules', 'other']);
+  assert.deepEqual(visits.pages.map((p) => p.page), ['home', 'tienlen', 'hokm', 'pasur', 'scores', 'tv', 'rules', 'other']);
   assert.deepEqual(visits.pages[0].visitors, { today: 3, week: 3, month: 3 });
   assert.deepEqual(visits.sources.map((s) => [s.site, s.month]), [['reddit.com', 2], ['other', 1]]);
   assert.deepEqual([visits.viewDays.length, visits.viewDays.at(-1).counts, visits.visitorDays.at(-11).counts], [30, [6], [5]]);

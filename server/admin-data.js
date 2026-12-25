@@ -61,7 +61,7 @@ async function games(db, days, counted) {
     all(db, `select (created_at at time zone 'utc')::date::text as day, 'quick' as kind, count(*) as count
              from online_hands where created_at > now() - interval '31 days' group by 1`),
     all(db, `select name, sum(count)::bigint as total from site_counts
-             where name in ('tienlen:room', 'hokm:duel', 'hokm:teams', 'hokm:chaos') group by name`),
+             where name in ('tienlen:room', 'hokm:duel', 'hokm:teams', 'hokm:chaos', 'pasur:2', 'pasur:3', 'pasur:4') group by name`),
     all(db, `select case when s.rules ->> 'game' = 'hokm' then 'hokm' else 'tienlen' end as game, count(*)::int as sessions,
                     coalesce(sum(g.games), 0)::int as games, coalesce(sum(g.week), 0)::int as games_week
              from tracker_sessions s
@@ -91,6 +91,10 @@ async function games(db, days, counted) {
     hokm: {
       days: series(days, kinds, ['hokm:duel', 'hokm:teams', 'hokm:chaos']),
       totals: ['duel', 'teams', 'chaos'].map((kind) => total[`hokm:${kind}`] || 0),
+    },
+    pasur: {
+      days: series(days, kinds, ['pasur:2', 'pasur:3', 'pasur:4']),
+      totals: [2, 3, 4].map((players) => total[`pasur:${players}`] || 0),
     },
     tracker: {
       days: series(days, trackerDays, ['tienlen', 'hokm']),
@@ -315,16 +319,17 @@ export async function playerDetails(db, id) {
 
 const MEMORY_LIMIT = 512 * 1024 * 1024;
 
-export function liveView({ game, hokm, version }) {
+export function liveView({ game, hokm, pasur, version }) {
   const { rooms, queues, connections } = game.live();
-  const tables = hokm.live();
   const seated = (list) => list.flatMap((room) => room.players).filter((p) => !p.isBot && !p.away).length;
+  const listed = (tables) => ({ rooms: tables, people: seated(tables) });
   const { rss } = process.memoryUsage();
   return {
     at: new Date().toISOString(),
     connections,
     tienlen: { rooms, queues, people: seated(rooms) },
-    hokm: { rooms: tables, people: seated(tables) },
+    hokm: listed(hokm.live()),
+    pasur: listed(pasur.live()),
     server: {
       version,
       startedAt: new Date(Date.now() - process.uptime() * 1000).toISOString(),

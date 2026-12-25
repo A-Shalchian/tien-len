@@ -11,6 +11,7 @@ import { auth, getUser, getUserFromHeaders, publicName } from './auth.js';
 import { getBalance, recordOnlineHand } from './chips.js';
 import { createGameServer, MAX_MESSAGE_BYTES } from './game-server.js';
 import { createHokmServer } from './hokm/server.js';
+import { createPasurServer } from './pasur/server.js';
 import { createScreens } from './screens.js';
 import { createReplayRouter } from './hokm/replay-routes.js';
 import { saveReplay } from './hokm/replays.js';
@@ -85,11 +86,13 @@ const emotes = createEmoteStore(pool);
 const CLOSED_BY_ADMIN = 'An admin closed this room.';
 let game;
 let hokm;
+let pasur;
 app.use('/api/admin', createAdminRouter({
-  live: () => liveView({ game, hokm, version }),
+  live: () => liveView({ game, hokm, pasur, version }),
   close: {
     tienlen: (code) => game.closeRoomFor(code, CLOSED_BY_ADMIN),
     hokm: (code) => hokm.closeRoomFor(code, CLOSED_BY_ADMIN),
+    pasur: (code) => pasur.closeRoomFor(code, CLOSED_BY_ADMIN),
   },
   saveCounts,
   emotes,
@@ -133,14 +136,22 @@ hokm = createHokmServer(io, {
   screens,
   saveReplay,
 });
+pasur = createPasurServer(io, {
+  getUser: getUserFromHeaders,
+  loadPlayer,
+  isEmoteEnabled: (id) => emotes.isHokmEnabled(id),
+  version: pageVersion(clientDist),
+  store: createTableStore(pool, 'pasur_tables', site),
+  screens,
+});
 if (process.env.RENDER_SERVICE_ID) stats.start();
 let shuttingDown = false;
 process.on('SIGTERM', () => {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log('SIGTERM received, saving tables for the next server');
-  Promise.all([game.handOff(290000), hokm.handOff(290000)])
-    .then(([tienLen, hokmRooms]) => console.log(`Shutting down with ${tienLen.unfinished + hokmRooms.unfinished} unfinished hands`))
+  Promise.all([game, hokm, pasur].map((tables) => tables.handOff(290000)))
+    .then((all) => console.log(`Shutting down with ${all.reduce((sum, { unfinished }) => sum + unfinished, 0)} unfinished hands`))
     .catch((err) => console.error('Drain failed', err))
     .then(() => Promise.race([saveCounts(), new Promise((resolve) => setTimeout(resolve, 10000))]))
     .catch((err) => console.error('Could not save the counts', err))

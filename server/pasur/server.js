@@ -1,0 +1,901 @@
+import crypto from 'crypto';
+import { allow, isSpent, UPDATING } from '../game-server.js';
+import { sanitizeNickname, NO_ROOM } from '../rooms.js';
+import { clientIp, SLOW_DOWN } from '../security.js';
+import { count } from '../stats.js';
+import { CHAT_TOO_FAST, createAnnouncer, NO_PAUSES_LEFT, OPEN_PAUSES, OPEN_PAUSE_MS, pickListed } from '../open-tables.js';
+import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
+import { EMOJIS } from '../../client/src/hokm/emojis.js';
+import { CHAT_KEPT, cleanChat } from '../../client/src/hokm/chat.js';
+import { CORE_EMOTE_IDS } from '../../client/src/utils/emotes.js';
+import { animationMs, IDLE_TURN_MS, NEXT_HAND_MS, RESET_VOTE_MS, RESUME_MS, TURN_MS } from '../../client/src/pasur/timing.js';
+import { sideOf } from '../../client/src/pasur/rules.js';
+import { act, createMatch, eventFor, eventsForWatchers, randomAction, restoreMatch, startHand, startMatch, TARGETS, viewFor, viewForWatchers } from './engine.js';
+import { botAction } from './bot.js';
+import { createScreens } from '../screens.js';
+
+const MAX_ROOMS = 300;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const BOT_NAMES = ['Rostam', 'Shirin', 'Cyrus', 'Laleh', 'Babak', 'Yalda'];
+const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, addressRooms: 30, roomWindowMs: 10000, wrongCodes: 10, wrongCodeWindowMs: 60000, connections: 30, connectionWindowMs: 60000, openRooms: 25, chats: 20, chatWindowMs: 10000 };
+const ROOM_EVENTS = ['create', 'join'];
+const SIZES = [2, 3, 4];
+const MISSED_BEFORE_IDLE = 2;
+const SHOWN_TO_WATCHERS = ['seats', 'paused', 'resumed', 'agreed', 'deck', 'emote'];
+const EMOTE_COOLDOWN_MS = 800;
+const DECK_COOLDOWN_MS = 1000;
+const PAUSED = 'The game is paused';
+const ASK_AGAIN_MS = 30000;
+const ASKED_TOO_SOON = 'Wait a little before you ask again.';
+const NOBODY_TO_ASK = 'Everyone else is away.';
+const SOMEONE_AWAY = 'Wait for everyone to come back.';
+const OLD_PAGE = 'This page is out of date. Refresh it to play.';
+
+const asObject = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
+const token = (value) => (typeof value === 'string' && /^[\w-]{8,64}$/.test(value) ? value : null);
+const pick = (list) => list[crypto.randomInt(list.length)];
+
+export function createPasurServer(io, deps = {}) {
+  const nsp = io.of('/pasur');
+  const rooms = new Map();
+  const roomOfSocket = new Map();
+  const visitors = new Map();
+  const screens = deps.screens ?? createScreens(io);
+  const getUser = deps.getUser || (async () => null);
+  const loadPlayer = deps.loadPlayer || (async () => null);
+  const onError = deps.onError || ((err, where) => console.error(`Pasur ${where} failed`, err));
+  const limits = { ...LIMITS, ...deps.limits };
+  const version = deps.version ?? null;
+  const turnMs = deps.turnMs ?? TURN_MS;
+  const idleTurnMs = Math.min(turnMs, deps.idleTurnMs ?? IDLE_TURN_MS);
+  const resumeMs = deps.resumeMs ?? RESUME_MS;
+  const resetVoteMs = deps.resetVoteMs ?? RESET_VOTE_MS;
+  const askAgainMs = deps.askAgainMs ?? ASK_AGAIN_MS;
+  const isEmoteEnabled = deps.isEmoteEnabled || ((id) => CORE_EMOTE_IDS.includes(id));
+  const nextHandMs = deps.nextHandMs ?? NEXT_HAND_MS;
+  const animation = deps.animationMs ?? animationMs;
+  const botThinkMs = deps.botThinkMs ?? (() => 700 + Math.random() * 900);
+  const botTakeoverMs = deps.botTakeoverMs ?? 30000;
+  const emptyRoomMs = deps.emptyRoomMs ?? 120000;
+  const holdMs = deps.holdMs ?? 20000;
+  const store = deps.store ?? null;
+  const claimEveryMs = deps.claimEveryMs ?? 2000;
+  const claimForMs = deps.claimForMs ?? 300000;
+  const seeking = new Set();
+  const pausedRoomMs = deps.pausedRoomMs ?? 1800000;
+  const waitingRoomMs = deps.waitingRoomMs ?? 900000;
+  const timeoutSlackMs = deps.timeoutSlackMs ?? 500;
+  const openPauseMs = deps.openPauseMs ?? OPEN_PAUSE_MS;
+  let draining = false;
+  let handedOff = false;
+  let claiming = Boolean(store);
+  let claimNow = Promise.resolve();
+
+  function safely(where, fn) {
+    try {
+      fn();
+    } catch (err) {
+      onError(err, where);
+    }
+  }
+
+  function later(where, fn, ms) {
+    const timer = setTimeout(() => safely(where, fn), ms);
+    timer.unref?.();
+    return timer;
+  }
+
+  const isHere = (seat) => !seat.isBot && !seat.left && Boolean(seat.socketId);
+  const withStrangers = (room) => room.isPublic && room.seats.filter((s) => !s.isBot && !s.left).length > 1;
+
+  const openTables = () => pickListed([...rooms.values()].filter((room) => room.isPublic && !room.match && room.seats.length < room.size && isHere(room.seats[0])))
+    .map(({ code, seats, size, target }) => ({ code, host: seats[0].name, players: seats.length, size, target }));
+
+  const tellOpenTables = createAnnouncer(() => nsp.to('room-browser').emit('room-list', openTables()), deps.listEveryMs);
+  const handLive = (room) => Boolean(room.match) && room.match.turn !== null;
+
+  function newCode() {
+    let code;
+    do code = Array.from({ length: 4 }, () => pick([...CODE_CHARS])).join('');
+    while (screens.isTaken(code));
+    return code;
+  }
+
+  const openedFrom = (ip) => [...rooms.values()].filter((room) => room.openedFrom === ip).length;
+
+  function newSeat(socket, nickname) {
+    return {
+      name: sanitizeNickname(socket.data.name || nickname),
+      key: socket.data.key,
+      tab: socket.data.tab,
+      userId: socket.data.userId ?? null,
+      socketId: socket.id,
+      isBot: false,
+      left: false,
+      autoplay: false,
+      ready: false,
+      missed: 0,
+    };
+  }
+
+  const newBot = (name) => ({ name, isBot: true, socketId: null, left: false, autoplay: false, ready: false });
+
+  function seatInfo(room) {
+    return room.seats.map((s) => ({ name: s.name, isBot: s.isBot, away: !s.isBot && !isHere(s), ready: s.ready }));
+  }
+
+  function payload(room, p, events) {
+    return {
+      code: room.code,
+      seats: seatInfo(room),
+      view: viewFor(room.match, p),
+      events: events.map((e) => eventFor(e, p)),
+      deck: room.deck,
+      paused: pauseInfo(room),
+      ...clock(room),
+      tv: screens.info(room),
+    };
+  }
+
+  function watchPayload(room, events = []) {
+    const { code, target, size, match, deck } = room;
+    const table = { game: 'pasur', code, target, size, seats: seatInfo(room), deck };
+    if (!match) return table;
+    return { ...table, view: viewForWatchers(match), events: eventsForWatchers(events), paused: pauseInfo(room), ...clock(room) };
+  }
+
+  function tellTv(room) {
+    for (const seat of room.seats) emitTo(seat, 'tv', screens.info(room));
+  }
+
+  function pauseInfo({ paused }) {
+    if (!paused?.until) return paused;
+    const { until, ...rest } = paused;
+    return { ...rest, msLeft: Math.max(0, until - Date.now()) };
+  }
+
+  function clock(room) {
+    return { msLeft: room.deadline ? Math.max(0, room.deadline - Date.now()) : null, budget: room.budget };
+  }
+
+  function emitTo(seat, event, data) {
+    if (isHere(seat)) nsp.to(seat.socketId).emit(event, data);
+  }
+
+  function broadcast(room, event, data) {
+    for (const seat of room.seats) emitTo(seat, event, data);
+    if (SHOWN_TO_WATCHERS.includes(event)) screens.send(room, event, data);
+  }
+
+  function closeRoom(room, reason) {
+    clearTimeout(room.timer);
+    clearTimeout(room.emptyTimer);
+    clearTimeout(room.holdTimer);
+    clearTimeout(room.pauseTimer);
+    for (const seat of room.seats) {
+      clearTimeout(seat.awayTimer);
+      if (reason) emitTo(seat, 'closed', { reason });
+      if (seat.socketId) roomOfSocket.delete(seat.socketId);
+    }
+    screens.drop(room, reason);
+    rooms.delete(room.code);
+    if (room.isPublic) tellOpenTables();
+  }
+
+  function push(room, events) {
+    const delayMs = animation(events);
+    if (events.some((e) => e.t === 'hand' && e.matchOver)) count(`pasur:${room.size}`);
+    schedule(room, delayMs);
+    room.seats.forEach((seat, p) => emitTo(seat, 'update', payload(room, p, events)));
+    screens.send(room, 'watch', () => watchPayload(room, events));
+    botReact(room, events, delayMs);
+  }
+
+  const tasks = {
+    'next hand': (room) => nextHand(room),
+    'bot turn': (room) => botTurn(room),
+    'turn timeout': (room) => timeOut(room),
+    'close for update': (room) => closeRoom(room, UPDATING),
+  };
+
+  function arm(room, task, ms) {
+    clearTimeout(room.timer);
+    room.pending = { task, at: Date.now() + ms };
+    room.timer = later(task, () => {
+      room.pending = null;
+      tasks[task](room);
+    }, ms);
+  }
+
+  function freeze(room) {
+    clearTimeout(room.timer);
+    const now = Date.now();
+    room.frozen = {
+      pending: room.pending && { task: room.pending.task, left: Math.max(0, room.pending.at - now) },
+      deadline: room.deadline && Math.max(0, room.deadline - now),
+    };
+    room.pending = null;
+    room.deadline = null;
+  }
+
+  function unpause(room) {
+    const { pending, deadline } = room.frozen;
+    clearTimeout(room.pauseTimer);
+    if (room.paused?.vote) room.seats[room.paused.by].askAgainAt = Date.now() + askAgainMs;
+    room.paused = null;
+    room.holding = false;
+    room.frozen = null;
+    clearTimeout(room.holdTimer);
+    if (deadline !== null) room.deadline = Date.now() + deadline + resumeMs;
+    if (pending) arm(room, pending.task, pending.left + resumeMs);
+    broadcast(room, 'resumed', { waitMs: resumeMs, ...clock(room) });
+  }
+
+  function schedule(room, delayMs) {
+    setClock(room, delayMs);
+    if (room.paused || room.holding) freeze(room);
+  }
+
+  function setClock(room, delayMs) {
+    clearTimeout(room.timer);
+    room.pending = null;
+    room.deadline = null;
+    room.budget = null;
+    const { match } = room;
+    if (match.phase === 'matchOver' || match.phase === 'handOver') {
+      for (const seat of room.seats) seat.ready = seat.isBot || seat.left || seat.autoplay;
+      if (draining) {
+        arm(room, 'close for update', delayMs + 5000);
+      } else if (match.phase === 'handOver') {
+        room.budget = nextHandMs;
+        room.deadline = Date.now() + delayMs + nextHandMs;
+        arm(room, 'next hand', delayMs + nextHandMs);
+      }
+      return;
+    }
+    const seat = room.seats[match.turn];
+    if (seat.isBot || seat.autoplay) {
+      arm(room, 'bot turn', delayMs + botThinkMs());
+      return;
+    }
+    room.budget = seat.missed >= MISSED_BEFORE_IDLE ? idleTurnMs : turnMs;
+    room.deadline = Date.now() + delayMs + room.budget;
+    arm(room, 'turn timeout', delayMs + room.budget + timeoutSlackMs);
+  }
+
+  function botTurn(room) {
+    take(room, room.match.turn, botAction(room.match));
+  }
+
+  function timeOut(room) {
+    const p = room.match.turn;
+    room.seats[p].missed = (room.seats[p].missed ?? 0) + 1;
+    take(room, p, randomAction(room.match), true);
+  }
+
+  function botReact(room, events, delayMs) {
+    const bots = [...room.seats.keys()].filter((i) => room.seats[i].isBot);
+    if (bots.length === 0 || Math.random() < 0.55) return;
+    const p = pick(bots);
+    const last = events.at(-1);
+    const [{ sur, card, taken, p: by }] = events;
+    const mine = (seat) => sideOf(seat, room.size) === sideOf(p, room.size);
+    let emotes = null;
+    if (last.t === 'hand') {
+      const best = Math.max(...last.rows.map((row) => row.total));
+      emotes = last.rows[sideOf(p, room.size)].total === best ? ['😎', '👏'] : ['😭', '😡'];
+    } else if (sur?.count >= 0) emotes = mine(by) ? ['😎', '🔥'] : ['🤯', '😡', '💀'];
+    else if (card?.rank === 'J' && taken.length > 3) emotes = mine(by) ? ['😂', '😎'] : ['😭', '🤯'];
+    if (!emotes) return;
+    later('bot emote', () => {
+      if (rooms.has(room.code)) broadcast(room, 'emote', { p, id: pick(emotes) });
+    }, delayMs + 300);
+  }
+
+  function take(room, p, action, auto = false) {
+    if (room.paused) return PAUSED;
+    const { events, error } = act(room.match, p, action);
+    if (error) return error;
+    if (auto) events[0].auto = true;
+    push(room, events);
+    return null;
+  }
+
+  function nextHand(room) {
+    if (room.match.phase === 'matchOver') openMatch(room);
+    else if (room.match.phase === 'handOver') push(room, startHand(room.match));
+  }
+
+  function askReset(room, p) {
+    room.paused = { by: p, vote: true, agreed: [p], until: Date.now() + resetVoteMs };
+    freeze(room);
+    room.pauseTimer = later('reset vote', () => unpause(room), resetVoteMs);
+    broadcast(room, 'paused', pauseInfo(room));
+  }
+
+  function agreeReset(room, p) {
+    const { agreed } = room.paused;
+    if (agreed.includes(p)) return;
+    agreed.push(p);
+    if (room.seats.every((s, i) => !isHere(s) || agreed.includes(i))) resetHand(room);
+    else broadcast(room, 'agreed', { agreed });
+  }
+
+  function resetHand(room) {
+    clearTimeout(room.pauseTimer);
+    room.paused = null;
+    room.frozen = null;
+    const events = startHand(room.match, undefined, true);
+    events[0].reset = true;
+    push(room, events);
+  }
+
+  function begin(room) {
+    room.match = createMatch(room.target, room.size, room.surLimit);
+    if (room.isPublic) tellOpenTables();
+    openMatch(room);
+  }
+
+  function openMatch(room) {
+    for (const seat of room.seats) seat.pauses = 0;
+    push(room, startMatch(room.match));
+  }
+
+  function startIfReady(room) {
+    if (room.match || room.seats.length < room.size || (room.size > 2 && !room.isPublic)) return false;
+    if (!room.seats.every((s) => s.isBot || isHere(s))) return false;
+    startTable(room);
+    return true;
+  }
+
+  function startTable(room) {
+    const names = crypto.randomInt(BOT_NAMES.length);
+    const seats = Array.from({ length: room.size }, (_, p) => room.seats[p] || newBot(BOT_NAMES[(names + p) % BOT_NAMES.length]));
+    if (room.size === 4) [seats[2], seats[room.partner]] = [seats[room.partner], seats[2]];
+    room.seats = seats;
+    begin(room);
+  }
+
+  function tellWaiting(room) {
+    const data = { code: room.code, seats: seatInfo(room), target: room.target, size: room.size, partner: room.partner, surLimit: room.surLimit, isPublic: room.isPublic, tv: screens.info(room) };
+    if (room.isPublic) tellOpenTables();
+    room.seats.forEach((seat, you) => emitTo(seat, 'waiting', { ...data, you }));
+    screens.send(room, 'watch', () => watchPayload(room));
+  }
+
+  function tellSeats(room) {
+    broadcast(room, 'seats', { seats: seatInfo(room) });
+  }
+
+  function vacate(socket, left) {
+    const room = roomOfSocket.get(socket.id);
+    roomOfSocket.delete(socket.id);
+    const seat = room?.seats.find((s) => s.socketId === socket.id);
+    if (!seat || !rooms.has(room.code)) return;
+    seat.socketId = null;
+    seat.left = left;
+
+    if (!room.match) {
+      if (left && seat === room.seats[0]) closeRoom(room, 'The host closed this room.');
+      else if (left) {
+        const partner = room.seats[room.partner];
+        room.seats = room.seats.filter((s) => s !== seat);
+        room.partner = Math.max(1, room.seats.indexOf(partner));
+        tellWaiting(room);
+      } else {
+        expireWaiting(room);
+        tellWaiting(room);
+      }
+      return;
+    }
+
+    if (room.seats.every((s) => s.isBot || s.left)) {
+      closeRoom(room);
+      return;
+    }
+    if (room.paused?.vote) unpause(room);
+    tellSeats(room);
+    if (left) {
+      takeOver(room, seat);
+      release(room);
+    } else expectBack(room, seat);
+    expireEmpty(room);
+  }
+
+  function takeOver(room, seat) {
+    const p = room.seats.indexOf(seat);
+    seat.autoplay = true;
+    if (handLive(room) && room.match.turn === p) schedule(room, 0);
+    else if (!handLive(room)) markReady(room, p);
+  }
+
+  function expectBack(room, seat) {
+    clearTimeout(seat.awayTimer);
+    seat.awayTimer = later('bot takeover', () => takeOver(room, seat), botTakeoverMs);
+  }
+
+  function expireWaiting(room) {
+    clearTimeout(room.emptyTimer);
+    room.emptyTimer = later('waiting room expiry', () => {
+      if (!room.match) closeRoom(room, 'This room expired.');
+    }, waitingRoomMs);
+  }
+
+  function expireEmpty(room) {
+    if (room.seats.some(isHere)) return;
+    clearTimeout(room.emptyTimer);
+    room.emptyTimer = later('empty room', () => {
+      if (!room.seats.some(isHere)) closeRoom(room);
+    }, room.paused && !room.paused.until ? pausedRoomMs : emptyRoomMs);
+  }
+
+  function release(room, late = false) {
+    if (!room.holding || !rooms.has(room.code)) return;
+    if (late || room.seats.every((s) => s.isBot || s.left || isHere(s))) unpause(room);
+    else {
+      clearTimeout(room.holdTimer);
+      room.holdTimer = later('hold over', () => release(room, true), holdMs);
+    }
+  }
+
+  function markReady(room, p) {
+    room.seats[p].ready = true;
+    if (draining) return;
+    if (!room.paused && !room.holding && room.seats.every((s) => s.ready)) nextHand(room);
+    else tellSeats(room);
+  }
+
+  function ownSeat(room, socket) {
+    const { key, tab } = socket.data;
+    const open = room.seats.filter((s) => !s.isBot && !s.left);
+    return open.find((s) => tab && s.tab === tab) || open.find((s) => key && s.key === key && !s.socketId);
+  }
+
+  function resume(room, seat, socket) {
+    clearTimeout(seat.awayTimer);
+    clearTimeout(room.emptyTimer);
+    if (seat.socketId) roomOfSocket.delete(seat.socketId);
+    const wasAuto = seat.autoplay;
+    Object.assign(seat, { socketId: socket.id, tab: socket.data.tab, key: socket.data.key, userId: socket.data.userId ?? seat.userId ?? null, autoplay: false, missed: 0 });
+    roomOfSocket.set(socket.id, room);
+    if (!room.match) {
+      if (!startIfReady(room)) tellWaiting(room);
+      return;
+    }
+    const p = room.seats.indexOf(seat);
+    if (wasAuto && room.match.turn === p) schedule(room, 0);
+    emitTo(seat, 'update', { ...payload(room, p, []), chat: room.chat });
+    tellSeats(room);
+    release(room);
+  }
+
+  function findSeat(socket) {
+    let sameBrowser = null;
+    for (const room of rooms.values()) {
+      const seat = ownSeat(room, socket);
+      if (seat && seat.tab === socket.data.tab) return { room, seat };
+      if (seat && !sameBrowser) sameBrowser = { room, seat };
+    }
+    return sameBrowser;
+  }
+
+  function pack(room) {
+    if (room.match && !room.frozen) freeze(room);
+    const { code, createdAt, size, target, surLimit, partner, isPublic, deck, match, budget, paused, frozen, chat, tvOff } = room;
+    const seats = room.seats.map(({ name, key, tab, userId, isBot, left, autoplay, ready, pauses }) => ({ name, key, tab, userId, isBot, left, autoplay, ready, pauses }));
+    return { code, createdAt, size, target, surLimit, partner, isPublic, deck, match, budget, paused: paused?.until ? null : paused, frozen, chat, tvOff, seats };
+  }
+
+  function unpack(saved) {
+    const room = {
+      ...newRoom(),
+      ...saved,
+      code: screens.isTaken(saved.code) ? newCode() : saved.code,
+      deck: isDeck(saved.deck) ? saved.deck : DEFAULT_DECK,
+      match: saved.match && restoreMatch(saved.match),
+      holding: Boolean(saved.match) && !saved.paused,
+      seats: saved.seats.map((seat) => ({ ...seat, socketId: null })),
+    };
+    rooms.set(room.code, room);
+    if (!room.match) {
+      expireWaiting(room);
+      return;
+    }
+    for (const seat of room.seats) if (!seat.isBot && !seat.left) expectBack(room, seat);
+    expireEmpty(room);
+  }
+
+  async function claimTables() {
+    const saved = await store.claim();
+    for (const table of saved) safely('restore table', () => unpack(table));
+    if (saved.length === 0) return;
+    screens.claimed();
+    for (const socket of [...seeking]) {
+      if (roomOfSocket.has(socket.id)) seeking.delete(socket);
+      const mine = !roomOfSocket.has(socket.id) && findSeat(socket);
+      if (!mine) continue;
+      seeking.delete(socket);
+      resume(mine.room, mine.seat, socket);
+    }
+  }
+
+  async function keepClaiming() {
+    const until = Date.now() + claimForMs;
+    while (!handedOff && Date.now() < until) {
+      try {
+        claimNow = claimTables();
+        await claimNow;
+      } catch (err) {
+        onError(err, 'claim tables');
+      }
+      await new Promise((resolve) => setTimeout(resolve, claimEveryMs).unref?.());
+    }
+    claiming = false;
+    for (const socket of seeking) if (!roomOfSocket.has(socket.id)) socket.emit('rejoin-none');
+    seeking.clear();
+    screens.stopSeeking();
+  }
+
+  function newRoom() {
+    return {
+      code: null,
+      createdAt: Date.now(),
+      size: 2,
+      seats: [],
+      target: TARGETS[0],
+      surLimit: true,
+      partner: 1,
+      isPublic: false,
+      deck: DEFAULT_DECK,
+      match: null,
+      deadline: null,
+      budget: null,
+      pending: null,
+      paused: null,
+      frozen: null,
+      holding: false,
+      chat: [],
+      tvOff: false,
+    };
+  }
+
+  function leaveCurrent(socket) {
+    if (roomOfSocket.has(socket.id)) vacate(socket, true);
+  }
+
+  const seatOf = (room, socket) => room.seats.findIndex((s) => s.socketId === socket.id);
+
+  function cooling(socket, name, ms) {
+    const now = Date.now();
+    if (now - (socket.data[name] || 0) < ms) return true;
+    socket.data[name] = now;
+    return false;
+  }
+
+  const handlers = {
+    create(socket, { nickname, target, bot, players, surLimit, deck, isPublic }) {
+      if (draining) return socket.emit('problem', { error: UPDATING });
+      if (rooms.size >= MAX_ROOMS || openedFrom(socket.data.ip) >= limits.openRooms) return socket.emit('problem', { error: 'Too many rooms are open right now. Try again in a minute.' });
+      leaveCurrent(socket);
+      const open = isPublic === true && bot !== true;
+      const room = {
+        ...newRoom(),
+        code: newCode(),
+        seats: [newSeat(socket, nickname)],
+        target: TARGETS.includes(target) ? target : TARGETS[0],
+        size: SIZES.includes(players) ? players : 2,
+        surLimit: surLimit !== false,
+        isPublic: open,
+        tvOff: open,
+        deck: isDeck(deck) ? deck : DEFAULT_DECK,
+        openedFrom: socket.data.ip,
+      };
+      rooms.set(room.code, room);
+      roomOfSocket.set(socket.id, room);
+      if (bot === true) startTable(room);
+      else tellWaiting(room);
+      return undefined;
+    },
+
+    join(socket, { code, nickname }) {
+      const { ip } = socket.data;
+      if (isSpent(visitors.get(ip), 'wrongCodes', limits.wrongCodes)) {
+        count('limit:codes');
+        return socket.emit('problem', { error: SLOW_DOWN });
+      }
+      const room = rooms.get(typeof code === 'string' ? code.slice(0, 8).toUpperCase() : '');
+      if (!room) {
+        allowVisitor(ip, 'wrongCodes', limits.wrongCodes, limits.wrongCodeWindowMs);
+        return socket.emit('problem', { error: NO_ROOM });
+      }
+      if (roomOfSocket.get(socket.id) === room) return undefined;
+      const mine = ownSeat(room, socket);
+      if (!mine && draining) return socket.emit('problem', { error: UPDATING });
+      if (!mine && room.seats.length >= room.size) return socket.emit('problem', { error: 'Room is full' });
+      leaveCurrent(socket);
+      if (mine) return resume(room, mine, socket);
+      room.seats.push(newSeat(socket, nickname));
+      roomOfSocket.set(socket.id, room);
+      if (!startIfReady(room)) tellWaiting(room);
+      return undefined;
+    },
+
+    tv(socket, { off }) {
+      const room = roomOfSocket.get(socket.id);
+      if (room && screens.setOff(room, off)) tellTv(room);
+    },
+
+    start(socket) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room || room.match || room.size === 2 || seatOf(room, socket) !== 0) return undefined;
+      if (draining) return socket.emit('problem', { error: UPDATING });
+      if (!room.seats.every(isHere)) return socket.emit('problem', { error: SOMEONE_AWAY });
+      return startTable(room);
+    },
+
+    partner(socket, { seat }) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room || room.match || room.size !== 4 || seatOf(room, socket) !== 0) return;
+      if (!Number.isInteger(seat) || seat < 1 || seat >= room.seats.length || seat === room.partner) return;
+      room.partner = seat;
+      tellWaiting(room);
+    },
+
+    rejoin(socket, { playing }) {
+      if (roomOfSocket.has(socket.id)) return undefined;
+      const mine = findSeat(socket);
+      if (mine) return resume(mine.room, mine.seat, socket);
+      if (claiming) seeking.add(socket);
+      if (claiming && playing === true) return undefined;
+      return socket.emit('rejoin-none');
+    },
+
+    act(socket, action) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room?.match) return;
+      const p = seatOf(room, socket);
+      const error = take(room, p, action);
+      if (!error) room.seats[p].missed = 0;
+      if (error) socket.emit('rejected', { error, ...payload(room, p, []) });
+    },
+
+    ready(socket) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room?.match || room.paused || handLive(room)) return;
+      markReady(room, seatOf(room, socket));
+    },
+
+    pause(socket) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room?.match || room.paused || draining || room.match.phase === 'matchOver') return;
+      const by = seatOf(room, socket);
+      const limited = withStrangers(room);
+      if (limited && (room.seats[by].pauses ?? 0) >= OPEN_PAUSES) {
+        socket.emit('notice', { text: NO_PAUSES_LEFT });
+        return;
+      }
+      room.paused = { by, ...(limited && { until: Date.now() + openPauseMs }) };
+      room.holding = false;
+      clearTimeout(room.holdTimer);
+      if (!room.frozen) freeze(room);
+      if (limited) {
+        room.seats[by].pauses = (room.seats[by].pauses ?? 0) + 1;
+        room.pauseTimer = later('pause over', () => unpause(room), openPauseMs);
+      }
+      broadcast(room, 'paused', pauseInfo(room));
+    },
+
+    resume(socket) {
+      const room = roomOfSocket.get(socket.id);
+      if (room?.paused) unpause(room);
+    },
+
+    reset(socket, { agree }) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room?.match || !handLive(room) || room.holding || draining) return;
+      const p = seatOf(room, socket);
+      if (room.paused) {
+        if (room.paused.vote) agreeReset(room, p);
+        return;
+      }
+      if (agree === true) return;
+      const others = room.seats.filter((_, i) => i !== p);
+      if (others.every((s) => s.isBot || s.left)) resetHand(room);
+      else if (!others.some(isHere)) socket.emit('notice', { text: NOBODY_TO_ASK });
+      else if (Date.now() < (room.seats[p].askAgainAt ?? 0)) socket.emit('notice', { text: ASKED_TOO_SOON });
+      else askReset(room, p);
+    },
+
+    deck(socket, { deck }) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room || !isDeck(deck) || deck === room.deck || cooling(socket, 'deckAt', DECK_COOLDOWN_MS)) return;
+      room.deck = deck;
+      broadcast(room, 'deck', { deck, by: seatOf(room, socket) });
+    },
+
+    emote(socket, { id }) {
+      const room = roomOfSocket.get(socket.id);
+      if (!room?.match || typeof id !== 'string' || !(EMOJIS.includes(id) || isEmoteEnabled(id))) return;
+      if (cooling(socket, 'emoteAt', EMOTE_COOLDOWN_MS)) return;
+      broadcast(room, 'emote', { p: seatOf(room, socket), id });
+    },
+
+    chat(socket, { text, ref }) {
+      const room = roomOfSocket.get(socket.id);
+      const clean = cleanChat(text);
+      if (!room?.match || !clean || room.seats.filter((s) => !s.isBot).length < 2) return;
+      const p = seatOf(room, socket);
+      const sentAs = token(ref);
+      if (sentAs && room.chat.some((m) => m.p === p && m.ref === sentAs)) return;
+      if (withStrangers(room) && !allow(room.seats[p], 'chats', limits.chats, limits.chatWindowMs)) {
+        count('limit:chat');
+        socket.emit('notice', { text: CHAT_TOO_FAST });
+        return;
+      }
+      const message = { id: (room.chat.at(-1)?.id ?? 0) + 1, p, ref: sentAs, text: clean };
+      room.chat = [...room.chat, message].slice(-CHAT_KEPT);
+      broadcast(room, 'chat', message);
+    },
+
+    leave(socket) {
+      leaveCurrent(socket);
+    },
+
+    'watch-rooms'(socket) {
+      socket.join('room-browser');
+      socket.emit('room-list', openTables());
+    },
+
+    'unwatch-rooms'(socket) {
+      socket.leave('room-browser');
+    },
+  };
+
+  const refuse = (socket, text) => socket.emit('problem', { error: text });
+
+  function allowVisitor(ip, name, limit, windowMs) {
+    const now = Date.now();
+    if (visitors.size > 5000) {
+      for (const [key, store] of visitors) if (Object.values(store).every((b) => now >= b.reset)) visitors.delete(key);
+    }
+    if (!visitors.has(ip)) visitors.set(ip, {});
+    return allow(visitors.get(ip), name, limit, windowMs);
+  }
+
+  nsp.use(async (socket, next) => {
+    if (handedOff) {
+      socket.conn.close();
+      return;
+    }
+    socket.data.ip = clientIp(socket.handshake.headers, socket.handshake.address);
+    if (!allowVisitor(socket.data.ip, 'connections', limits.connections, limits.connectionWindowMs)) {
+      count('limit:connect');
+      next(new Error(SLOW_DOWN));
+      return;
+    }
+    socket.data.key = token(socket.handshake.auth?.key);
+    socket.data.tab = token(socket.handshake.auth?.tab);
+    socket.data.version = socket.handshake.auth?.version;
+    try {
+      const user = await getUser(socket.request.headers);
+      const player = user && (await loadPlayer(user.id));
+      socket.data.name = player?.name;
+      socket.data.userId = player?.termsAccepted ? player.userId : null;
+    } catch (err) {
+      onError(err, 'user lookup');
+    }
+    next();
+  });
+
+  nsp.on('connection', (socket) => {
+    if (handedOff) {
+      socket.conn.close();
+      return;
+    }
+    const tooOld = version !== null && typeof socket.data.version !== 'string';
+    if (version !== null && !tooOld && socket.data.version !== version) socket.emit('outdated');
+    for (const [event, handler] of Object.entries(handlers)) {
+      socket.on(event, (data) => safely(event, () => {
+        if (handedOff) return;
+        if (!allow(socket.data, 'events', limits.events, limits.eventWindowMs)) {
+          count('limit:events');
+          return;
+        }
+        if (ROOM_EVENTS.includes(event) && !(allow(socket.data, 'rooms', limits.rooms, limits.roomWindowMs)
+          && allowVisitor(socket.data.ip, 'rooms', limits.addressRooms, limits.roomWindowMs))) {
+          count('limit:rooms');
+          refuse(socket, SLOW_DOWN);
+          return;
+        }
+        if (tooOld && ROOM_EVENTS.includes(event)) {
+          refuse(socket, OLD_PAGE);
+          return;
+        }
+        handler(socket, asObject(data));
+      }));
+    }
+    socket.on('disconnect', () => safely('disconnect', () => {
+      seeking.delete(socket);
+      if (!handedOff) vacate(socket, false);
+    }));
+  });
+
+  async function drain(maxMs = 290000) {
+    draining = true;
+    for (const room of [...rooms.values()]) {
+      if (room.paused) unpause(room);
+      if (handLive(room)) broadcast(room, 'notice', { text: 'The server is updating. This hand will finish, then the table closes.' });
+      else closeRoom(room, UPDATING);
+    }
+    const deadline = Date.now() + maxMs;
+    while (rooms.size > 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 250));
+    return { unfinished: rooms.size };
+  }
+
+  async function handOff(maxMs) {
+    if (!store) return drain(maxMs);
+    handedOff = true;
+    await claimNow.catch(() => {});
+    const open = [...rooms.values()];
+    for (const room of open) {
+      clearTimeout(room.emptyTimer);
+      clearTimeout(room.holdTimer);
+      clearTimeout(room.pauseTimer);
+      for (const seat of room.seats) clearTimeout(seat.awayTimer);
+    }
+    try {
+      await store.save(open.map(pack));
+    } catch (err) {
+      onError(err, 'save tables');
+      handedOff = false;
+      for (const room of open) {
+        if (room.match && !room.paused) unpause(room);
+        for (const seat of room.seats) if (!seat.isBot && !seat.left && !nsp.sockets.has(seat.socketId)) seat.socketId = null;
+        if (room.match) expireEmpty(room);
+      }
+      return drain(maxMs);
+    }
+    rooms.clear();
+    roomOfSocket.clear();
+    for (const room of open) screens.reconnect(room);
+    for (const socket of [...nsp.sockets.values()]) socket.conn.close();
+    return { unfinished: 0, handedOver: open.length };
+  }
+
+  screens.add({
+    find: (code) => rooms.get(code),
+    show: (room) => watchPayload(room),
+    tell: tellTv,
+    claiming: () => claiming,
+    blocked: (ip) => isSpent(visitors.get(ip), 'wrongCodes', limits.wrongCodes),
+    guessed: (ip) => allowVisitor(ip, 'wrongCodes', limits.wrongCodes, limits.wrongCodeWindowMs),
+  });
+
+  if (store) keepClaiming();
+
+  function statusOf(room) {
+    if (!room.match) return 'waiting';
+    if (room.paused) return 'paused';
+    if (handLive(room)) return 'playing';
+    return room.match.phase === 'matchOver' ? 'over' : 'between';
+  }
+
+  const live = () => [...rooms.values()].map((room) => ({
+    code: room.code,
+    size: room.size,
+    target: room.target,
+    isPublic: room.isPublic,
+    status: statusOf(room),
+    scores: room.match ? [...room.match.scores] : null,
+    createdAt: room.createdAt,
+    players: room.seats.map((s) => ({ nickname: s.name, userId: s.userId ?? null, isBot: s.isBot, away: !s.isBot && !isHere(s) })),
+  }));
+
+  function closeRoomFor(code, reason) {
+    const room = rooms.get(code);
+    if (room) closeRoom(room, reason);
+    return Boolean(room);
+  }
+
+  return { drain, handOff, live, closeRoomFor };
+}

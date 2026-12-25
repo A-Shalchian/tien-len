@@ -14,6 +14,7 @@ export default function SiteFooter({ children }) {
       </p>
       <p>
         {READY_GAMES.map((game) => <a key={game.id} href={href(game.rules)}>{t('{game} rules', { game: t(game.name) })}</a>)}
+        <a href={href('/scores')}>{t('Score tracker')}</a>
         <a href={href('/privacy')}>{t('Privacy')}</a>
         <a href={href('/terms')}>{t('Terms')}</a>
       </p>

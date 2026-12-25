@@ -24,7 +24,10 @@ export default {
   'How to play {game}': 'Cách chơi {game}',
   'Sign in': 'Đăng nhập',
   '{n} chips': '{n} chip',
-  'Made for our games with Vy and Thư.': 'Làm cho những ván bài với Vy và Thư.',
+  'Made for the games Arash plays with his friends.': 'Làm cho những ván bài Arash chơi với bạn bè.',
+  'Other card games': 'Các game bài khác',
+  'Previous game': 'Game trước',
+  'Next game': 'Game sau',
 
   'Tiến Lên is a Vietnamese card game for 2 to 4 players. Everyone gets 13 cards, and the first player to play them all wins.':
     'Tiến Lên là game bài của người Việt cho 2 đến 4 người. Mỗi người 13 lá, ai đánh hết bài trước là thắng.',

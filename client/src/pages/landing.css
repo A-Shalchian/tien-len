@@ -123,10 +123,6 @@
   outline-offset: 3px;
 }
 
-.lp-body {
-  padding: 24px clamp(20px, 6vw, 88px) 40px;
-}
-
 .lp-section {
   max-width: 46rem;
   padding: 72px 0 24px;
@@ -242,51 +238,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.lp-board {
-  list-style: none;
-  margin-top: 28px;
-}
-
-.lp-board li {
-  display: grid;
-  grid-template-columns: 2rem 1fr auto auto;
-  align-items: baseline;
-  gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid rgba(241, 230, 208, 0.12);
-}
-
-.lp-board-pos {
-  color: var(--gold-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-.lp-board-name {
-  font-weight: 600;
-  font-size: 1.1rem;
-}
-
-.lp-board-first .lp-board-name {
-  font-family: var(--display);
-  font-size: 1.6rem;
-  font-weight: 700;
-}
-
-.lp-board-stat {
-  font-size: 0.85rem;
-  color: rgba(241, 230, 208, 0.6);
-}
-
-.lp-board-pts {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 1.3rem;
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
-  min-width: 3ch;
-  text-align: right;
-}
-
 .lp-lapis {
   --lacquer-deep: #071631;
   --gold: #e9b44c;
@@ -345,16 +296,6 @@
 
 .hk-lobby .site-footer {
   color: var(--hk-soft);
-}
-
-@media (max-width: 480px) {
-  .lp-board li {
-    grid-template-columns: 1.5rem 1fr auto;
-  }
-
-  .lp-board-stat {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -429,13 +370,3 @@
   font-weight: 600;
 }
 
-.lp-board-link {
-  padding: 13px 0;
-  color: inherit;
-  text-decoration: none;
-}
-
-.lp-board-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}

@@ -9,6 +9,7 @@ export const GAMES = [
     main: true,
     text: 'The Vietnamese race to empty your hand. 2 to 4 players, and the 2 is the highest card.',
     players: '2 to 4 players',
+    art: 'drum',
     colors: { back: '#5c1411', deep: '#2a0907', accent: '#d8a44a' },
     cards: [['K', '♠'], ['A', '♥'], ['2', '♥']],
     howTo: [
@@ -29,6 +30,7 @@ export const GAMES = [
     main: true,
     text: 'The Persian trump game. 1 vs 1 or 2 vs 2, and the first side to 7 tricks wins.',
     players: '2 or 4 players',
+    art: 'tile',
     colors: { back: '#12356b', deep: '#071631', accent: '#e9b44c' },
     cards: [['A', '♠'], ['K', '♠'], ['Q', '♠']],
     howTo: [
@@ -49,6 +51,7 @@ export const GAMES = [
     ready: false,
     text: 'Pick up cards from the table that add up to 11. Clubs and jacks are worth chasing.',
     players: '2 to 4 players',
+    art: 'scales',
     colors: { back: '#0d4f45', deep: '#04231f', accent: '#f0b86a' },
     cards: [['7', '♣'], ['4', '♦'], ['J', '♣']],
     howTo: [],
@@ -63,6 +66,7 @@ export const GAMES = [
     ready: false,
     text: 'Match the suit or the number, and make someone pick up cards with a 7. Fun with a big group.',
     players: 'For groups',
+    art: 'seven',
     colors: { back: '#4a1d5c', deep: '#1f0a28', accent: '#f2a03d' },
     cards: [['7', '♠'], ['7', '♥'], ['7', '♦']],
     howTo: [],

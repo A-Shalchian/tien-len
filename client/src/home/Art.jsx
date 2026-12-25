@@ -29,6 +29,20 @@ const TILE = {
   line: eight(28) + eight(36) + eight(72) + eight(80) + starRing(82, 8, 6) + shape(Array.from({ length: 16 }, (_, i) => at(97, (i + 0.5) / 16))),
 };
 
+const SCALES = {
+  fill: dots(7, 14, 3) + each(7, (t, gap) => star(4, 7, 3, ...xy(30, t + gap / 2))),
+  line: [14, 30, 46, 62, 78, 94].map((r, i) => {
+    const count = 7 + i * 7;
+    const size = n((r * Math.PI) / count * 1.12);
+    return each(count, (t, gap) => circle(size, ...xy(r, t + (i % 2 ? gap / 2 : 0))));
+  }).join(''),
+};
+
+const SEVEN = {
+  fill: star(7, 26, 10) + each(7, (t) => star(7, 11, 4.4, ...xy(62, t))) + teeth(49, 88, 96),
+  line: [36, 42, 80, 84].map((r) => star(7, r, r * 0.62)).join('') + dots(21, 74, 2.6) + circle(86) + circle(98),
+};
+
 const SUITS = {
   '♠': 'M12 1C9 6 2 9.5 2 15a4.7 4.7 0 0 0 8.6 2.7C10.4 20 9.5 21.5 8 23h8c-1.5-1.5-2.4-3-2.6-5.3A4.7 4.7 0 0 0 22 15C22 9.5 15 6 12 1Z',
   '♥': 'M12 22C6 16.5 1.5 13 1.5 7.8A5.3 5.3 0 0 1 12 5.5a5.3 5.3 0 0 1 10.5 2.3C22.5 13 18 16.5 12 22Z',
@@ -51,6 +65,8 @@ export function ArtSheet() {
     <svg className="hm-sheet" aria-hidden="true">
       <Pattern id="hm-drum" art={DRUM} />
       <Pattern id="hm-tile" art={TILE} />
+      <Pattern id="hm-scales" art={SCALES} />
+      <Pattern id="hm-seven" art={SEVEN} />
       {Object.entries(SUITS).map(([suit, d]) => (
         <symbol key={suit} id={SUIT_IDS[suit]} viewBox="0 0 24 24"><path d={d} fill="currentColor" /></symbol>
       ))}
@@ -60,6 +76,26 @@ export function ArtSheet() {
 
 export function Art({ name, className }) {
   return <svg className={className} aria-hidden="true"><use href={`#hm-${name}`} /></svg>;
+}
+
+const RED = new Set(['♦', '♥']);
+
+export function CardFace({ face: [rank, suit] }) {
+  return (
+    <div className={`hm-face ${RED.has(suit) ? 'hm-red' : ''}`}>
+      <span className="hm-corner">{rank}<Suit suit={suit} /></span>
+      <span className="hm-pip"><Suit suit={suit} /></span>
+      <span className="hm-corner hm-corner-end">{rank}<Suit suit={suit} /></span>
+    </div>
+  );
+}
+
+export function Fan({ cards }) {
+  return (
+    <div className="hm-fan" aria-hidden="true">
+      {cards.map((face) => <div key={face.join('')} className="hm-fan-card"><CardFace face={face} /></div>)}
+    </div>
+  );
 }
 
 export function Suit({ suit }) {

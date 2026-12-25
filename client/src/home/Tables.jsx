@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MAIN_GAMES } from '../games.js';
 import { useLang } from '../i18n/index.jsx';
 import { createCardTable } from './cardTable.js';
-import { Art, ArtSheet, Suit } from './Art.jsx';
+import { Art, CardFace } from './Art.jsx';
 
 const GAMES = [
   {
@@ -26,7 +26,6 @@ const FIRST_CARDS = [
   ['A', '♠'], ['K', '♠'], ['Q', '♥'], ['J', '♠'], ['10', '♦'],
 ];
 const HAND_SIZE = 5;
-const RED = new Set(['♦', '♥']);
 
 function randomCards() {
   const { ranks, suits } = GAMES[0];
@@ -43,15 +42,11 @@ function randomCards() {
   });
 }
 
-function Card({ face: [rank, suit], game, cardRef }) {
+function Card({ face, game, cardRef }) {
   return (
     <div className="hm-card" ref={cardRef}>
       <div className="hm-card-turn">
-        <div className={`hm-face ${RED.has(suit) ? 'hm-red' : ''}`}>
-          <span className="hm-corner">{rank}<Suit suit={suit} /></span>
-          <span className="hm-pip"><Suit suit={suit} /></span>
-          <span className="hm-corner hm-corner-end">{rank}<Suit suit={suit} /></span>
-        </div>
+        <CardFace face={face} />
         <div className={`hm-back hm-${game.id}`}><Art name={game.art} /></div>
       </div>
     </div>
@@ -103,7 +98,6 @@ export default function Tables() {
 
   return (
     <div className="hm-tables">
-      <ArtSheet />
       {GAMES.map((game, i) => (
         <Half
           key={game.id}

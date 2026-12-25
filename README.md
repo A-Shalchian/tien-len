@@ -108,6 +108,14 @@ Open `/khabis` for 7 Khabis (هفت خبیث), a Persian card game for 2 to 6 pl
 - Cards left in your hand are points. The game ends at 100, and the lowest score wins.
 - The table can change the end of the game, the cards at the start, the 2, the last 8 and the last card call.
 
+## Daily solitaire
+
+Open `/solitaire` for one FreeCell deal a day. Everyone gets the same one, and it changes at midnight in Toronto. Full rules are at `/solitaire/rules`.
+
+- The server solves every daily deal before it is used, so it can always be won.
+- Signed in, the first win of the day goes on the leaderboard. The server keeps the time and plays the moves again before it counts a win.
+- Signed-in players can also play random deals. They never count.
+
 ## Score tracker
 
 Open `/scores` to start a session with 2 to 4 players. After each game, enter the finish order and any penalties. The page keeps running totals, wins and game history with undo. For Hokm (1 vs 1 or 2 vs 2), tap the side that won each hand and mark a kot. The page counts hands, kots and matches.

@@ -167,12 +167,12 @@ test('robots.txt and sitemap.xml use the configured origin', async () => {
   assert.match(sitemap.headers.get('content-type'), /application\/xml/);
   const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [
-    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/khabis/rules', '/tv', '/privacy', '/terms',
+    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/khabis/rules', '/solitaire', '/tv', '/privacy', '/terms',
   ].flatMap((p) => (p === '/' ? ['/', '/vi', '/fa'] : [p, `/vi${p}`, `/fa${p}`])).map((p) => ORIGIN + p));
 });
 
 test('vietnamese pages have their own URL, title, language and canonical', async () => {
-  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/pasur', '/vi/pasur/rules', '/vi/khabis', '/vi/khabis/rules', '/vi/privacy', '/vi/terms']) {
+  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/pasur', '/vi/pasur/rules', '/vi/khabis', '/vi/khabis/rules', '/vi/solitaire', '/vi/privacy', '/vi/terms']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -297,6 +297,19 @@ test('pasur pages and table links have their own title and preview image', async
   assert.match(await (await get('/llms.txt')).text(), /\/pasur\/rules\)/);
 });
 
+test('solitaire pages have their own title and preview image', async () => {
+  for (const p of ['/solitaire', '/vi/solitaire', '/fa/solitaire']) {
+    const res = await get(p);
+    const html = await res.text();
+    assert.equal(res.status, 200, p);
+    assert.doesNotMatch(html, /noindex/, p);
+    assert.ok(html.includes(`<meta property="og:image" content="${ORIGIN}/og-solitaire.png" />`), p);
+  }
+  const [, game] = ld(await (await get('/solitaire')).text());
+  assert.equal(game['@graph'][2].playMode, 'SinglePlayer');
+  assert.match(await (await get('/llms.txt')).text(), /\/solitaire\)/);
+});
+
 test('one person is the author of the site and its games', async () => {
   const [home] = ld(await (await get('/')).text());
   const people = home['@graph'].filter((node) => node['@type'] === 'Person');
@@ -307,7 +320,7 @@ test('one person is the author of the site and its games', async () => {
     'https://itsarash.dev/', 'https://github.com/A-Shalchian', 'https://www.linkedin.com/in/a-shalchian',
   ]);
   const authored = home['@graph'].filter((node) => ['WebSite', 'VideoGame'].includes(node['@type']));
-  assert.deepEqual(authored.map((node) => node['@id']), [`${ORIGIN}/#website`, `${ORIGIN}/#game`, `${ORIGIN}/hokm#game`, `${ORIGIN}/pasur#game`, `${ORIGIN}/khabis#game`]);
+  assert.deepEqual(authored.map((node) => node['@id']), [`${ORIGIN}/#website`, `${ORIGIN}/#game`, `${ORIGIN}/hokm#game`, `${ORIGIN}/pasur#game`, `${ORIGIN}/khabis#game`, `${ORIGIN}/solitaire#game`]);
   for (const node of authored) assert.deepEqual(node.author, { '@id': PERSON }, node['@id']);
 
   const [crumbs, hokm] = ld(await (await get('/hokm')).text());

@@ -156,4 +156,5 @@ export function createQuota(limit, windowMs) {
 export const authLimiter = limiter('sign-in', 30);
 export const inviteLimiter = limiter('invite', 40);
 export const apiLimiter = limiter('api', 300);
+export const solitaireLimiter = limiter('solitaire', 90);
 export const pageLimiter = limiter('page', 1200, { standardHeaders: false });

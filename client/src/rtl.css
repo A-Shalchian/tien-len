@@ -17,6 +17,7 @@
 :root[dir='rtl'] .hk-fan,
 :root[dir='rtl'] .hk-table,
 :root[dir='rtl'] .hk-code,
+:root[dir='rtl'] .sol-clock,
 :root[dir='rtl'] .dash-code,
 :root[dir='rtl'] .dash-plot,
 :root[dir='rtl'] .dash-days,
@@ -28,9 +29,13 @@
 :root[dir='rtl'] .hk-table :is(
   .hk-name, .hk-note, .hk-prompt, .hk-result, .hk-watch-result, .hk-chat, .hk-bubble, .hk-sheet, .hk-pick,
   .hk-layout, .hk-toast, .hk-effect, .hk-draw-note, .hk-tv-note, .hk-tv-status, .hk-teams, .hk-stock,
-  .hk-watch-stock, .hk-aim, .hk-btn, .tl-stake, .hk-choice, .hk-double, .hk-panel, .hk-tv-seats, .tl-moment, .tl-buttons, .ps-row, .ps-moment, .tc-tooltip
+  .hk-watch-stock, .hk-aim, .hk-btn, .tl-stake, .hk-choice, .hk-double, .hk-panel, .hk-tv-seats, .tl-moment, .tl-buttons, .ps-row, .ps-moment, .tc-tooltip, .sol-tools
 ) {
   direction: rtl;
+}
+
+:root[lang='fa'] .sol-how {
+  list-style: persian;
 }
 
 :root[dir='rtl'] .hk-switch[aria-checked='true'] i::after {
@@ -50,6 +55,6 @@
   text-align: right;
 }
 
-:root[dir='rtl'] :is(.hk-name > span, .hk-teams span, .hk-scores > span, .hk-scores em, .hk-said-name, .nav-name) {
+:root[dir='rtl'] :is(.hk-name > span, .hk-teams span, .hk-scores > span, .hk-scores em, .hk-said-name, .nav-name, .sol-board a, .sol-winner a) {
   unicode-bidi: plaintext;
 }

@@ -10,6 +10,7 @@ import hokm from './vi/hokm.js';
 import pasur from './vi/pasur.js';
 import tienlen from './vi/tienlen.js';
 import khabis from './vi/khabis.js';
+import solitaire from './vi/solitaire.js';
 import server, { patterns } from './vi/server.js';
 
 export { patterns };
@@ -19,6 +20,7 @@ export default {
   ...pasur,
   ...tienlen,
   ...khabis,
+  ...solitaire,
   ...server,
   ...landing,
   ...rules,

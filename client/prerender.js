@@ -17,6 +17,7 @@ const PAGES = {
   '/pasur/rules': 'src/pages/PasurRules.jsx',
   '/khabis': 'src/khabis/KhabisApp.jsx',
   '/khabis/rules': 'src/pages/KhabisRules.jsx',
+  '/solitaire': 'src/solitaire/SolitaireApp.jsx',
   '/tv': 'src/hokm/TvApp.jsx',
   '/privacy': 'src/pages/Privacy.jsx',
   '/terms': 'src/pages/Terms.jsx',

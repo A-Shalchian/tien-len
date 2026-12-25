@@ -8,10 +8,12 @@ const HOKM = 'Hokm';
 const IMAGE = '/og-image.png';
 const PASUR = 'Pasur';
 const KHABIS = '7 Khabis';
+const SOLITAIRE = 'Solitaire';
 const BRANDS = {
   hokm: { name: HOKM, image: '/og-hokm.png', alt: 'Hokm title next to a fanned hand of four aces' },
   pasur: { name: PASUR, image: '/og-pasur.png', alt: 'Pasur title next to a 5, a 4 and a 2 that add up to 11' },
   khabis: { name: KHABIS, image: '/og-khabis.png', alt: '7 Khabis title next to the four sevens' },
+  solitaire: { name: 'Daily solitaire', image: '/og-solitaire.png', alt: 'Daily solitaire title next to a column of cards from king to ten' },
 };
 const PERSON_ID = `${AUTHOR.url}#person`;
 const ZOOMABLE_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
@@ -52,10 +54,15 @@ const KHABIS_DESCRIPTION = {
   vi: 'Chơi 7 Khabis (Haft Khabis, هفت خبیث), game bài Ba Tư cho cả nhóm. 2 đến 6 người, chơi với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt, không cần tải về.',
   fa: 'هفت خبیث آنلاین رایگان برای ۲ تا ۶ نفر. لینک میز را برای دوستانت بفرست یا با ربات بازی کن. در مرورگر گوشی و کامپیوتر، بدون دانلود و بدون ثبت‌نام.',
 };
+const SOLITAIRE_DESCRIPTION = {
+  en: 'Play a free daily FreeCell solitaire in your browser. Everyone gets the same deal, it can always be won, and the fastest players are on the leaderboard. No download.',
+  vi: 'Chơi FreeCell solitaire mỗi ngày miễn phí ngay trên trình duyệt. Ai cũng nhận cùng một ván, ván nào cũng thắng được, và có bảng xếp hạng người nhanh nhất.',
+  fa: 'هر روز یک دست فری سل (سولیتر) رایگان در مرورگر. دست همه یکی است، همیشه می‌شود آن را برد و سریع‌ترین‌ها در جدول امتیاز هستند. بدون دانلود.',
+};
 
 const PUBLIC_PAGES = {
   '/': {
-    data: (origin, lang) => [organization(origin), website(origin), tienLenGame(origin, lang), hokmGame(origin, lang), pasurGame(origin, lang), khabisGame(origin, lang)],
+    data: (origin, lang) => [organization(origin), website(origin), tienLenGame(origin, lang), hokmGame(origin, lang), pasurGame(origin, lang), khabisGame(origin, lang), solitaireGame(origin, lang)],
     ...HOME,
   },
   '/play': {
@@ -226,6 +233,26 @@ const PUBLIC_PAGES = {
       name: 'قوانین هفت خبیث',
       title: 'قوانین هفت خبیث | آموزش بازی و کار هر کارت',
       description: 'آموزش بازی هفت خبیث: کارت ۷، ۲، ۸، ۱۰، آس و سرباز چه کار می‌کنند، کی باید تک کارت بگویی، امتیازها چطور حساب می‌شود و کدام قانون‌ها را می‌شود عوض کرد.',
+    },
+  },
+  '/solitaire': {
+    game: true,
+    brand: 'solitaire',
+    data: (origin, lang) => [website(origin), solitaireGame(origin, lang)],
+    en: {
+      name: SOLITAIRE,
+      title: 'Daily solitaire | Free FreeCell with a leaderboard',
+      description: SOLITAIRE_DESCRIPTION.en,
+    },
+    vi: {
+      name: SOLITAIRE,
+      title: 'Solitaire mỗi ngày | FreeCell miễn phí có bảng xếp hạng',
+      description: SOLITAIRE_DESCRIPTION.vi,
+    },
+    fa: {
+      name: 'سولیتر',
+      title: 'سولیتر روزانه | بازی فری سل رایگان با جدول امتیاز',
+      description: SOLITAIRE_DESCRIPTION.fa,
     },
   },
   '/tv': {
@@ -497,6 +524,19 @@ function pasurGame(origin, lang) {
   });
 }
 
+function solitaireGame(origin, lang) {
+  return cardGame(origin, {
+    '@id': `${origin}/solitaire#game`,
+    name: 'Daily solitaire',
+    alternateName: ['FreeCell', 'FreeCell Solitaire', 'سولیتر', 'فری سل'],
+    url: `${origin}/solitaire`,
+    description: SOLITAIRE_DESCRIPTION[lang],
+    image: `${origin}${BRANDS.solitaire.image}`,
+    playMode: 'SinglePlayer',
+    numberOfPlayers: { '@type': 'QuantitativeValue', value: 1 },
+  });
+}
+
 function structuredData(page, origin) {
   return { '@context': 'https://schema.org', '@graph': [person(), ...page.data(origin, page.lang)] };
 }
@@ -589,7 +629,7 @@ function llmsTxt(origin) {
   return [
     `# ${SITE}`,
     '',
-    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, ${PASUR} (پاسور, Chahar Barg, Haft Khaj) for 2 to 4 players, ${KHABIS} (هفت خبیث, Haft Khabis) for 2 to 6 players, and a score tracker for games played in person. The site is in English, Vietnamese and Persian.`,
+    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, ${PASUR} (پاسور, Chahar Barg, Haft Khaj) for 2 to 4 players, ${KHABIS} (هفت خبیث, Haft Khabis) for 2 to 6 players, a daily FreeCell solitaire with a leaderboard, and a score tracker for games played in person. The site is in English, Vietnamese and Persian.`,
     '',
     `Made by [${AUTHOR.name}](${AUTHOR.url}). [GitHub](${AUTHOR.github}), [LinkedIn](${AUTHOR.linkedin}).`,
     '',
@@ -604,6 +644,7 @@ function llmsTxt(origin) {
     link('Pasur rules', '/pasur/rules', 'rules for 2, 3 and 4 players, how surs work and how points are counted'),
     link('Play 7 Khabis', '/khabis', 'the Persian card game for groups of 2 to 6, with friends or bots'),
     link('7 Khabis rules', '/khabis/rules', 'what every card does, the last card call, points and house rules'),
+    link('Play the daily solitaire', '/solitaire', 'FreeCell for one player, the same deal for everyone each day, with a leaderboard by time'),
     link('Watch on a TV', '/tv', 'type a table code to show a live game on a big screen'),
     link('Score tracker', '/scores', 'keep score for Tiến Lên or Hokm played at the table'),
     link('Privacy policy', '/privacy'),
@@ -620,6 +661,7 @@ function llmsTxt(origin) {
     link('Luật Pasur', '/vi/pasur/rules'),
     link('Chơi 7 Khabis', '/vi/khabis'),
     link('Luật 7 Khabis', '/vi/khabis/rules'),
+    link('Chơi Solitaire mỗi ngày', '/vi/solitaire'),
     link('Xem trên TV', '/vi/tv'),
     link('Ghi điểm', '/vi/scores'),
     '',
@@ -632,6 +674,7 @@ function llmsTxt(origin) {
     link('قوانین پاسور', '/fa/pasur/rules'),
     link('بازی هفت خبیث', '/fa/khabis'),
     link('قوانین هفت خبیث', '/fa/khabis/rules'),
+    link('سولیتر روزانه', '/fa/solitaire'),
     link('بازی تین لن', '/fa/play'),
     link('قوانین تین لن', '/fa/rules'),
     link('تماشا در تلویزیون', '/fa/tv'),

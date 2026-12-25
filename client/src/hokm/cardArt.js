@@ -76,7 +76,7 @@ function archPath(ctx, x, y, w, h) {
   ctx.closePath();
 }
 
-function crown(ctx, deck, x, y, w, rank) {
+export function crown(ctx, deck, x, y, w, rank) {
   const h = w * 0.55;
   const peaks = { J: 1, Q: 3, K: 5 }[rank];
   ctx.fillStyle = deck.trim;

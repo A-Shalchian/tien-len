@@ -13,6 +13,8 @@ import { createGameServer, MAX_MESSAGE_BYTES } from './game-server.js';
 import { createHokmServer } from './hokm/server.js';
 import { createPasurServer } from './pasur/server.js';
 import { createKhabisServer } from './khabis/server.js';
+import { createDaily } from './solitaire/daily.js';
+import { createSolitaireRouter } from './solitaire/routes.js';
 import { createScreens } from './screens.js';
 import { createReplayRouter } from './hokm/replay-routes.js';
 import { saveReplay } from './hokm/replays.js';
@@ -106,6 +108,8 @@ app.delete('/api/me', express.json(), deleteAccount({
   reopenAccount: (id) => game.reopenAccount(id),
 }));
 app.use('/api/hokm/replays', createReplayRouter({ getUser, hasAcceptedTerms }));
+const daily = createDaily(pool);
+app.use('/api/solitaire', createSolitaireRouter({ daily, getUser, hasAcceptedTerms }));
 app.use('/api', profileRouter);
 app.use('/api', scoresRouter);
 
@@ -118,6 +122,7 @@ await migrate();
 await emotes.load();
 await cleanup.run();
 cleanup.start();
+daily.dealOf(daily.today()).catch((err) => console.error('Could not deal the daily solitaire', err));
 const site = process.env.RENDER_SERVICE_ID || 'local';
 const screens = createScreens(io);
 game = createGameServer(io, {

@@ -14,6 +14,7 @@ const Rules = lazy(() => import('./pages/Rules.jsx'));
 const HokmRules = lazy(() => import('./pages/HokmRules.jsx'));
 const PasurRules = lazy(() => import('./pages/PasurRules.jsx'));
 const KhabisRules = lazy(() => import('./pages/KhabisRules.jsx'));
+const SolitaireRules = lazy(() => import('./pages/SolitaireRules.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const EmoteReview = lazy(() => import('./pages/EmoteReview.jsx'));
@@ -41,6 +42,7 @@ function Page({ path }) {
   if (path === '/pasur/rules') return <PasurRules />;
   if (path === '/khabis/rules') return <KhabisRules />;
   if (path === '/solitaire') return <SolitaireApp />;
+  if (path === '/solitaire/rules') return <SolitaireRules />;
   if (SCORES_PATH.test(path)) return <ScoreTracker />;
   if (path === '/profile') return <Profile />;
   if (path === '/admin') return <Admin />;
@@ -56,7 +58,7 @@ function Page({ path }) {
   return <NotFound />;
 }
 
-const DARK_PAGES = ['/play', '/hokm/rules', '/pasur/rules', '/khabis/rules', '/solitaire'];
+const DARK_PAGES = ['/play', '/hokm/rules', '/pasur/rules', '/khabis/rules', '/solitaire', '/solitaire/rules'];
 
 function navTheme(path) {
   if (path === '/' || SCORES_PATH.test(path)) return 'split';

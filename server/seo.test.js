@@ -167,12 +167,12 @@ test('robots.txt and sitemap.xml use the configured origin', async () => {
   assert.match(sitemap.headers.get('content-type'), /application\/xml/);
   const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [
-    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/khabis/rules', '/solitaire', '/tv', '/privacy', '/terms',
+    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/khabis/rules', '/solitaire', '/solitaire/rules', '/tv', '/privacy', '/terms',
   ].flatMap((p) => (p === '/' ? ['/', '/vi', '/fa'] : [p, `/vi${p}`, `/fa${p}`])).map((p) => ORIGIN + p));
 });
 
 test('vietnamese pages have their own URL, title, language and canonical', async () => {
-  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/pasur', '/vi/pasur/rules', '/vi/khabis', '/vi/khabis/rules', '/vi/solitaire', '/vi/privacy', '/vi/terms']) {
+  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/pasur', '/vi/pasur/rules', '/vi/khabis', '/vi/khabis/rules', '/vi/solitaire', '/vi/solitaire/rules', '/vi/privacy', '/vi/terms']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -298,7 +298,7 @@ test('pasur pages and table links have their own title and preview image', async
 });
 
 test('solitaire pages have their own title and preview image', async () => {
-  for (const p of ['/solitaire', '/vi/solitaire', '/fa/solitaire']) {
+  for (const p of ['/solitaire', '/vi/solitaire', '/fa/solitaire', '/solitaire/rules', '/vi/solitaire/rules', '/fa/solitaire/rules']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -307,7 +307,7 @@ test('solitaire pages have their own title and preview image', async () => {
   }
   const [, game] = ld(await (await get('/solitaire')).text());
   assert.equal(game['@graph'][2].playMode, 'SinglePlayer');
-  assert.match(await (await get('/llms.txt')).text(), /\/solitaire\)/);
+  assert.match(await (await get('/llms.txt')).text(), /\/solitaire\/rules\)/);
 });
 
 test('one person is the author of the site and its games', async () => {

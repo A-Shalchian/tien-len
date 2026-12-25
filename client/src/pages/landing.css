@@ -259,6 +259,13 @@
   --egg: #fff5ea;
 }
 
+.lp-moss {
+  --lacquer-deep: #15220f;
+  --gold: #f0cd74;
+  --gold-dim: #5a7a45;
+  --egg: #fbf7e8;
+}
+
 .lp [lang='fa'] {
   font-family: 'Geeza Pro', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif;
   font-size: 0.85em;

@@ -255,6 +255,25 @@ const PUBLIC_PAGES = {
       description: SOLITAIRE_DESCRIPTION.fa,
     },
   },
+  '/solitaire/rules': {
+    brand: 'solitaire',
+    parent: '/solitaire',
+    en: {
+      name: 'Solitaire rules',
+      title: 'FreeCell rules | How to play the daily solitaire',
+      description: 'FreeCell solitaire rules: what the free cells do, which cards you can move, how many cards move at once, and how the daily deal, the clock and the streak work.',
+    },
+    vi: {
+      name: 'Luật Solitaire',
+      title: 'Luật FreeCell | Cách chơi Solitaire mỗi ngày',
+      description: 'Luật FreeCell solitaire: ô trống để làm gì, được chuyển những lá nào, chuyển được mấy lá một lúc, và ván mỗi ngày, đồng hồ, chuỗi ngày thắng hoạt động ra sao.',
+    },
+    fa: {
+      name: 'قوانین سولیتر',
+      title: 'قوانین فری سل | آموزش سولیتر روزانه',
+      description: 'آموزش فری سل: خانه‌های خالی به چه درد می‌خورند، کدام کارت‌ها را می‌شود جابه‌جا کرد، چند کارت با هم حرکت می‌کنند و دست روزانه، ساعت و روزهای پشت سر هم چطور کار می‌کنند.',
+    },
+  },
   '/tv': {
     game: true,
     en: {
@@ -645,6 +664,7 @@ function llmsTxt(origin) {
     link('Play 7 Khabis', '/khabis', 'the Persian card game for groups of 2 to 6, with friends or bots'),
     link('7 Khabis rules', '/khabis/rules', 'what every card does, the last card call, points and house rules'),
     link('Play the daily solitaire', '/solitaire', 'FreeCell for one player, the same deal for everyone each day, with a leaderboard by time'),
+    link('Solitaire rules', '/solitaire/rules', 'FreeCell rules, how many cards move at once, and how the daily deal works'),
     link('Watch on a TV', '/tv', 'type a table code to show a live game on a big screen'),
     link('Score tracker', '/scores', 'keep score for Tiến Lên or Hokm played at the table'),
     link('Privacy policy', '/privacy'),
@@ -662,6 +682,7 @@ function llmsTxt(origin) {
     link('Chơi 7 Khabis', '/vi/khabis'),
     link('Luật 7 Khabis', '/vi/khabis/rules'),
     link('Chơi Solitaire mỗi ngày', '/vi/solitaire'),
+    link('Luật Solitaire', '/vi/solitaire/rules'),
     link('Xem trên TV', '/vi/tv'),
     link('Ghi điểm', '/vi/scores'),
     '',
@@ -675,6 +696,7 @@ function llmsTxt(origin) {
     link('بازی هفت خبیث', '/fa/khabis'),
     link('قوانین هفت خبیث', '/fa/khabis/rules'),
     link('سولیتر روزانه', '/fa/solitaire'),
+    link('قوانین سولیتر', '/fa/solitaire/rules'),
     link('بازی تین لن', '/fa/play'),
     link('قوانین تین لن', '/fa/rules'),
     link('تماشا در تلویزیون', '/fa/tv'),

@@ -18,6 +18,7 @@ const PAGES = {
   '/khabis': 'src/khabis/KhabisApp.jsx',
   '/khabis/rules': 'src/pages/KhabisRules.jsx',
   '/solitaire': 'src/solitaire/SolitaireApp.jsx',
+  '/solitaire/rules': 'src/pages/SolitaireRules.jsx',
   '/tv': 'src/hokm/TvApp.jsx',
   '/privacy': 'src/pages/Privacy.jsx',
   '/terms': 'src/pages/Terms.jsx',

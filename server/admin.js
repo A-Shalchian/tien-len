@@ -120,6 +120,7 @@ export function createAdminRouter({ live, close, emotes, saveCounts }) {
   router.post('/rooms/:code/close', closeRoute('tienlen', 'close-room'));
   router.post('/hokm/:code/close', closeRoute('hokm', 'close-hokm'));
   router.post('/pasur/:code/close', closeRoute('pasur', 'close-pasur'));
+  router.post('/khabis/:code/close', closeRoute('khabis', 'close-khabis'));
 
   router.get('/emotes', (req, res) => {
     res.json(emotes.list());

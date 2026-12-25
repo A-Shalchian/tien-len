@@ -1,0 +1,40 @@
+export const TURN_MS = 20000;
+export const NEXT_HAND_MS = 20000;
+export const RESUME_MS = 3000;
+export const RESET_VOTE_MS = 20000;
+export const CALL_GRACE_MS = 2500;
+export const MISSES_ALLOWED = 2;
+
+export const SHUFFLE_MS = 2300;
+export const BURY_MS = 620;
+export const SEVEN_MS = 760;
+export const BIG_SEVEN_MS = 1500;
+export const TAKE_STEP_MS = 130;
+
+export const dealStepMs = (count) => Math.min(70, Math.round(1900 / count));
+
+const DURATIONS = {
+  shuffle: () => SHUFFLE_MS,
+  deal: ({ hands }) => {
+    const count = hands.reduce((sum, hand) => sum + (hand.length ?? hand), 0);
+    return count * dealStepMs(count) + 950;
+  },
+  open: ({ buried }) => 700 + buried.length * BURY_MS,
+  play: () => 520,
+  suit: () => 950,
+  give: () => 900,
+  seven: ({ due }) => (due > 2 ? BIG_SEVEN_MS : SEVEN_MS),
+  pay: ({ n }) => 700 + n * TAKE_STEP_MS,
+  draw: () => 620,
+  turn: () => 850,
+  skip: () => 750,
+  again: () => 380,
+  refill: () => 1100,
+  out: () => 1100,
+  call: () => 950,
+  caught: () => 1400,
+  hand: () => 1700,
+};
+
+export const eventMs = (event) => DURATIONS[event.t]?.(event) ?? 0;
+export const animationMs = (events) => events.reduce((sum, event) => sum + eventMs(event), 0);

@@ -5,6 +5,7 @@ export const PAGES = {
   tienlen: 'Tiến Lên',
   hokm: 'Hokm',
   pasur: 'Pasur',
+  khabis: '7 Khabis',
   scores: 'Score tracker',
   tv: 'TV',
   rules: 'Rules',
@@ -14,10 +15,11 @@ export const PAGES = {
 const GROUPS = [
   [/^\/$/, 'home'],
   [/^\/admin(\/|$)/, null],
-  [/^\/((hokm|pasur)\/)?rules$/, 'rules'],
+  [/^\/((hokm|pasur|khabis)\/)?rules$/, 'rules'],
   [/^\/(play|room)(\/|$)/, 'tienlen'],
   [/^\/hokm(\/|$)/, 'hokm'],
   [/^\/pasur(\/|$)/, 'pasur'],
+  [/^\/khabis(\/|$)/, 'khabis'],
   [/^\/scores(\/|$)/, 'scores'],
   [/^\/tv(\/|$)/, 'tv'],
 ];

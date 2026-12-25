@@ -61,7 +61,8 @@ async function games(db, days, counted) {
     all(db, `select (created_at at time zone 'utc')::date::text as day, 'quick' as kind, count(*) as count
              from online_hands where created_at > now() - interval '31 days' group by 1`),
     all(db, `select name, sum(count)::bigint as total from site_counts
-             where name in ('tienlen:room', 'hokm:duel', 'hokm:teams', 'hokm:chaos', 'pasur:2', 'pasur:3', 'pasur:4') group by name`),
+             where name in ('tienlen:room', 'hokm:duel', 'hokm:teams', 'hokm:chaos', 'pasur:2', 'pasur:3', 'pasur:4',
+               'khabis:2', 'khabis:3', 'khabis:4', 'khabis:5', 'khabis:6') group by name`),
     all(db, `select case when s.rules ->> 'game' = 'hokm' then 'hokm' else 'tienlen' end as game, count(*)::int as sessions,
                     coalesce(sum(g.games), 0)::int as games, coalesce(sum(g.week), 0)::int as games_week
              from tracker_sessions s
@@ -95,6 +96,10 @@ async function games(db, days, counted) {
     pasur: {
       days: series(days, kinds, ['pasur:2', 'pasur:3', 'pasur:4']),
       totals: [2, 3, 4].map((players) => total[`pasur:${players}`] || 0),
+    },
+    khabis: {
+      days: series(days, kinds, ['khabis:2', 'khabis:3', 'khabis:4', 'khabis:5', 'khabis:6']),
+      totals: [2, 3, 4, 5, 6].map((players) => total[`khabis:${players}`] || 0),
     },
     tracker: {
       days: series(days, trackerDays, ['tienlen', 'hokm']),
@@ -319,7 +324,7 @@ export async function playerDetails(db, id) {
 
 const MEMORY_LIMIT = 512 * 1024 * 1024;
 
-export function liveView({ game, hokm, pasur, version }) {
+export function liveView({ game, hokm, pasur, khabis, version }) {
   const { rooms, queues, connections } = game.live();
   const seated = (list) => list.flatMap((room) => room.players).filter((p) => !p.isBot && !p.away).length;
   const listed = (tables) => ({ rooms: tables, people: seated(tables) });
@@ -330,6 +335,7 @@ export function liveView({ game, hokm, pasur, version }) {
     tienlen: { rooms, queues, people: seated(rooms) },
     hokm: listed(hokm.live()),
     pasur: listed(pasur.live()),
+    khabis: listed(khabis.live()),
     server: {
       version,
       startedAt: new Date(Date.now() - process.uptime() * 1000).toISOString(),

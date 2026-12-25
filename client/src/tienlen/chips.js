@@ -19,14 +19,9 @@ function transfers(chips) {
   return list;
 }
 
-export function flyChips(root, layer, chips, calm) {
+export function flyChips(layer, spot, chips, calm) {
   const done = new Promise((resolve) => setTimeout(resolve, CHIPS_MS));
   if (calm || !layer) return done;
-  const box = root.getBoundingClientRect();
-  const spot = (id) => {
-    const rect = root.querySelector(`[data-seat="${CSS.escape(id)}"] .tl-chips i`)?.getBoundingClientRect();
-    return rect && [rect.left - box.left, rect.top - box.top];
-  };
   const list = transfers(chips);
   const most = Math.max(...list.map((x) => x.amount));
   for (const { from, to, amount } of list) {

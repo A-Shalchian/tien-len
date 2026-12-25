@@ -101,6 +101,7 @@ export class TienLenScene extends CardScene {
     const y = (top + bottom) / 2;
     this.pileY = this.tableAt(this.w / 2, y).y;
     const unit = Math.abs(this.tableAt(this.w / 2, y - 50).y - this.tableAt(this.w / 2, y + 50).y) / 100;
+    this.pileUnit = unit;
     this.pileScale = Math.max(0.62, Math.min(this.portrait ? 1 : 1.12, ((bottom - top) * unit) / (CARD_H * 1.24)));
   }
 
@@ -385,13 +386,13 @@ export class TienLenScene extends CardScene {
   sync(view) {
     this.seat(view);
     const { lists } = this;
-    const hand = SORTS[this.sort](view.hand);
+    const hand = this.watching ? [] : SORTS[this.sort](view.hand);
     const table = view.table?.cards ?? [];
     const ids = (cards) => cards.map((c) => (c.face ?? c).id).join();
     const seats = Object.fromEntries(HANDS.slice(1).map((list) => [list, 0]));
     for (const p of view.players) if (p !== view.you) seats[this.handOf(p)] = view.counts[p];
     const open = view.phase === 'over';
-    const matches = ids(lists.mine) === ids(hand) && ids(lists.pile) === ids(table) && lists.stock.length === 0 && lists.hero.length === 0
+    const matches = (this.watching || ids(lists.mine) === ids(hand)) && ids(lists.pile) === ids(table) && lists.stock.length === 0 && lists.hero.length === 0
       && open === this.open && Object.entries(seats).every(([list, n]) => lists[list].length === n);
     if (matches) return;
     for (const card of this.cards) {
@@ -482,7 +483,7 @@ export class TienLenScene extends CardScene {
   takeFrom(p, cards) {
     const list = this.handOf(p);
     const have = this.lists[list];
-    const out = p === this.you
+    const out = p === this.you && !this.watching
       ? cards.map((face) => have.find((c) => c.face?.id === face.id))
       : cards.map((_, i) => have[Math.max(0, Math.floor((have.length - cards.length) / 2)) + i]);
     const taken = out.filter(Boolean);
@@ -629,7 +630,7 @@ export class TienLenScene extends CardScene {
     const moves = [];
     for (const p of view.players) {
       const list = this.handOf(p);
-      if (list === 'mine') continue;
+      if (p === this.you) continue;
       lists[list].forEach((card, i) => {
         this.setFace(card, hands[p]?.[i] ?? null);
         moves.push(this.move(card, this.poseOf(list, i, card), { ms: 430, delay: 90 + Math.min(260, k++ * 22), by: ease.inOut, arc: 0.4, sound: i % 3 ? null : 'flick' }));

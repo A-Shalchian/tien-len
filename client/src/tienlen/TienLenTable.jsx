@@ -34,6 +34,12 @@ function whyNot(view, ids) {
 
 const withEnd = (paused) => (paused?.msLeft != null ? { ...paused, endsAt: Date.now() + paused.msLeft } : paused ?? null);
 
+const chipSpot = (root) => (id) => {
+  const box = root.getBoundingClientRect();
+  const rect = root.querySelector(`[data-seat="${CSS.escape(id)}"] .tl-chips i`)?.getBoundingClientRect();
+  return rect && [rect.left - box.left, rect.top - box.top];
+};
+
 const Icon = ({ children }) => <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
 
 export default function TienLenTable({ socket, feed, first, chat, online, onLeave }) {
@@ -150,7 +156,7 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
         if (next.t === 'place') setView((v) => (v.finished.includes(next.p) ? v : { ...v, finished: [...v.finished, next.p] }));
       },
       onChips: async (chips) => {
-        const flying = flyChips(rootRef.current, coinsRef.current, chips, scene.calm);
+        const flying = flyChips(coinsRef.current, chipSpot(rootRef.current), chips, scene.calm);
         setTimeout(() => {
           if (!alive) return;
           setGains(chips);

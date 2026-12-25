@@ -67,9 +67,9 @@ function ended(view, data) {
   };
 }
 
-const playEvent = ({ cards, type, playedBy, chop, place }) => ({ t: 'play', p: playedBy, cards, type, chop, place });
+export const playEvent = ({ cards, type, playedBy, chop, place }) => ({ t: 'play', p: playedBy, cards, type, chop, place });
 
-function endEvents(view, data) {
+export function endEvents(data) {
   const events = data.last ? [playEvent(data.last)] : [];
   for (const moment of momentsOf(data)) {
     if (moment.t === 'instant') events.push({ ...moment, hand: data.hands[moment.p] ?? [] });
@@ -99,7 +99,7 @@ export function readMessage(view, event, data) {
     if (data.newRound || (view.table && !data.table?.length)) events.push({ t: 'clear' });
     return { view: moved(view, data), events, timer: data };
   }
-  if (event === 'hand-over') return { view: ended(view, data), events: endEvents(view, data), nextHandMs: data.nextHandMs };
+  if (event === 'hand-over') return { view: ended(view, data), events: endEvents(data), nextHandMs: data.nextHandMs };
   return null;
 }
 

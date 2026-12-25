@@ -359,3 +359,19 @@
   .tl-slash, .tl-cleaver, .tl-ring, .tl-rays { display: none; }
   .tl-moment > *, .tl-ranks li, .tl-gain, .tl-tag, .tl-count.tl-last, .tl-buttons .hk-btn, .tl-chairs li, .tl-seeking i { animation: none; }
 }
+
+.tl-tv .tl-stake { margin: 0; font-size: 1.1rem; }
+.tl-tv .tl-plate { left: auto; z-index: 1; min-height: 52px; font-size: 1.2rem; transition: left 0.4s, border-color 0.2s, opacity 0.3s; }
+.tl-tv .tl-plate .hk-name { font-size: inherit; }
+.tl-tv .tl-plate .hk-name > span { max-width: 190px; }
+.tl-tv .tl-plate .tl-chips { font-size: 1.05rem; }
+.tl-tv .tl-plate.hk-active { padding-right: 6px; box-shadow: 0 0 0 2px var(--hk-gold), 0 0 30px rgba(243, 198, 90, 0.5); }
+.tl-tv .tl-count { min-width: 26px; font-size: 1.05rem; line-height: 24px; }
+.tl-tv .tl-tag { top: -17px; bottom: auto; font-size: 0.9rem; line-height: 22px; }
+.tl-tv .tl-gain { font-size: 1.5rem; }
+.tl-tv .tl-moment { justify-content: flex-end; padding: 0 0 116px; }
+.tl-tv .hk-watch-result { width: min(430px, calc(100% - 40px)); max-height: calc(100% - 24px); gap: 8px; }
+.tl-tv-wide .hk-watch-result { top: 50%; }
+.tl-tv .tl-ranks small { font-size: 0.95rem; }
+.tl-tv-notes { position: absolute; left: 0; right: 0; top: 50%; z-index: 3; transform: translateY(-50%); }
+.tl-tv-notes .hk-tv-note { font-size: 1.5rem; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); }

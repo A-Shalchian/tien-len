@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import {
-  createRoom, joinRoom, startManually, redealHand, activeHumans, graceMs, getRoomBySocket, seatOf,
+  avoidCodes, createRoom, joinRoom, startManually, redealHand, activeHumans, graceMs, getRoomBySocket, seatOf,
   getNicknames, getBotFlags, getAway, isAutoPlayed,
   packRoom, unpackRoom, everyoneBack,
   leaveSeat, rejoinSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,
@@ -10,6 +10,8 @@ import {
 import { playCards, pass, getGameState, mustPlay3S } from './game/engine.js';
 import { findBotPlay } from './game/bot.js';
 import { minBalance } from './game/payout.js';
+import { dealEvents, overEvents, turnEvents, viewForWatchers } from './game/watch.js';
+import { createScreens } from './screens.js';
 import { renamePlayers } from '../client/src/utils/scoring.js';
 import { CORE_EMOTE_IDS } from '../client/src/utils/emotes.js';
 import { CHAT_KEPT, cleanChat } from '../client/src/hokm/chat.js';
@@ -122,6 +124,7 @@ export function createGameServer(io, deps) {
   const openPauseMs = deps.openPauseMs ?? OPEN_PAUSE_MS;
   const isEmoteEnabled = deps.isEmoteEnabled || ((id) => CORE_EMOTE_IDS.includes(id));
   const addresses = new Map();
+  const screens = deps.screens ?? createScreens(io);
 
   function safely(where, fn) {
     try {
@@ -172,6 +175,7 @@ export function createGameServer(io, deps) {
     const room = closeRoom(code);
     if (!room) return false;
     stopTimers(room);
+    screens.drop(room, reason);
     for (const p of room.players) {
       if (!p.socketId) continue;
       io.sockets.sockets.get(p.socketId)?.leave(room.code);
@@ -265,6 +269,7 @@ export function createGameServer(io, deps) {
     if (room.ranked) saveOnlineHand(room, result);
     else count('tienlen:room');
     room.lastResult = {
+      players: [...room.game.players],
       data: result.data,
       instantWinType: result.instantWinType,
       points: result.points,
@@ -277,12 +282,14 @@ export function createGameServer(io, deps) {
     const last = lastPlay(result);
     const showMs = quietMs(room) + animationMs(room, resultMs({ ...result, last }));
     emitToHumans(room, 'hand-over', { ...room.lastResult, last, nextHandMs: draining ? null : nextHandMs + showMs });
+    showScreens(room, overEvents(last, result));
     botsReact(room, result, showMs);
     const dropped = dropAwayPlayers(room);
     if (dropped.length > 0) {
       emitToHumans(room, 'player-left', { nicknames: getNicknames(room), playerCount: room.players.length });
     }
     if (closeIfAbandoned(room)) {
+      screens.drop(room);
       broadcastRoomList();
       return;
     }
@@ -338,6 +345,26 @@ export function createGameServer(io, deps) {
     };
   }
 
+  function screenSeats(room) {
+    return room.players.map((p) => ({ id: p.id, name: p.nickname, isBot: p.isBot, away: Boolean(p.away), idle: Boolean(p.idle) }));
+  }
+
+  function clock(room) {
+    return { msLeft: room.turnDeadline ? Math.max(0, room.turnDeadline - Date.now()) : null, budget: turnMs };
+  }
+
+  function screenPayload(room, events = [], balances = undefined) {
+    const table = { game: 'tienlen', code: room.code, size: room.maxPlayers, stake: room.stake, seats: screenSeats(room), deck: room.deck, cloth: room.cloth };
+    if (!room.game) return table;
+    return { ...table, view: viewForWatchers(room, balances), events, paused: pauseInfo(room), ...clock(room) };
+  }
+
+  function showScreens(room, events, balances) {
+    screens.send(room, 'watch', () => screenPayload(room, events, balances));
+  }
+
+  const tellTv = (room) => emitToHumans(room, 'tv', screens.info(room));
+
   function turnInfo(room) {
     return {
       turnMsLeft: room.turnDeadline ? Math.max(0, room.turnDeadline - Date.now()) : null,
@@ -347,7 +374,7 @@ export function createGameServer(io, deps) {
   }
 
   function tableInfo(room) {
-    return { roomCode: room.code, ranked: room.ranked, deck: room.deck, cloth: room.cloth, paused: pauseInfo(room) };
+    return { roomCode: room.code, ranked: room.ranked, deck: room.deck, cloth: room.cloth, paused: pauseInfo(room), tv: screens.info(room) };
   }
 
   function pauseInfo({ paused }) {
@@ -383,6 +410,7 @@ export function createGameServer(io, deps) {
     room.quietUntil = Date.now() + animationMs(room, dealMs(room.game.players.length));
     if (!deal.result) scheduleNextTurn(room);
     emitToHumans(room, 'game-start', (p) => ({ ...startPayload(room, p), hand: deal.hands[p.id], balances: deal.balances, reset }));
+    showScreens(room, dealEvents(reset), deal.balances);
     if (deal.result) broadcastHandOver(room, deal.result);
   }
 
@@ -393,6 +421,7 @@ export function createGameServer(io, deps) {
 
   function broadcastState(room, result) {
     emitToHumans(room, 'game-state', (p) => statePayload(room, p, result));
+    showScreens(room, turnEvents({ last: lastPlay(result), passedBy: result.passedBy, newRound: result.type === 'new-round' || result.newRound }));
   }
 
   function handleResult(room, result) {
@@ -416,6 +445,7 @@ export function createGameServer(io, deps) {
     for (const p of humans(room)) {
       if (isModern(p) || (p.id !== from && !EMOJIS.includes(emoteId))) io.to(p.socketId).emit('emote', { from, emoteId });
     }
+    screens.send(room, 'emote', { p: from, id: emoteId });
   }
 
   function botsReact(room, { chop, data }, delayMs) {
@@ -540,6 +570,7 @@ export function createGameServer(io, deps) {
     broadcastRoomList();
     if (out.closed) {
       stopTimers(room);
+      screens.drop(room);
       return;
     }
     if (room.paused?.vote) unpause(room);
@@ -553,7 +584,10 @@ export function createGameServer(io, deps) {
       emitToHumans(room, 'player-left', { nicknames: getNicknames(room), playerCount: room.players.length });
     }
     if (!room.game) tellWaitingRoom(room);
+    else tellSeats(room);
   }
+
+  const tellSeats = (room) => screens.send(room, 'seats', { seats: screenSeats(room) });
 
   function freeze(room) {
     const now = Date.now();
@@ -570,6 +604,7 @@ export function createGameServer(io, deps) {
     freeze(room);
     room.paused = paused;
     emitToHumans(room, 'paused', pauseInfo(room));
+    screens.send(room, 'paused', pauseInfo(room));
   }
 
   function unpause(room) {
@@ -592,6 +627,7 @@ export function createGameServer(io, deps) {
     emitToHumans(room, 'unpaused', {
       waitMs: resumeMs, vote: Boolean(vote), nextHandMs: room.nextHandDue ? room.nextHandDue - now : null, ...turnInfo(room),
     });
+    screens.send(room, 'resumed', clock(room));
     if (room.players.some((p) => p.away)) checkAbandoned(room);
   }
 
@@ -622,6 +658,7 @@ export function createGameServer(io, deps) {
       const seated = room.players.length;
       if (closeIfAbandoned(room)) {
         stopTimers(room);
+        screens.drop(room);
         broadcastRoomList();
       } else if (!room.game && room.players.length < seated) {
         tellWaitingRoom(room);
@@ -643,11 +680,13 @@ export function createGameServer(io, deps) {
       stake: room.stake,
       isPublic: room.isPublic,
       fillWithBots: room.fillWithBots,
+      tv: screens.info(room),
     };
   }
 
   function tellWaitingRoom(room) {
     emitToHumans(room, 'player-joined', (you) => waitingInfo(room, you));
+    showScreens(room);
   }
 
   function returnToSeat(socket) {
@@ -673,6 +712,7 @@ export function createGameServer(io, deps) {
     for (const p of humans(room)) {
       if (p.id !== seat.id) io.to(p.socketId).emit('player-back', { playerId: seat.id, nickname: seat.nickname });
     }
+    tellSeats(room);
     if (room.holding) {
       if (everyoneBack(room)) release(room);
       return true;
@@ -728,6 +768,7 @@ export function createGameServer(io, deps) {
     if (saved.length === 0) return;
     for (const table of saved) safely('restore table', () => unpackTable(table));
     broadcastRoomList();
+    screens.claimed();
     for (const socket of [...seeking.keys()]) {
       if (getRoomBySocket(socket.id) || returnToSeat(socket)) seeking.delete(socket);
     }
@@ -745,6 +786,7 @@ export function createGameServer(io, deps) {
       await new Promise((resolve) => { setTimeout(resolve, claimEveryMs).unref?.(); });
     }
     claiming = false;
+    screens.stopSeeking();
     for (const [socket, playing] of seeking) {
       if (playing && !handedOff && !getRoomBySocket(socket.id)) socket.emit('room-closed', { reason: TABLE_GONE });
     }
@@ -785,6 +827,7 @@ export function createGameServer(io, deps) {
     if (!seat || !isKnown(value) || room[name] === value || cooling(socket.data, `${name}At`, LOOK_COOLDOWN_MS)) return;
     room[name] = value;
     emitToHumans(room, name, { [name]: value, by: seat.id, name: seat.nickname });
+    screens.send(room, name, { [name]: value });
   }
 
   io.use(async (socket, next) => {
@@ -1076,6 +1119,11 @@ export function createGameServer(io, deps) {
 
     on(socket, 'cloth', ({ cloth }) => changeLook(socket, 'cloth', cloth, isCloth));
 
+    on(socket, 'tv', ({ off }) => {
+      const room = getRoomBySocket(socket.id);
+      if (seatOf(room, socket.id) && screens.setOff(room, off)) tellTv(room);
+    });
+
     on(socket, 'chat', ({ text: said, ref }) => {
       const room = getRoomBySocket(socket.id);
       const seat = seatOf(room, socket.id);
@@ -1183,11 +1231,24 @@ export function createGameServer(io, deps) {
       return drain(maxMs);
     }
     drainMatchmaking();
-    for (const room of open) closeRoom(room.code);
+    for (const room of open) {
+      closeRoom(room.code);
+      screens.reconnect(room);
+    }
     for (const socket of [...io.sockets.sockets.values()]) socket.conn.close();
     await Promise.allSettled([...savesInFlight]);
     return { unfinished: 0, handedOver: open.length };
   }
+
+  avoidCodes(screens.isTaken);
+  screens.add({
+    find: (code) => rooms.get(code),
+    show: (room) => screenPayload(room),
+    tell: tellTv,
+    claiming: () => claiming,
+    blocked: (ip) => isSpent(addresses.get(ip), 'wrongCodes', limits.wrongCodes),
+    guessed: (ip) => allowAddress(ip, 'wrongCodes', limits.wrongCodes, limits.wrongCodeWindowMs),
+  });
 
   if (store) keepClaiming();
 

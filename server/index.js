@@ -11,6 +11,7 @@ import { auth, getUser, getUserFromHeaders, publicName } from './auth.js';
 import { getBalance, recordOnlineHand } from './chips.js';
 import { createGameServer, MAX_MESSAGE_BYTES } from './game-server.js';
 import { createHokmServer } from './hokm/server.js';
+import { createScreens } from './screens.js';
 import { createReplayRouter } from './hokm/replay-routes.js';
 import { saveReplay } from './hokm/replays.js';
 import { pageVersion } from './hokm/version.js';
@@ -112,6 +113,7 @@ await emotes.load();
 await cleanup.run();
 cleanup.start();
 const site = process.env.RENDER_SERVICE_ID || 'local';
+const screens = createScreens(io);
 game = createGameServer(io, {
   getUser: getUserFromHeaders,
   loadPlayer,
@@ -120,6 +122,7 @@ game = createGameServer(io, {
   isEmoteEnabled: (id) => emotes.isEnabled(id),
   version: pageVersion(clientDist),
   store: createTableStore(pool, 'tienlen_tables', site),
+  screens,
 });
 hokm = createHokmServer(io, {
   getUser: getUserFromHeaders,
@@ -127,6 +130,7 @@ hokm = createHokmServer(io, {
   isEmoteEnabled: (id) => emotes.isHokmEnabled(id),
   version: pageVersion(clientDist),
   store: createTableStore(pool, 'hokm_tables', site),
+  screens,
   saveReplay,
 });
 if (process.env.RENDER_SERVICE_ID) stats.start();

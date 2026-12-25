@@ -12,6 +12,7 @@ export const NO_ROOM = 'Room not found';
 
 const rooms = new Map();
 const socketToRoom = new Map();
+let usedElsewhere = () => false;
 
 export function sanitizeNickname(name) {
   const raw = typeof name === 'string' ? name : '';
@@ -27,9 +28,15 @@ function generateCode() {
   return code;
 }
 
+const isTaken = (code) => rooms.has(code) || usedElsewhere(code);
+
+function avoidCodes(isUsed) {
+  usedElsewhere = isUsed;
+}
+
 function newCode() {
   let code = generateCode();
-  while (rooms.has(code)) code = generateCode();
+  while (isTaken(code)) code = generateCode();
   return code;
 }
 
@@ -73,6 +80,7 @@ function createRoom(conn, stake = 10, maxPlayers = 4, fillWithBots = false, isPu
     fillWithBots,
     isPublic,
     ranked: false,
+    tvOff: isPublic,
     readyForNext: new Set(),
     lastResult: null,
     createdAt: Date.now(),
@@ -233,9 +241,9 @@ function rejoinSeat(socketId, { userId, key, tab }) {
 }
 
 function packRoom(room) {
-  const { code, host, players, game, stake, maxPlayers, fillWithBots, isPublic, ranked, readyForNext, lastResult, createdAt, moves, handId, openingHand, deck, cloth, paused } = room;
+  const { code, host, players, game, stake, maxPlayers, fillWithBots, isPublic, ranked, readyForNext, lastResult, createdAt, moves, handId, openingHand, deck, cloth, paused, tvOff } = room;
   return {
-    code, host, players, stake, maxPlayers, fillWithBots, isPublic, ranked, lastResult, createdAt, moves, handId, openingHand, deck, cloth,
+    code, host, players, stake, maxPlayers, fillWithBots, isPublic, ranked, lastResult, createdAt, moves, handId, openingHand, deck, cloth, tvOff,
     paused: paused?.until ? null : paused,
     readyForNext: [...readyForNext],
     game: game && { ...game, passed: [...(game.passed || [])] },
@@ -250,7 +258,8 @@ function unpackRoom(saved) {
   const now = Date.now();
   const room = {
     ...saved,
-    code: rooms.has(saved.code) ? newCode() : saved.code,
+    code: isTaken(saved.code) ? newCode() : saved.code,
+    tvOff: saved.tvOff ?? (saved.isPublic || saved.ranked),
     players: saved.players.map((p) => ({
       ...p,
       socketId: null,
@@ -377,6 +386,7 @@ function joinMatchmaking(conn, stake, maxPlayers = 4, balance = 0) {
     fillWithBots: false,
     isPublic: false,
     ranked: true,
+    tvOff: true,
     startingBalances: Object.fromEntries(players.map((p, i) => [p.id, entries[i].balance])),
     readyForNext: new Set(),
     lastResult: null,
@@ -480,7 +490,7 @@ function busyReason(userId) {
 }
 
 export {
-  rooms, createRoom, joinRoom, startManually, redealHand, activeHumans, graceMs,
+  rooms, avoidCodes, createRoom, joinRoom, startManually, redealHand, activeHumans, graceMs,
   getRoomBySocket, seatOf, getNicknames, getBotFlags, getAway, isAutoPlayed,
   packRoom, unpackRoom, everyoneBack,
   leaveSeat, rejoinSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,

@@ -6,8 +6,10 @@ import { unlockSound } from './sound.js';
 import { useAwake, useIdle } from './useScreen.js';
 import './hokm.css';
 import './watch.css';
+import '../tienlen/tienlen.css';
 
 const TvTable = lazy(() => import('./TvTable.jsx'));
+const TienLenTv = lazy(() => import('../tienlen/TvTable.jsx'));
 const QrCode = lazy(() => import('./QrCode.jsx'));
 
 const TV_PATH = /^\/tv\/([A-Z0-9]{4})$/i;
@@ -16,10 +18,11 @@ const codeFromUrl = () => globalThis.location?.pathname.match(TV_PATH)?.[1].toUp
 function Seats({ table, idle, onLeave }) {
   const { t } = useLang();
   useAwake();
-  const { code, seats, size } = table;
-  const link = `${window.location.origin}/hokm/${code}`;
+  const { game, code, seats, size } = table;
+  const tienLen = game === 'tienlen';
+  const link = `${window.location.origin}/${tienLen ? 'room' : 'hokm'}/${code}`;
   return (
-    <div className={`hk-table hk-tv-wait ${idle ? 'hk-tv-idle' : ''}`}>
+    <div className={`hk-table hk-tv-wait ${tienLen ? 'tl-lobby' : ''} ${idle ? 'hk-tv-idle' : ''}`}>
       <div className="hk-tv-seats">
         <h1>{t('Waiting for players')}</h1>
         <p className="hk-label">{t('Table code')}</p>
@@ -40,7 +43,7 @@ function Seats({ table, idle, onLeave }) {
 
 function Watching(props) {
   useAwake();
-  return <TvTable {...props} />;
+  return props.first.game === 'tienlen' ? <TienLenTv {...props} /> : <TvTable {...props} />;
 }
 
 export default function TvApp() {

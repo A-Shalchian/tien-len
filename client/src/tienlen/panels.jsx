@@ -30,7 +30,7 @@ function useCount(value) {
   return shown;
 }
 
-export function Plate({ seat, view, place, deadline, gain, showCount }) {
+export function Plate({ seat, view, place, deadline, gain, showCount, style }) {
   const { t } = useLang();
   const { id } = seat;
   const mine = id === view.you;
@@ -44,7 +44,7 @@ export function Plate({ seat, view, place, deadline, gain, showCount }) {
   else if (seat.idle) status = t('bot plays');
   else if (seat.isBot) status = t('bot');
   return (
-    <div className={`hk-plate hk-plate-${place} tl-plate ${active ? 'hk-active' : ''} ${passed || finished ? 'tl-out' : ''}`} data-seat={id}>
+    <div className={`hk-plate hk-plate-${place} tl-plate ${active ? 'hk-active' : ''} ${passed || finished ? 'tl-out' : ''}`} style={style} data-seat={id}>
       <div className="tl-who">
         <span className="hk-name">
           <span>{mine ? t('You') : seat.name}</span>
@@ -72,23 +72,20 @@ function handEvents(t, data, name) {
   return events;
 }
 
-export function Result({ view, nextAt, ready, onNext, onLeave }) {
+export const winnerOf = ({ data }) => data.instantWin || data.order[0];
+
+export function Ranks({ view, total }) {
   const { t } = useLang();
-  const secondsLeft = useSecondsLeft(nextAt);
   const { result, you } = view;
   const { data } = result;
   const name = (id) => (id === you ? t('You') : result.nicknames[id] || t('Player'));
-  const winner = data.instantWin || data.order[0];
+  const winner = winnerOf(result);
   const ids = data.instantWin ? [winner, ...view.players.filter((id) => id !== winner)] : data.order;
   const events = handEvents(t, data, name);
-  const won = winner === you;
-  const mine = result.chips[you] ?? 0;
-  const title = won ? t('You win!') : t('{name} wins', { name: name(winner) });
   return (
-    <div className={`hk-result tl-result ${won ? 'hk-result-won' : ''}`} role="dialog" aria-label={title}>
-      <h2>{title}</h2>
+    <>
       {data.instantWin && <p className="hk-note">{t('Instant win: {type}', { type: t(INSTANT_WINS[result.instantWinType]) })}</p>}
-      <p className={`tl-total ${tone(mine)}`}>{t('{chips} chips', { chips: formatDelta(mine) })}</p>
+      {total}
       <ol className="tl-ranks">
         {ids.map((id, i) => (
           <li key={id} className={id === you ? 'tl-rank-me' : ''} style={{ '--at': i }}>
@@ -100,6 +97,22 @@ export function Result({ view, nextAt, ready, onNext, onLeave }) {
         ))}
       </ol>
       {events.length > 0 && <ul className="tl-events">{events.map((e) => <li key={e}>{e}</li>)}</ul>}
+    </>
+  );
+}
+
+export function Result({ view, nextAt, ready, onNext, onLeave }) {
+  const { t } = useLang();
+  const secondsLeft = useSecondsLeft(nextAt);
+  const { result, you } = view;
+  const winner = winnerOf(result);
+  const won = winner === you;
+  const mine = result.chips[you] ?? 0;
+  const title = won ? t('You win!') : t('{name} wins', { name: result.nicknames[winner] || t('Player') });
+  return (
+    <div className={`hk-result tl-result ${won ? 'hk-result-won' : ''}`} role="dialog" aria-label={title}>
+      <h2>{title}</h2>
+      <Ranks view={view} total={<p className={`tl-total ${tone(mine)}`}>{t('{chips} chips', { chips: formatDelta(mine) })}</p>} />
       <button type="button" className="hk-btn hk-btn-main" disabled={ready} onClick={onNext}>
         {ready ? t('Waiting for the others') : t('Next hand')}
         {secondsLeft > 0 && ` (${secondsLeft})`}

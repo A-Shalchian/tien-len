@@ -252,6 +252,13 @@
   --egg: #fff8ea;
 }
 
+.lp-plum {
+  --lacquer-deep: #1f0a28;
+  --gold: #f2a03d;
+  --gold-dim: #6d3a80;
+  --egg: #fff5ea;
+}
+
 .lp [lang='fa'] {
   font-family: 'Geeza Pro', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif;
   font-size: 0.85em;

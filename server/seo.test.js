@@ -167,12 +167,12 @@ test('robots.txt and sitemap.xml use the configured origin', async () => {
   assert.match(sitemap.headers.get('content-type'), /application\/xml/);
   const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [
-    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/tv', '/privacy', '/terms',
+    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/khabis/rules', '/tv', '/privacy', '/terms',
   ].flatMap((p) => (p === '/' ? ['/', '/vi', '/fa'] : [p, `/vi${p}`, `/fa${p}`])).map((p) => ORIGIN + p));
 });
 
 test('vietnamese pages have their own URL, title, language and canonical', async () => {
-  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/pasur', '/vi/pasur/rules', '/vi/khabis', '/vi/privacy', '/vi/terms']) {
+  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/pasur', '/vi/pasur/rules', '/vi/khabis', '/vi/khabis/rules', '/vi/privacy', '/vi/terms']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -267,7 +267,7 @@ test('hokm table links get a preview that names the table', async () => {
 });
 
 test('7 khabis pages and table links have their own title and preview image', async () => {
-  for (const p of ['/khabis', '/vi/khabis', '/fa/khabis']) {
+  for (const p of ['/khabis', '/vi/khabis', '/fa/khabis', '/khabis/rules', '/vi/khabis/rules', '/fa/khabis/rules']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);

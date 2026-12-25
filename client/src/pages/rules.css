@@ -1,3 +1,43 @@
+.rl-cards {
+  margin-top: 12px;
+  max-width: 38rem;
+  display: grid;
+  gap: 8px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.rl-cards div {
+  display: grid;
+  grid-template-columns: 3.4rem 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.rl-cards dt {
+  min-height: 3.9rem;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--egg);
+  color: #7a1a2c;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  direction: ltr;
+}
+
+.rl-cards .rl-cards-many {
+  padding: 4px;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.rl-cards dd {
+  color: rgba(241, 230, 208, 0.9);
+}
+
 .rl-glossary {
   margin-top: 12px;
   max-width: 38rem;
@@ -27,4 +67,8 @@
     grid-template-columns: 1fr;
     gap: 2px;
   }
+}
+
+.rl-whole {
+  white-space: nowrap;
 }

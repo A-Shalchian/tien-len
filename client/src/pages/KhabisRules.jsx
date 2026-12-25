@@ -1,0 +1,94 @@
+import { useLang } from '../i18n/index.jsx';
+import SiteFooter from '../components/SiteFooter.jsx';
+import { CARD_TEXTS } from '../khabis/texts.js';
+import { Section, List } from './Rules.jsx';
+import './landing.css';
+import './rules.css';
+
+const PLAIN = ['3', '4', '5', '6', '9', 'Q', 'K'];
+
+export default function KhabisRules() {
+  const { t, href, lang } = useLang();
+  return (
+    <div className="lp lp-plum">
+      <article className="lp-page">
+        <h1 className="lp-h2 lp-legal-title">{t('How to play 7 Khabis')}{lang !== 'fa' && <> <span lang="fa" dir="rtl" className="rl-whole">هفت خبیث</span></>}</h1>
+        <p className="lp-lead">
+          {t('7 Khabis (Haft Khabis, the wicked seven) is a Persian card game for a group. Get rid of your cards first, and use the special cards to stop the others.')}
+        </p>
+        <p className="lp-text">
+          <a className="lp-btn lp-btn-gold" href={href('/khabis')}>{t('Play 7 Khabis')}</a>
+        </p>
+
+        <Section title={t('What does every card do?')}>
+          <dl className="rl-cards">
+            {CARD_TEXTS.map(([rank, line]) => (
+              <div key={rank}>
+                <dt>{rank}</dt>
+                <dd>{t(line)}</dd>
+              </div>
+            ))}
+            <div>
+              <dt className="rl-cards-many">{PLAIN.join(' ')}</dt>
+              <dd>{t('Nothing special.')}</dd>
+            </div>
+          </dl>
+        </Section>
+
+        <Section title={t('How do you start?')}>
+          <List items={[
+            '2 to 6 players. One 52-card deck without jokers, or two decks with 6 players.',
+            'Everyone gets 7 cards. The next card goes face up on the table.',
+            'If that first card is a special card, it goes back into the deck and another one is turned.',
+            'A random player starts the first hand. After that, the winner of the last hand starts.',
+          ]} />
+        </Section>
+
+        <Section title={t('What card can you play?')}>
+          <List items={[
+            'One card with the same suit or the same number as the top card.',
+            'A jack goes on any card, unless a 7 is waiting.',
+            'Nothing fits? Take 1 card. If it fits, you play it. If not, the turn is over.',
+          ]} />
+        </Section>
+
+        <Section title={t('How does the 7 work?')}>
+          <List items={[
+            'The first 7 makes the next player take 2 cards and lose the turn.',
+            'With a 7 of your own you can pass it on. The next player then faces 4 cards, then 6, and so on.',
+            'Only a 7 can answer a 7.',
+          ]} />
+        </Section>
+
+        <Section title={t('What is the last card call?')}>
+          <List items={[
+            'With 1 card left you have to say "tak kart". Here you tap "Last card!".',
+            'If someone catches you first, you take 1 card.',
+            'If you play your last card before anyone notices, nothing happens.',
+          ]} />
+        </Section>
+
+        <Section title={t('How do you score?')}>
+          <List items={[
+            'The first player without cards wins the hand. The others count the cards they still hold.',
+            '2 to 10 count as their number, but a 7 counts 0. J is 20, Q is 3, K is 4 and A is 11.',
+            'If the winner finishes on a jack, everyone else counts double.',
+            'The game ends when someone reaches 100 points. The lowest score wins.',
+          ]} />
+        </Section>
+
+        <Section title={t('What can you change?')}>
+          <p className="lp-text">{t('Families play this game in many ways. You can pick these before you open a table.')}</p>
+          <List items={[
+            'The game ends at 100 points, at 200 points, or when one player is left. In the last one there are no points: whoever runs out of cards is out, and the last player with cards loses.',
+            '5 cards at the start instead of 7.',
+            'A 2 gives a card from your own hand, without the other player choosing it.',
+            'You can finish on an 8.',
+            'No last card call.',
+          ]} />
+        </Section>
+      </article>
+      <SiteFooter />
+    </div>
+  );
+}

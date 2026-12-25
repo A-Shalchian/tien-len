@@ -209,6 +209,25 @@ const PUBLIC_PAGES = {
       description: KHABIS_DESCRIPTION.fa,
     },
   },
+  '/khabis/rules': {
+    brand: 'khabis',
+    parent: '/khabis',
+    en: {
+      name: '7 Khabis rules',
+      title: '7 Khabis rules (هفت خبیث) | What every card does',
+      description: '7 Khabis (Haft Khabis) rules: what the 7, 2, 8, 10, ace and jack do, when to say "last card", how points are counted, and the house rules you can change.',
+    },
+    vi: {
+      name: 'Luật 7 Khabis',
+      title: 'Luật chơi 7 Khabis (هفت خبیث) | Từng lá bài làm gì',
+      description: 'Luật 7 Khabis (Haft Khabis): lá 7, 2, 8, 10, A và J làm gì, khi nào phải báo "lá cuối", cách tính điểm và những luật bàn có thể đổi.',
+    },
+    fa: {
+      name: 'قوانین هفت خبیث',
+      title: 'قوانین هفت خبیث | آموزش بازی و کار هر کارت',
+      description: 'آموزش بازی هفت خبیث: کارت ۷، ۲، ۸، ۱۰، آس و سرباز چه کار می‌کنند، کی باید تک کارت بگویی، امتیازها چطور حساب می‌شود و کدام قانون‌ها را می‌شود عوض کرد.',
+    },
+  },
   '/tv': {
     game: true,
     en: {
@@ -584,6 +603,7 @@ function llmsTxt(origin) {
     link('Play Pasur', '/pasur', 'the Persian card game of making 11, for 2, 3 or 4 players, with friends or bots'),
     link('Pasur rules', '/pasur/rules', 'rules for 2, 3 and 4 players, how surs work and how points are counted'),
     link('Play 7 Khabis', '/khabis', 'the Persian card game for groups of 2 to 6, with friends or bots'),
+    link('7 Khabis rules', '/khabis/rules', 'what every card does, the last card call, points and house rules'),
     link('Watch on a TV', '/tv', 'type a table code to show a live Tiến Lên, Hokm or Pasur game on a big screen'),
     link('Score tracker', '/scores', 'keep score for Tiến Lên or Hokm played at the table'),
     link('Privacy policy', '/privacy'),
@@ -599,6 +619,7 @@ function llmsTxt(origin) {
     link('Chơi Pasur', '/vi/pasur'),
     link('Luật Pasur', '/vi/pasur/rules'),
     link('Chơi 7 Khabis', '/vi/khabis'),
+    link('Luật 7 Khabis', '/vi/khabis/rules'),
     link('Xem trên TV', '/vi/tv'),
     link('Ghi điểm', '/vi/scores'),
     '',
@@ -610,6 +631,7 @@ function llmsTxt(origin) {
     link('بازی پاسور', '/fa/pasur'),
     link('قوانین پاسور', '/fa/pasur/rules'),
     link('بازی هفت خبیث', '/fa/khabis'),
+    link('قوانین هفت خبیث', '/fa/khabis/rules'),
     link('بازی تین لن', '/fa/play'),
     link('قوانین تین لن', '/fa/rules'),
     link('تماشا در تلویزیون', '/fa/tv'),

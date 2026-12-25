@@ -62,6 +62,8 @@ You win right away (tới trắng) if you're dealt all four 2s, or a dragon: one
 
 Online hands are scored with the score tracker points below, and each point is worth the stake. Quick Match uses the chips on your account. Rooms you make yourself use practice chips. If you leave mid-hand, a bot finishes your hand. If you refresh or lose connection, you have a minute to jump back in.
 
+Open `/tv` on a big screen and type the table code to watch. It works for Hokm too. Hands stay hidden until the hand ends.
+
 ## Hokm
 
 Open `/hokm` for a second game: Hokm, the Persian trump game, 1 vs 1 or 2 vs 2. Send friends the link, open the table to everyone, or play the bots. The cards are drawn in 3D with three.js.
@@ -75,7 +77,7 @@ Open `/hokm` for a second game: Hokm, the Persian trump game, 1 vs 1 or 2 vs 2. 
 - Either player can ask to reset the hand. It is dealt again if both agree, and the score stays.
 - Chaos mode: before every hand, each player picks 2 of 4 random modifiers. There are 10 in total.
 - Either player can chat, change the card design for both, send emotes, or pause for as long as they like.
-- Open `/tv` on a big screen and type the table code to watch. Hands stay hidden until the hand ends.
+- `/tv` works here too, with the same table code.
 
 2 vs 2:
 

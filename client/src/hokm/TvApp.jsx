@@ -125,7 +125,7 @@ export default function TvApp() {
   return (
     <div className="hk-lobby hk-tv-lobby">
       <header className="hk-title">
-        <h1>{t('Watch Hokm on a TV')}</h1>
+        <h1>{t('Watch your table on a TV')}</h1>
         <p className="hk-note">{t('Open this page on the big screen and type the table code. Everyone in the room can follow the game.')}</p>
       </header>
       {error && <p className="hk-error" role="alert">{t(error)}</p>}
@@ -144,9 +144,10 @@ export default function TvApp() {
       </form>
       <ul className="hk-tv-facts">
         <li>{t('Players find the code under the TV button at their table.')}</li>
-        <li>{t('The TV shows the table, the score and the hokm. Hands stay hidden until the hand is over.')}</li>
-        <li>{t('Works for 1 vs 1, 2 vs 2 and chaos mode. No account needed.')}</li>
+        <li>{t('The TV shows the table and the score. Hands stay hidden until the hand is over.')}</li>
+        <li>{t('Works for Tiến Lên and Hokm. No account needed.')}</li>
       </ul>
+      <a className="hk-rules-link" href={href('/play')}>{t('Play Tiến Lên')}</a>
       <a className="hk-rules-link" href={href('/hokm')}>{t('Play Hokm')}</a>
       <SiteFooter />
     </div>

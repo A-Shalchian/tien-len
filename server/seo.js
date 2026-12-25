@@ -101,17 +101,15 @@ const PUBLIC_PAGES = {
   },
   '/tv': {
     game: true,
-    hokm: true,
-    parent: '/hokm',
     en: {
       name: 'Watch on a TV',
-      title: 'Watch Hokm (حکم) on your TV | Type the table code',
-      description: 'Put your Hokm game on the big screen. Open this page on the TV, type the table code, and everyone in the room can follow the cards and the score.',
+      title: 'Watch Tiến Lên or Hokm (حکم) on your TV',
+      description: 'Put your Tiến Lên or Hokm game on the big screen. Open this page on the TV, type the table code, and everyone in the room can follow the cards and the score.',
     },
     vi: {
       name: 'Xem trên TV',
-      title: 'Xem Hokm (حکم) trên TV | Nhập mã bàn để xem',
-      description: 'Đưa ván Hokm lên màn hình lớn. Mở trang này trên TV, nhập mã bàn, và cả phòng cùng theo dõi các lá bài đánh ra và tỉ số.',
+      title: 'Xem Tiến Lên hoặc Hokm (حکم) trên TV',
+      description: 'Đưa ván Tiến Lên hoặc Hokm lên màn hình lớn. Mở trang này trên TV, nhập mã bàn, và cả phòng cùng theo dõi các lá bài đánh ra và tỉ số.',
     },
   },
   '/privacy': {
@@ -162,10 +160,9 @@ const PRIVATE_PAGES = [
   { match: /^\/scores\/[a-f0-9]+$/, title: `Score tracker session | ${SITE}` },
   {
     match: /^\/tv\/([A-Z0-9]{4})$/i,
-    title: (code) => `Watch Hokm table ${code.toUpperCase()}`,
-    description: 'Watch this Hokm table live on a big screen. Hands stay hidden until the hand is over.',
+    title: (code) => `Watch table ${code.toUpperCase()}`,
+    description: 'Watch this table live on a big screen. Hands stay hidden until the hand is over.',
     game: true,
-    hokm: true,
   },
   {
     match: /^\/hokm\/replay\/[\w-]{16}$/,
@@ -424,7 +421,7 @@ function llmsTxt(origin) {
     link('Play online', '/play', 'create or join a room, play Quick Match, or play against bots'),
     link('Play Hokm', '/hokm', 'the Persian trump card game, 1 vs 1 or 2 vs 2, with friends or bots'),
     link('Hokm rules', '/hokm/rules', 'rules for 4 player and 2 player Hokm with a glossary of Persian terms'),
-    link('Watch Hokm on a TV', '/tv', 'type a table code to show a live Hokm game on a big screen'),
+    link('Watch on a TV', '/tv', 'type a table code to show a live Tiến Lên or Hokm game on a big screen'),
     link('Score tracker', '/scores', 'keep score for Tiến Lên or Hokm played at the table'),
     link('Privacy policy', '/privacy'),
     link('Terms of use', '/terms'),
@@ -436,7 +433,7 @@ function llmsTxt(origin) {
     link('Chơi online', '/vi/play'),
     link('Chơi Hokm', '/vi/hokm'),
     link('Luật Hokm', '/vi/hokm/rules'),
-    link('Xem Hokm trên TV', '/vi/tv'),
+    link('Xem trên TV', '/vi/tv'),
     link('Ghi điểm', '/vi/scores'),
     '',
   ].join('\n');

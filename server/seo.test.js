@@ -223,7 +223,7 @@ test('llms.txt lists the main pages in both languages', async () => {
 });
 
 test('hokm pages are indexable with their own preview image', async () => {
-  for (const p of ['/hokm', '/vi/hokm', '/hokm/rules', '/tv']) {
+  for (const p of ['/hokm', '/vi/hokm', '/hokm/rules']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);

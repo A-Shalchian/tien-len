@@ -272,7 +272,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
         </ul>
       </details>
       {!waiting && <a className="hk-rules-link" href={href('/hokm/rules')}>{t('Full Hokm rules')}</a>}
-      {!waiting && <a className="hk-rules-link" href={href('/tv')}>{t('Watch Hokm on a TV')}</a>}
+      {!waiting && <a className="hk-rules-link" href={href('/tv')}>{t('Watch on a TV')}</a>}
       {!waiting && <SiteFooter />}
     </div>
   );

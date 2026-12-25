@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
 import { formatDateTime } from '../i18n/describe.js';
+import { goalText } from '../khabis/texts.js';
 import { PAGES } from '../utils/pages.js';
 import { DayChart, Meter } from './AdminCharts.jsx';
 import Players, { Change, Fact } from './AdminPlayers.jsx';
@@ -130,7 +131,7 @@ function Dashboard({ live, totals, error, watching }) {
   const refresh = () => Promise.all([live.load(), totals.load()]);
 
   const count = (days) => days.reduce((sum, d) => sum + d.counts.reduce((a, b) => a + b, 0), 0);
-  const played = (days) => count(all.games.tienlen.days.slice(-days)) + count(all.games.hokm.days.slice(-days)) + count(all.games.pasur.days.slice(-days));
+  const played = (days) => count(all.games.tienlen.days.slice(-days)) + count(all.games.hokm.days.slice(-days)) + count(all.games.pasur.days.slice(-days)) + count(all.games.khabis.days.slice(-days));
   const meters = Object.keys(PLAN).map((key) => ({ key, ...all.plan[key], share: all.plan[key].used / all.plan[key].limit }));
   const memory = now.server.memory;
   const tables = tablesOf(now);
@@ -155,7 +156,7 @@ function Dashboard({ live, totals, error, watching }) {
       {error && <p className="st-error" role="alert">{t(error)}</p>}
 
       <div className="dash-tiles">
-        <Tile label={t('People online')} value={n(now.connections)} note={t('{n} at a table', { n: n(now.tienlen.people + now.hokm.people + now.pasur.people) })} onClick={() => go('now')} />
+        <Tile label={t('People online')} value={n(now.connections)} note={t('{n} at a table', { n: n(now.tienlen.people + now.hokm.people + now.pasur.people + now.khabis.people) })} onClick={() => go('now')} />
         <Tile label={t('Games now')} value={n(playing.length)} note={Object.entries(GAME_NAMES).map(([game, name]) => `${t(name)}: ${n(playing.filter((r) => r.game === game).length)}`).join(t(', '))} onClick={() => go('now')} />
         <Tile label={t('Visitors today')} value={n(all.visits.visitors.today)} note={t('{n} pages opened', { n: n(all.visits.views.today) })} onClick={() => go('visits')} />
         <Tile label={t('Games today')} value={n(played(1))} note={t('{n} this week', { n: n(played(7)) })} onClick={() => go('games')} />
@@ -202,13 +203,13 @@ function Tile({ label, value, note, onClick }) {
   );
 }
 
-const GAME_NAMES = { tienlen: 'Tiến Lên', hokm: 'Hokm', pasur: 'Pasur' };
+const GAME_NAMES = { tienlen: 'Tiến Lên', hokm: 'Hokm', pasur: 'Pasur', khabis: '7 Khabis' };
 const isPlaying = (room) => room.status === 'playing' || room.status === 'between' || room.status === 'paused';
 const peopleAt = (room) => room.players.filter((p) => !p.isBot && !p.away).length;
 
 function tablesOf(live) {
   const named = (game, rooms) => rooms.map((room) => ({ ...room, game }));
-  return [...named('tienlen', live.tienlen.rooms), ...named('hokm', live.hokm.rooms), ...named('pasur', live.pasur.rooms)]
+  return [...named('tienlen', live.tienlen.rooms), ...named('hokm', live.hokm.rooms), ...named('pasur', live.pasur.rooms), ...named('khabis', live.khabis.rooms)]
     .sort((a, b) => peopleAt(b) - peopleAt(a) || new Date(b.createdAt) - new Date(a.createdAt));
 }
 
@@ -259,6 +260,9 @@ function badgesOf(t, room) {
   }
   if (room.game === 'pasur') {
     return [t('{n} players', { n: room.size }), room.isPublic && t('Public room'), t('First to {n}', { n: room.target })].filter(Boolean);
+  }
+  if (room.game === 'khabis') {
+    return [t('{n} players', { n: room.size }), room.isPublic && t('Public room'), goalText(t, room.options)].filter(Boolean);
   }
   const kind = room.ranked ? 'Quick Match' : room.isPublic ? 'Public room' : 'Private room';
   return [t(kind), t('{n} per point', { n: room.stake })];
@@ -376,7 +380,8 @@ function Visits({ visits }) {
 function Games({ games }) {
   const { t, locale } = useLang();
   const n = (v) => v.toLocaleString(locale);
-  const { tienlen, hokm, pasur, tracker } = games;
+  const { tienlen, hokm, pasur, khabis, tracker } = games;
+  const sum = (counts) => counts.reduce((a, b) => a + b, 0);
   const rows = [
     [`${t('Tiến Lên')}: ${t('Quick Match')}`, tienlen.totals[0]],
     [`${t('Tiến Lên')}: ${t('Other rooms')}`, tienlen.totals[1]],
@@ -384,6 +389,7 @@ function Games({ games }) {
     [`${t('Hokm')}: ${t('2 vs 2')}`, hokm.totals[1]],
     [`${t('Hokm')}: ${t('Chaos')}`, hokm.totals[2]],
     ...[2, 3, 4].map((size, i) => [`${t('Pasur')}: ${t('{n} players', { n: size })}`, pasur.totals[i]]),
+    [t('7 Khabis'), sum(khabis.totals)],
   ];
   return (
     <>
@@ -391,6 +397,7 @@ function Games({ games }) {
         <DayChart title={t('Tiến Lên hands')} days={tienlen.days} series={['Quick Match', 'Other rooms']} />
         <DayChart title={t('Hokm matches finished')} days={hokm.days} series={['1 vs 1', '2 vs 2', 'Chaos']} />
         <DayChart title={t('Pasur matches finished')} days={pasur.days} series={['2 players', '3 players', '4 players']} />
+        <DayChart title={t('7 Khabis matches finished')} days={khabis.days.map((day) => ({ ...day, counts: [sum(day.counts)] }))} series={['All matches']} />
         <DayChart title={t('Score tracker sessions played')} days={tracker.days} series={[t('Tiến Lên'), t('Hokm')]} />
         <section className="st-card dash-block">
           <h2 className="st-strong">{t('All time')}</h2>
@@ -543,6 +550,7 @@ function History({ actions, onOpen }) {
       });
     }
     if (a.action === 'emote') return t('Marked emote {id} as {status}', { id: a.target, status: a.details?.status });
+    if (a.action === 'close-khabis') return t('Closed 7 Khabis table {code}', { code: a.target });
     if (a.action === 'close-pasur') return t('Closed Pasur table {code}', { code: a.target });
     return t(a.action === 'close-hokm' ? 'Closed Hokm table {code}' : 'Closed room {code}', { code: a.target });
   };

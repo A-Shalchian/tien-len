@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { MAIN_GAMES } from '../games.js';
 import { useLang } from '../i18n/index.jsx';
 import { createCardTable } from './cardTable.js';
 import { Art, ArtSheet, Suit } from './Art.jsx';
@@ -57,18 +58,19 @@ function Card({ face: [rank, suit], game, cardRef }) {
   );
 }
 
-function Half({ game, title, text, play, playHref, rulesHref, spotRef, artRef }) {
-  const { t } = useLang();
+function Half({ game, spotRef, artRef }) {
+  const { t, href } = useLang();
+  const { name, native, text, href: play, rules } = MAIN_GAMES.find(({ id }) => id === game.id);
   return (
     <section className={`hm-half hm-${game.id}`}>
       <div className="hm-art" ref={artRef}><Art name={game.art} /></div>
       <div className="hm-spot" ref={spotRef} />
       <div className="hm-copy">
-        <h2 className="hm-title">{title}</h2>
-        <p>{text}</p>
+        <h2 className="hm-title">{t(name)}{native && <> <span lang="fa" dir="rtl">{native}</span></>}</h2>
+        <p>{t(text)}</p>
         <div className="hm-actions">
-          <a className="hm-btn hm-btn-play" href={playHref}>{play}</a>
-          <a className="hm-btn" href={rulesHref}>{t('Learn the rules')}</a>
+          <a className="hm-btn hm-btn-play" href={href(play)}>{t('Play {game}', { game: t(name) })}</a>
+          <a className="hm-btn" href={href(rules)}>{t('Learn the rules')}</a>
         </div>
       </div>
     </section>
@@ -76,7 +78,7 @@ function Half({ game, title, text, play, playHref, rulesHref, spotRef, artRef })
 }
 
 export default function Tables() {
-  const { t, href } = useLang();
+  const { t } = useLang();
   const [faces, setFaces] = useState(FIRST_CARDS);
   const stage = useRef(null);
   const deck = useRef(null);
@@ -102,26 +104,14 @@ export default function Tables() {
   return (
     <div className="hm-tables">
       <ArtSheet />
-      <Half
-        game={GAMES[0]}
-        title="Tiến Lên"
-        text={t('The Vietnamese race to empty your hand. 2 to 4 players, and the 2 is the highest card.')}
-        play={t('Play Tiến Lên')}
-        playHref={href('/play')}
-        rulesHref={href('/rules')}
-        spotRef={(el) => { spots.current[0] = el; }}
-        artRef={(el) => { art.current[0] = el; }}
-      />
-      <Half
-        game={GAMES[1]}
-        title={<>Hokm <span lang="fa" dir="rtl">حکم</span></>}
-        text={t('The Persian trump game. 1 vs 1 or 2 vs 2, and the first side to 7 tricks wins.')}
-        play={t('Play Hokm')}
-        playHref={href('/hokm')}
-        rulesHref={href('/hokm/rules')}
-        spotRef={(el) => { spots.current[1] = el; }}
-        artRef={(el) => { art.current[1] = el; }}
-      />
+      {GAMES.map((game, i) => (
+        <Half
+          key={game.id}
+          game={game}
+          spotRef={(el) => { spots.current[i] = el; }}
+          artRef={(el) => { art.current[i] = el; }}
+        />
+      ))}
       <div className="hm-stage" ref={stage} aria-hidden="true">
         {faces.map((face, i) => (
           <Card

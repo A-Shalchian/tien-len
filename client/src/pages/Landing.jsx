@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../utils/api.js';
+import { READY_GAMES } from '../games.js';
 import { useLang } from '../i18n/index.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
 import Tables from '../home/Tables.jsx';
@@ -18,32 +19,6 @@ const HOKM_SHEET = [
   ['Win the hand', '+1'],
   ['Kot, 7 tricks to 0', '+2'],
   ['Match to', '3, 5, 7'],
-];
-
-const HOW_TO = [
-  {
-    id: 'tienlen',
-    title: 'How to play Tiến Lên',
-    rules: '/rules',
-    steps: [
-      'Tiến Lên is a Vietnamese card game for 2 to 4 players. Everyone gets 13 cards, and the first player to play them all wins.',
-      "Beat the cards on the table with the same kind of play and the same number of cards, only higher. If you can't or won't, pass. Once you pass you sit out until someone clears the table.",
-      'A 2 can be chopped. Four of a kind or three pairs in a row beats a single 2. Four pairs in a row beats a pair of 2s.',
-      'This site uses tiến lên miền Nam, the southern rules. In English the game is often called Thirteen or Vietnamese poker, or written Tien Len without the accents.',
-    ],
-  },
-  {
-    id: 'hokm',
-    title: 'How to play Hokm',
-    rules: '/hokm/rules',
-    steps: [
-      'Hakem names the hokm suit and leads the first trick.',
-      "Follow the suit that was led if you can. If you can't, play any card.",
-      'Hokm beats every other suit. If spades are hokm, the 2♠ beats the A♥.',
-      'The first side to 7 tricks wins the hand and gets 1 point. Partners count their tricks together.',
-      'It is also called Court Piece, and Rang or Rung in Pakistan and India.',
-    ],
-  },
 ];
 
 function ScoreSection() {
@@ -81,10 +56,10 @@ function HowTo() {
   const { t, href } = useLang();
   return (
     <div className="hm-howto" id="how-to-play">
-      {HOW_TO.map((game) => (
+      {READY_GAMES.map((game) => (
         <section key={game.id} className={`hm-${game.id}`}>
-          <h2>{t(game.title)}</h2>
-          <ul>{game.steps.map((step) => <li key={step}>{t(step)}</li>)}</ul>
+          <h2>{t('How to play {game}', { game: t(game.name) })}</h2>
+          <ul>{game.howTo.map((step) => <li key={step}>{t(step)}</li>)}</ul>
           <a href={href(game.rules)}>{t('Full rules and glossary')}</a>
         </section>
       ))}

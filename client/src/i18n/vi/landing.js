@@ -2,6 +2,13 @@ export default {
   'Tiến Lên and Hokm, free card games to play online with friends': 'Tiến Lên và Hokm, chơi bài online miễn phí với bạn bè',
   'The Vietnamese race to empty your hand. 2 to 4 players, and the 2 is the highest card.': 'Ai hết bài trước thì thắng. 2 đến 4 người chơi, heo (2) là lá lớn nhất.',
   'The Persian trump game. 1 vs 1 or 2 vs 2, and the first side to 7 tricks wins.': 'Game bài Ba Tư có chất chủ. 1 chọi 1 hoặc 2 chọi 2, phe nào ăn đủ 7 lượt trước thì thắng.',
+  'Pick up cards from the table that add up to 11. Clubs and jacks are worth chasing.': 'Ăn các lá trên bàn có tổng bằng 11. Nhớ canh chất chuồn và lá J.',
+  'Match the suit or the number, and make someone pick up cards with a 7. Fun with a big group.': 'Đánh theo chất hoặc theo số, dùng lá 7 bắt người khác bốc thêm bài. Càng đông càng vui.',
+  '2 to 4 players': '2 đến 4 người',
+  '2 or 4 players': '2 hoặc 4 người',
+  'For groups': 'Chơi theo nhóm',
+  'Play {game}': 'Chơi {game}',
+  'Play Hokm': 'Chơi Hokm',
   'Play Tiến Lên': 'Chơi Tiến Lên',
   'Learn the rules': 'Xem luật chơi',
   'Deal again': 'Chia lại bài',
@@ -14,6 +21,7 @@ export default {
   'Play online': 'Chơi online',
   'Keep score': 'Ghi điểm',
   'How to play': 'Cách chơi',
+  'How to play {game}': 'Cách chơi {game}',
   'Sign in': 'Đăng nhập',
   '{n} chips': '{n} chip',
   'Made for our games with Vy and Thư.': 'Làm cho những ván bài với Vy và Thư.',
@@ -43,8 +51,6 @@ export default {
   'Instant win': 'Tới trắng',
   'You can change every value when you start a session in the score tracker.':
     'Bạn có thể đổi mọi mức điểm khi tạo phiên trong Ghi điểm.',
-
-  'Play Hokm': 'Chơi Hokm',
 
   "Everyone starts with {n} chips. Online Quick Match games move them. Score tracker sessions are private and don't count.":
     'Ai cũng bắt đầu với {n} chip. Chỉ các ván Ghép trận nhanh online mới làm chip lên xuống. Phiên Ghi điểm là riêng tư và không tính vào đây.',

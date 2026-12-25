@@ -1,4 +1,5 @@
 import { AUTHOR } from '../utils/site.js';
+import { READY_GAMES } from '../games.js';
 import { useLang } from '../i18n/index.jsx';
 
 export default function SiteFooter({ children }) {
@@ -12,8 +13,7 @@ export default function SiteFooter({ children }) {
         <a href={AUTHOR.linkedin} rel="me">LinkedIn</a>
       </p>
       <p>
-        <a href={href('/rules')}>{t('Tiến Lên rules')}</a>
-        <a href={href('/hokm/rules')}>{t('Hokm rules')}</a>
+        {READY_GAMES.map((game) => <a key={game.id} href={href(game.rules)}>{t('{game} rules', { game: t(game.name) })}</a>)}
         <a href={href('/privacy')}>{t('Privacy')}</a>
         <a href={href('/terms')}>{t('Terms')}</a>
       </p>

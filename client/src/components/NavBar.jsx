@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, getMe, signIn, signOut } from '../utils/api.js';
 import { cached } from '../utils/offline.js';
+import { MAIN_GAMES, isGamePath } from '../games.js';
 import { SITE_NAME } from '../utils/site.js';
 import { useLang } from '../i18n/index.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
 
 const LINKS = [
-  { href: '/play', label: 'Tiến Lên', active: (path) => path === '/play' || path === '/rules' || path.startsWith('/room/') },
-  { href: '/hokm', label: 'Hokm', active: (path) => path.startsWith('/hokm') },
+  ...MAIN_GAMES.map((game) => ({ href: game.href, label: game.name, active: (path) => isGamePath(game, path) })),
   { href: '/scores', label: 'Scores', active: (path) => path.startsWith('/scores') },
 ];
 

@@ -62,7 +62,7 @@ You win right away (tới trắng) if you're dealt all four 2s, or a dragon: one
 
 Online hands are scored with the score tracker points below, and each point is worth the stake. Quick Match uses the chips on your account. Rooms you make yourself use practice chips. If you leave mid-hand, a bot finishes your hand. If you refresh or lose connection, you have a minute to jump back in.
 
-Open `/tv` on a big screen and type the table code to watch. It works for Hokm too. Hands stay hidden until the hand ends.
+Open `/tv` on a big screen and type the table code to watch. It works for Hokm and Pasur too. Hands stay hidden until the hand ends.
 
 ## Hokm
 
@@ -85,6 +85,17 @@ Open `/hokm` for a second game: Hokm, the Persian trump game, 1 vs 1 or 2 vs 2. 
 - Hakem gets 5 cards and names hokm, then everyone is dealt 13. There is no draw stage and no chaos mode.
 - Hakem stays while their side wins. If not, the next player is hakem.
 - A reset needs everyone at the table to agree.
+
+## Pasur
+
+Open `/pasur` for Pasur (also called Chahar Barg or Haft Khaj), the Persian game of making 11, for 2, 3 or 4 players. Full rules are at `/pasur/rules`.
+
+- Everyone gets 4 cards and 4 go on the table. When hands are empty, 4 more are dealt.
+- A card takes cards that add up to 11 with it. A king takes a king, a queen takes a queen, and a jack takes all but kings and queens.
+- Clearing the table is a sur, worth 5 points. Not with a jack, and not in the last round. A sur takes away one from the other side first.
+- Most clubs is 7, 10♦ is 3, 2♣ is 2, and each ace and jack is 1. First to 62 or 100 wins.
+- 4 players are always 2 teams. The host picks a partner.
+- Each move has 20 seconds. After that the game picks at random.
 
 ## Score tracker
 

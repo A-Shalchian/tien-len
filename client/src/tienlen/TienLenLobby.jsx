@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getMe, signIn } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
 import ConsentGate from '../pages/ConsentGate.jsx';
+import Leaders from './Leaders.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
 import SuitIcon from '../hokm/SuitIcon.jsx';
 import { unlockSound } from '../hokm/sound.js';
@@ -340,6 +341,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
         <dl className="tl-rules">{CHIP_RULES.map(([label, text]) => <div key={label}><dt>{t(label)}</dt><dd>{t(text)}</dd></div>)}</dl>
         <p>{t('Rooms use practice chips. Nothing is saved.')}</p>
       </details>
+      {browsing && <Leaders />}
       {browsing && <a className="hk-rules-link" href={href('/rules')}>{t('Full Tiến Lên rules')}</a>}
       {browsing && <a className="hk-rules-link" href={href('/tv')}>{t('Watch on a TV')}</a>}
       {browsing && <SiteFooter />}

@@ -376,3 +376,22 @@
 .tl-tv .tl-ranks small { font-size: 0.95rem; }
 .tl-tv-notes { position: absolute; left: 0; right: 0; top: 50%; z-index: 3; transform: translateY(-50%); }
 .tl-tv-notes .hk-tv-note { font-size: 1.5rem; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); }
+
+.hk-how .tl-leaders {
+  list-style: none;
+  padding: 0;
+}
+
+.hk-how .tl-leaders li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.tl-leaders li > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+}

@@ -8,7 +8,10 @@ export const OPTION_TEXTS = {
   call: { title: 'Say "last card"', labels: { on: 'Yes', off: 'No' } },
 };
 
-export const goalText = (t, options) => (options.end === 'last' ? t('Until one player is left') : t('To {n} points', { n: limitOf(options) }));
+export const isPlus = (options) => options.plus === 'on';
+export const nameText = (t, options) => (isPlus(options) ? t('7 Khabis +') : null);
+export const endText = (t, options) => (options.end === 'last' ? t('Until one player is left') : t('To {n} points', { n: limitOf(options) }));
+export const goalText = (t, options) => [nameText(t, options), endText(t, options)].filter(Boolean).join(' · ');
 
 export const CARD_TEXTS = [
   ['7', 'The next player takes 2 cards, or plays a 7 and passes it on. Every 7 adds 2 more cards.'],
@@ -32,10 +35,14 @@ const DUEL_TEXTS = {
 
 export const cardText = (rank, options, playing) => (playing === 2 && DUEL_TEXTS[rank]) || HOUSE_TEXTS[rank]?.(options) || CARD_TEXTS.find(([known]) => known === rank)?.[1];
 
-export const HOW_TO = [
+const HOW_TO = [
   'Everyone gets 7 cards. Play a card with the same suit or the same number as the top card.',
   'Nothing fits? Take a card. If it fits, play it. If not, the next player goes.',
   'Down to 1 card? Tap "Last card!" before someone catches you, or take 1 more.',
   'First to play every card wins the hand. The others count the points left in their hand.',
   'When someone reaches 100 points the game ends. The lowest score wins.',
 ];
+
+const DRAW_TEXT = 'Nothing fits? Take a card. If it fits, play it. If not, the next player goes.';
+export const PLUS_TEXT = 'Nothing fits? Keep taking cards until one fits, then play it.';
+export const howTo = (options) => (isPlus(options) ? HOW_TO.map((line) => (line === DRAW_TEXT ? PLUS_TEXT : line)) : HOW_TO);

@@ -57,7 +57,7 @@ export default function TvTable({ socket, first, latest, online, idle, onLeave }
         setMoment({ ...next, key: Math.random() });
         timer = setTimeout(() => setMoment(null), MOMENT_MS[next.t]);
       },
-    }, { deck: first.deck, players: first.view.players, watching: true });
+    }, { deck: first.deck, players: first.view.players, options: first.view.options, watching: true });
     sceneRef.current = scene;
     scene.init()
       .then(() => {

@@ -14,7 +14,7 @@ import { KhabisScene } from './scene.js';
 import { stageFor, seatAt } from './stage.js';
 import { applyEvent, endsHand, inPlay, litCards, othersIn, sortHand, whyNot } from './views.js';
 import { SUIT_KEYS } from './keys.js';
-import { cardText, goalText } from './texts.js';
+import { PLUS_TEXT, cardText, endText, isPlus, nameText } from './texts.js';
 import Moment, { MOMENT_MS, momentOf } from './Moment.jsx';
 import { CardList, Centre, Paused, Plate, ResetVote, Result, SuitPicker, TargetPicker } from './panels.jsx';
 import './sounds.js';
@@ -182,7 +182,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
         setMoment({ ...next, key: Math.random() });
         momentTimer = setTimeout(() => setMoment(null), MOMENT_MS[next.t]);
       },
-    }, { deck: first.deck, players: first.view.players, base: first.view.you });
+    }, { deck: first.deck, players: first.view.players, options: first.view.options, base: first.view.you });
     sceneRef.current = scene;
 
     const changeDeck = (id) => {
@@ -320,6 +320,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
     for (const [event, fn] of Object.entries(listeners)) socket.on(event, fn);
     document.addEventListener('visibilitychange', alertHidden);
     take(first, first.at);
+    if (isPlus(first.view.options)) tell(PLUS_TEXT, undefined, 6000);
 
     scene.init()
       .then(() => {
@@ -420,7 +421,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
 
       <div className="hk-top kb-top">
         <button type="button" className="hk-icon" onClick={() => setAsking('leave')} aria-label={t('Leave table')}><Icon><path d="M15 5 8 12l7 7" /></Icon></button>
-        <p className="kb-goal"><b dir="ltr">{first.code}</b><span>{goalText(t, options)}</span></p>
+        <p className="kb-goal"><b dir="ltr">{first.code}</b>{isPlus(options) && <span className="kb-goal-plus">{nameText(t, options)}</span>}<span>{endText(t, options)}</span></p>
         <button
           type="button"
           className={`hk-icon hk-tv-button ${tv.count > 0 ? 'hk-tv-on' : ''}`}
@@ -480,7 +481,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
           <div className="kb-buttons">
             {myTurn && view.canDraw && !choosing && (
               <button type="button" className={`hk-btn hk-btn-main ${view.due > 0 ? 'kb-take' : ''}`} onClick={drawCard}>
-                {view.due > 0 ? t('Take {n}', { n: view.due }) : t('Take a card')}
+                {view.due > 0 ? t('Take {n}', { n: view.due }) : isPlus(options) ? t('Take until one fits') : t('Take a card')}
               </button>
             )}
             {canCatch.map((p) => (

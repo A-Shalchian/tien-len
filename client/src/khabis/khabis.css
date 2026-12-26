@@ -30,6 +30,10 @@
 .kb-house summary small { margin-inline-start: auto; color: var(--hk-soft); font-weight: 400; }
 .kb-house fieldset { margin-top: 10px; }
 
+.kb-plus { padding: 9px 14px; border: 1.5px solid var(--hk-gold); border-radius: 14px; font-size: 0.92rem; }
+.kb-plus b { color: var(--hk-gold); }
+.kb-lobby .hk-room-tag { margin-inline-start: 8px; padding: 1px 9px; border-radius: 999px; background: var(--hk-gold); color: #2a1503; font-size: 0.8rem; font-style: normal; font-weight: 800; }
+
 .kb-size { display: flex; align-items: center; justify-content: center; gap: 14px; font-weight: 600; }
 .kb-size .hk-btn { width: 48px; min-height: 44px; padding: 0; font-size: 1.4rem; }
 
@@ -41,6 +45,7 @@
 .kb-goal { flex: 1; min-width: 0; display: grid; padding: 0 4px; font-size: 0.8rem; line-height: 1.25; color: var(--hk-soft); }
 .kb-goal b { color: var(--hk-gold); font: 800 1rem 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: 0.06em; }
 .kb-goal span { overflow: hidden; line-height: 1.1; text-wrap: balance; }
+.kb-goal .kb-goal-plus { color: var(--hk-gold); font-weight: 700; }
 
 .kb-plate {
   position: absolute;

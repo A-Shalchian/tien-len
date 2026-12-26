@@ -20,7 +20,7 @@ export function useOpenTables(socket, browsing) {
   return tables;
 }
 
-export default function OpenTables({ tables, online, detailsOf, onJoin }) {
+export default function OpenTables({ tables, online, detailsOf, tagOf, onJoin }) {
   const { t } = useLang();
   if (tables.length === 0) return <p className="hk-note">{t('No open tables right now.')}</p>;
   return (
@@ -28,7 +28,7 @@ export default function OpenTables({ tables, online, detailsOf, onJoin }) {
       {tables.map((table) => (
         <li key={table.code}>
           <span>
-            <b>{t("{host}'s room", { host: table.host })}</b>
+            <b>{t("{host}'s room", { host: table.host })}{tagOf?.(table) && <em className="hk-room-tag">{tagOf(table)}</em>}</b>
             <small>{detailsOf(table).filter(Boolean).join(' · ')}</small>
           </span>
           <button type="button" className="hk-btn" disabled={!online} onClick={() => onJoin(table.code)}>{t('Join')}</button>

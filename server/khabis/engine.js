@@ -5,8 +5,8 @@ export const SUITS = ['S', 'H', 'C', 'D'];
 export const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 const PILE_SHOWN = 6;
 
-export function createDeck(players = 2) {
-  return Array.from({ length: deckCount(players) }, (_, copy) => SUITS.flatMap((suit) => RANKS.map((rank) => ({ id: `${rank}${suit}${copy || ''}`, rank, suit })))).flat();
+export function createDeck(players = 2, options) {
+  return Array.from({ length: deckCount(players, options) }, (_, copy) => SUITS.flatMap((suit) => RANKS.map((rank) => ({ id: `${rank}${suit}${copy || ''}`, rank, suit })))).flat();
 }
 
 export function shuffle(cards) {
@@ -45,7 +45,7 @@ export function createMatch(players = 4, options = {}) {
   };
 }
 
-export const restoreMatch = (saved) => ({ ...createMatch(saved.players, saved.options), ...saved });
+export const restoreMatch = (saved) => ({ ...createMatch(saved.players, saved.options), ...saved, options: cleanOptions(saved.options) });
 
 export function startMatch(match, deck, first = randomInt(match.players)) {
   match.scores = match.scores.map(() => 0);
@@ -53,7 +53,7 @@ export function startMatch(match, deck, first = randomInt(match.players)) {
   return startHand(match, deck);
 }
 
-export function startHand(match, deck = shuffle(createDeck(match.players))) {
+export function startHand(match, deck = shuffle(createDeck(match.players, match.options))) {
   const { players, starter, options } = match;
   const stock = [...deck];
   const hands = seats(match).map(() => []);
@@ -120,23 +120,49 @@ function pass(match, p) {
   match.turn = after(match, p);
 }
 
+function drawOne(match, p, events) {
+  const cards = pull(match, p, 1, events);
+  const plays = cards.length > 0 && fits(match, cards[0]);
+  events.push({ t: 'draw', p, n: cards.length, cards, plays });
+  return plays ? cards[0] : null;
+}
+
+function drawUntilFit(match, p, events) {
+  let taken = [];
+  let found = null;
+  const show = () => events.push({ t: 'draw', p, n: taken.length, cards: taken, plays: Boolean(found) });
+  while (!found) {
+    const refills = [];
+    const [card] = pull(match, p, 1, refills);
+    if (refills.length > 0) {
+      if (taken.length > 0) show();
+      events.push(...refills);
+      taken = [];
+    }
+    if (!card) break;
+    taken.push(card);
+    if (fits(match, card)) found = card;
+  }
+  if (taken.length > 0 || events.length === 0) show();
+  return found;
+}
+
 function draw(match, p) {
   if (!canDraw(match, p)) return { error: 'You have a card you can play' };
   const events = [];
   const { due } = match;
   const empty = match.hands[p].length === 0;
-  const cards = pull(match, p, due || 1, events);
   if (due > 0) {
+    const cards = pull(match, p, due, events);
     match.due = 0;
     events.push({ t: 'pay', p, n: cards.length, cards });
     pass(match, p);
     return { events };
   }
-  const plays = cards.length > 0 && fits(match, cards[0]);
-  events.push({ t: 'draw', p, n: cards.length, cards, plays });
-  if (plays) match.drawn = cards[0].id;
+  const found = match.options.plus === 'on' ? drawUntilFit(match, p, events) : drawOne(match, p, events);
+  if (found) match.drawn = found.id;
   else {
-    if (empty && match.options.call === 'on' && cards.length === 1) match.silent.push(p);
+    if (empty && match.options.call === 'on' && match.hands[p].length === 1) match.silent.push(p);
     pass(match, p);
   }
   return { events };

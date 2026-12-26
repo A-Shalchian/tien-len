@@ -8,6 +8,7 @@ const small = (event, rank) => ({ ...event, t: 'small', of: event.t, rank });
 
 export function momentOf(event, options) {
   if (event.t === 'seven') return event.due > 2 ? event : small(event, '7');
+  if (event.t === 'draw') return event.n > 1 ? small(event, '+') : null;
   if (event.t === 'skip') return small(event, 'A');
   if (event.t === 'again') return small(event, '8');
   if (event.t === 'give') return event.n > 0 ? small(event, '2') : null;
@@ -19,6 +20,8 @@ export function momentOf(event, options) {
 
 function news(t, m, you, name) {
   if (m.of === 'seven') return m.to === you ? t('You take {n} cards or play a 7', { n: m.due }) : t('{name} takes {n} cards or plays a 7', { name: name(m.to), n: m.due });
+  if (m.of === 'draw' && m.plays) return m.p === you ? t('You took {n} cards until one fit', { n: m.n }) : t('{name} took {n} cards until one fit', { name: name(m.p), n: m.n });
+  if (m.of === 'draw') return m.p === you ? t('You took {n} cards', { n: m.n }) : t('{name} took {n} cards', { name: name(m.p), n: m.n });
   if (m.of === 'skip') return m.skipped === you ? t('You miss a turn') : t('{name} misses a turn', { name: name(m.skipped) });
   if (m.of === 'again') return m.p === you ? t('You play again') : t('{name} plays again', { name: name(m.p) });
   if (m.from === 'deck') return m.to === you ? t('You take 1 card') : t('{name} takes 1 card', { name: name(m.to) });

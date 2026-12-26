@@ -7,7 +7,7 @@ import { CLOTH, drawCloth, drawRing } from './art.js';
 import { SPECIAL_RANKS, deckCount } from './options.js';
 import { fanSpot, handSpot, seatAt, stageFor } from './stage.js';
 import { sortHand } from './views.js';
-import { TAKE_STEP_MS, dealStepMs, eventMs } from './timing.js';
+import { TAKE_STEP_MS, dealStepMs, drawStepMs, eventMs } from './timing.js';
 
 const TABLE = new Plane(UP, 0);
 const FIRE = ['#ff6b2c', '#ffd75e', '#e0342b', '#fff3cf'];
@@ -41,12 +41,12 @@ function haloShape() {
 }
 
 export class KhabisScene extends CardScene {
-  constructor(canvas, handlers, { deck, players, base = 0, watching = false }) {
+  constructor(canvas, handlers, { deck, players, options, base = 0, watching = false }) {
     super(canvas, handlers, deck);
     this.players = players;
     this.base = base;
     this.watching = watching;
-    this.pool = deckCount(players) * 52;
+    this.pool = deckCount(players, options) * 52;
     this.legal = null;
     this.picked = null;
     this.drag = null;
@@ -664,7 +664,7 @@ export class KhabisScene extends CardScene {
   }
 
   async on_draw(e, until) {
-    await this.deal(e.p, this.blanks(e));
+    await this.deal(e.p, this.blanks(e), { step: drawStepMs(e.n) });
     this.tell(e);
     await this.rest(until);
   }

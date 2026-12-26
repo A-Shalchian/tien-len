@@ -50,6 +50,16 @@ export default function KhabisRules() {
           ]} />
         </Section>
 
+        <Section title={t('What is 7 Khabis +?')}>
+          <List items={[
+            'A switch you can turn on when you start a table.',
+            'When nothing fits, you keep taking cards until one fits. Then you play that card.',
+            'With 4 players or more, two decks are used.',
+            'A waiting 7 works as usual: play a 7, or take the cards and lose the turn.',
+            'When the deck runs out, the played cards are shuffled back in. If there are no cards left to take, the turn is over.',
+          ]} />
+        </Section>
+
         <Section title={t('How does the 7 work?')}>
           <List items={[
             'The first 7 makes the next player take 2 cards and lose the turn.',

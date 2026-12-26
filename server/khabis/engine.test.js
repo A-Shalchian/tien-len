@@ -31,6 +31,8 @@ const names = (events) => events.map((e) => e.t).join(' ');
 test('one deck up to 5 players, two decks for 6, every card once', () => {
   assert.equal(createDeck(5).length, 52);
   assert.equal(createDeck(6).length, 104);
+  assert.equal(createDeck(3, { plus: 'on' }).length, 52);
+  assert.equal(createDeck(4, { plus: 'on' }).length, 104);
   assert.equal(new Set(createDeck(6).map((c) => c.id)).size, 104);
 });
 
@@ -305,12 +307,13 @@ test('nobody is sent the hands of others, the deck or what others draw', () => {
 });
 
 test('2000 bot games of every kind end, with every card accounted for', () => {
-  const kinds = [{}, { end: 'last' }, { cards: 5, two: 'hand' }, { eight: 'win', end: '200' }, { end: 'last', two: 'hand', call: 'off' }];
+  const kinds = [{}, { end: 'last' }, { cards: 5, two: 'hand' }, { eight: 'win', end: '200' }, { end: 'last', two: 'hand', call: 'off' }, { plus: 'on' }, { plus: 'on', end: 'last', cards: 5 }];
   let turns = 0;
   for (let game = 0; game < 2000; game++) {
     const players = 2 + (game % 5);
     let match = createMatch(players, kinds[game % kinds.length]);
-    startMatch(match, shuffle(createDeck(players)));
+    const deck = createDeck(players, match.options);
+    startMatch(match, shuffle(deck));
     let hands = 0;
     while (match.phase !== 'matchOver') {
       if (match.phase === 'handOver') {
@@ -321,11 +324,68 @@ test('2000 bot games of every kind end, with every card accounted for', () => {
       const { error } = act(match, match.turn, botAction(match));
       assert.equal(error, undefined);
       const all = [...match.hands.flat(), ...match.stock, ...match.pile];
-      assert.equal(all.length, createDeck(players).length);
+      assert.equal(all.length, deck.length);
       if (turns % 97 === 0) assert.equal(new Set(all.map((c) => c.id)).size, all.length);
       assert.ok(match.phase !== 'play' || !match.out.includes(match.turn));
       turns += 1;
       assert.ok(turns < 3e6);
     }
   }
+});
+
+const PLUS = { plus: 'on' };
+
+test('+: you take cards until one fits, and have to play that one', () => {
+  const match = table(['3H 4H', '6C 9C'], { stock: '3C 4D 6D 9S KC', options: PLUS });
+  const [event] = draw(match);
+  assert.equal(event.n, 4);
+  assert.equal(ids(event.cards), '3C 4D 6D 9S');
+  assert.equal(event.plays, true);
+  assert.equal(match.turn, 0);
+  assert.equal(ids(legalCards(match, 0)), '9S');
+  assert.equal(canDraw(match, 0), false);
+  assert.equal(eventFor(event, 1).cards, undefined);
+  assert.equal(eventFor(event, 1).n, 4);
+  play(match, '9S');
+  assert.equal(match.turn, 1);
+  assert.equal(match.hands[0].length, 5);
+});
+
+test('+: a waiting 7 is paid once and the turn is over', () => {
+  const match = table(['3H 4H', '6C'], { top: '7S', stock: '3C 4D 6D 9S', options: PLUS });
+  match.due = 2;
+  assert.equal(names(draw(match)), 'pay');
+  assert.equal(match.hands[0].length, 4);
+  assert.equal(match.turn, 1);
+});
+
+test('+: when the deck runs out the played cards come back and the search goes on', () => {
+  const match = table(['3H 4H', '6C'], { top: '9S KS 5S', stock: '3C 4D', options: PLUS });
+  const events = draw(match);
+  assert.equal(names(events), 'draw refill draw');
+  assert.equal(events[0].n, 2);
+  assert.equal(events[2].n, 1);
+  assert.equal(events[2].plays, true);
+  assert.equal(match.turn, 0);
+  assert.equal(ids(match.pile), '5S');
+});
+
+test('+: with no cards left at all the turn passes', () => {
+  const some = table(['3H 4H', '6C'], { stock: '3C 4D', options: PLUS });
+  const [event] = draw(some);
+  assert.equal(event.n, 2);
+  assert.equal(event.plays, false);
+  assert.equal(some.turn, 1);
+  const none = table(['3H 4H', '6C'], { stock: '', options: PLUS });
+  assert.equal(names(draw(none)), 'draw');
+  assert.equal(none.turn, 1);
+});
+
+test('a table saved before + existed goes on as a normal table', () => {
+  const saved = JSON.parse(JSON.stringify(table(['3H 4H', '6C'], { stock: '3C 9S' })));
+  delete saved.options.plus;
+  const match = restoreMatch(saved);
+  assert.equal(match.options.plus, 'off');
+  assert.equal(draw(match)[0].n, 1);
+  assert.equal(match.turn, 1);
 });

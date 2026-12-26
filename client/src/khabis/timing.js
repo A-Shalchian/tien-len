@@ -11,6 +11,7 @@ export const SEVEN_MS = 760;
 export const BIG_SEVEN_MS = 1500;
 export const TAKE_STEP_MS = 130;
 
+export const drawStepMs = (n) => Math.min(230, Math.round(3400 / Math.max(1, n - 1)));
 export const dealStepMs = (count) => Math.min(70, Math.round(1900 / count));
 
 const DURATIONS = {
@@ -25,7 +26,7 @@ const DURATIONS = {
   give: () => 900,
   seven: ({ due }) => (due > 2 ? BIG_SEVEN_MS : SEVEN_MS),
   pay: ({ n }) => 700 + n * TAKE_STEP_MS,
-  draw: () => 620,
+  draw: ({ n }) => 620 + Math.max(0, n - 1) * drawStepMs(n),
   turn: () => 950,
   skip: () => 750,
   again: () => 380,

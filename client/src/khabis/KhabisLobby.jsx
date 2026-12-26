@@ -8,7 +8,7 @@ import { savedDeck } from '../hokm/prefs.js';
 import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
 import Switch from '../table/Switch.jsx';
 import { CHOICES, DEFAULTS, SEAT_CHOICES, cleanOptions } from './options.js';
-import { CARD_TEXTS, HOW_TO, cardText, OPTION_TEXTS, goalText } from './texts.js';
+import { CARD_TEXTS, OPTION_TEXTS, PLUS_TEXT, cardText, endText, howTo, isPlus, nameText } from './texts.js';
 import { savedName, savedOptions, savedSize, saveName, saveOptions, saveSize } from './prefs.js';
 
 const HOUSE = ['cards', 'two', 'eight', 'call'];
@@ -74,6 +74,7 @@ function Waiting({ waiting, socket, onLeave }) {
 
   return (
     <div className="hk-panel hk-waiting">
+      {isPlus(options) && <p className="kb-plus"><b>{t('7 Khabis +')}</b> {t(PLUS_TEXT)}</p>}
       <p className="hk-label">{t('Table code')}</p>
       <p className="hk-code">{code}</p>
       {isPublic && <p className="hk-note">{t('Open table')}. {t('Anyone can join from the list')}.</p>}
@@ -97,7 +98,7 @@ function Waiting({ waiting, socket, onLeave }) {
         </button>
       )}
       <p className="hk-note" role="status">{note}</p>
-      <p className="hk-note">{[goalText(t, options), ...changedTexts(t, options)].join(' · ')}</p>
+      <p className="hk-note">{[endText(t, options), ...changedTexts(t, options)].join(' · ')}</p>
       {!tv?.off && <p className="hk-note">{t('To watch on a TV, open {link} there and type the code.', { link: `${window.location.host}/tv` })}</p>}
       <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{hosting ? t('Close table') : t('Leave table')}</button>
     </div>
@@ -168,6 +169,7 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
           {SEAT_CHOICES.map((n) => <button key={n} type="button" aria-pressed={size === n} onClick={() => pickSize(n)}>{num(n)}</button>)}
         </fieldset>
         <Choice name="end" options={options} onPick={pickOptions} />
+        <Switch on={isPlus(options)} title={t('7 Khabis +')} note={t(PLUS_TEXT)} onToggle={() => pickOptions({ ...options, plus: isPlus(options) ? 'off' : 'on' })} />
         <details className="kb-house">
           <summary>{t('House rules')}<small>{changed === 0 ? t('Usual') : t('{n} changed', { n: changed })}</small></summary>
           {HOUSE.map((option) => <Choice key={option} name={option} options={options} onPick={pickOptions} />)}
@@ -213,14 +215,15 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
           <OpenTables
             tables={openTables}
             online={online}
-            detailsOf={(table) => [t('{players}/{max} players', { players: table.players, max: table.size }), goalText(t, table.options), ...changedTexts(t, table.options)]}
+            tagOf={(table) => nameText(t, table.options)}
+            detailsOf={(table) => [t('{players}/{max} players', { players: table.players, max: table.size }), endText(t, table.options), ...changedTexts(t, table.options)]}
             onJoin={(tableCode) => send('join', { code: tableCode })}
           />
         </section>
       )}
       <details className="hk-how">
         <summary>{t('How to play')}</summary>
-        <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+        <ol>{howTo(waiting?.options ?? options).map((line) => <li key={line}>{t(line)}</li>)}</ol>
         <h2>{t('Special cards')}</h2>
         <ul className="kb-cards">{CARD_TEXTS.map(([rank]) => <li key={rank}><b>{rank}</b><span>{t(cardText(rank, waiting?.options ?? options))}</span></li>)}</ul>
       </details>

@@ -1,6 +1,7 @@
 export const MIN_SEATS = 2;
 export const MAX_SEATS = 6;
-export const TWO_DECKS_FROM = 6;
+const TWO_DECKS_FROM = 6;
+const PLUS_TWO_DECKS_FROM = 4;
 export const SEAT_CHOICES = [2, 3, 4, 5, 6];
 
 export const CHOICES = {
@@ -9,9 +10,10 @@ export const CHOICES = {
   two: ['deck', 'hand'],
   eight: ['more', 'win'],
   call: ['on', 'off'],
+  plus: ['off', 'on'],
 };
 
-export const DEFAULTS = { cards: 7, end: '100', two: 'deck', eight: 'more', call: 'on' };
+export const DEFAULTS = { cards: 7, end: '100', two: 'deck', eight: 'more', call: 'on', plus: 'off' };
 
 export function cleanOptions(wanted) {
   const given = wanted && typeof wanted === 'object' ? wanted : {};
@@ -19,7 +21,7 @@ export function cleanOptions(wanted) {
 }
 
 export const isSeats = (n) => SEAT_CHOICES.includes(n);
-export const deckCount = (seats) => (seats >= TWO_DECKS_FROM ? 2 : 1);
+export const deckCount = (seats, { plus } = DEFAULTS) => (seats >= (plus === 'on' ? PLUS_TWO_DECKS_FROM : TWO_DECKS_FROM) ? 2 : 1);
 export const limitOf = ({ end }) => (end === 'last' ? null : Number(end));
 
 const WORTH = { 7: 0, J: 20, Q: 3, K: 4, A: 11 };

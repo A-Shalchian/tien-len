@@ -5,7 +5,7 @@ import { client, closeAll, errors, listen, memoryStore, until, wait } from './te
 after(closeAll);
 afterEach(() => assert.deepEqual(errors.splice(0), []));
 
-const ON = { cards: 7, end: '100', two: 'deck', eight: 'more', call: 'on' };
+const ON = { cards: 7, end: '100', two: 'deck', eight: 'more', call: 'on', plus: 'off' };
 
 function playAlong(socket) {
   const move = ({ view, paused }) => {
@@ -366,4 +366,30 @@ test('admins see tables without cards and can close one', async () => {
   assert.equal(khabis.closeRoomFor(room.code, 'An admin closed this room.'), true);
   assert.equal((await told).reason, 'An admin closed this room.');
   assert.equal(khabis.closeRoomFor(room.code, 'again'), false);
+});
+
+test('+ tables play to the end with bots, are listed as + and survive an update', async () => {
+  const store = memoryStore();
+  const old = await listen({ store });
+  const browser = await client(old.url);
+  browser.emit('watch-rooms');
+  const listed = until(browser, 'room-list', (list) => list.length === 1);
+  const host = await client(old.url);
+  host.emit('create', { nickname: 'Host', size: 3, isPublic: true, options: { plus: 'on' } });
+  assert.equal((await listed)[0].options.plus, 'on');
+  const me = await client(old.url, 'plus-player-key');
+  me.emit('create', { nickname: 'Me', size: 4, bots: true, options: { plus: 'on' } });
+  await until(me, 'update');
+  await old.khabis.handOff(1000);
+  const next = await listen({ store });
+  const again = await client(next.url, 'plus-player-key');
+  playAlong(again);
+  const back = until(again, 'update');
+  const over = until(again, 'update', ({ view }) => view.phase === 'matchOver', 30000);
+  again.emit('rejoin', { playing: true });
+  const { view } = await back;
+  assert.equal(view.options.plus, 'on');
+  await wait(30);
+  again.emit('act', view.legal.length > 0 ? { type: 'play', id: view.legal[0], suit: 'S', target: 1 } : { type: 'draw' });
+  await over;
 });

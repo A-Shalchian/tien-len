@@ -91,7 +91,7 @@ export default function TienLenApp() {
     s.on('connect', () => {
       setOnline(true);
       wasPlaying = Boolean(now.current.code);
-      s.emit('rejoin', { playing: now.current.seated });
+      s.emit('rejoin', { playing: now.current.seated, code: codeFromUrl() });
     });
     s.on('disconnect', () => setOnline(false));
     s.on('outdated', () => {

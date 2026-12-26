@@ -4,6 +4,7 @@ import { createBotId, pickBotName } from './game/bot.js';
 import { minBalance, PRACTICE_CHIPS } from './game/payout.js';
 import { shortText } from './names.js';
 import { pickListed } from './open-tables.js';
+import { samePerson } from './seats.js';
 
 export const REJOIN_GRACE_MS = 60000;
 export const PAUSED_GRACE_MS = 1800000;
@@ -225,13 +226,18 @@ function leaveSeat(socketId, { left }) {
   return { room, seat, away: keep, closed: false };
 }
 
-function rejoinSeat(socketId, { userId, key, tab }) {
-  const free = (p, room) => (p.away ? room.game || canReturn(p, room) : tab && p.tab === tab);
-  const someoneElse = (p, room) => room.ranked && userId && p.userId !== userId;
-  const open = [...rooms.values()].flatMap((room) => room.players
+function rejoinSeat(socketId, { userId, key, tab }, code = null, onlyThere = false) {
+  const isFull = (room) => room.game || room.players.length >= room.maxPlayers;
+  const isTab = (p) => Boolean(tab) && p.tab === tab;
+  const takeOver = (p, room) => isTab(p) || (room.code === code && isFull(room) && samePerson(p, { userId, key }));
+  const free = (p, room) => (p.away ? room.game || canReturn(p, room) : takeOver(p, room));
+  const someoneElse = (p, room) => (room.ranked || p.userId) && userId && p.userId !== userId;
+  const open = [...rooms.values()].filter((room) => !onlyThere || room.code === code).flatMap((room) => room.players
     .filter((p) => !p.isBot && !p.left && !someoneElse(p, room) && free(p, room) && ((userId && p.userId === userId) || (key && p.key === key)))
     .map((seat) => ({ room, seat })));
-  const found = open.find(({ seat }) => tab && seat.tab === tab) || open[0];
+  const there = open.filter(({ room }) => room.code === code);
+  const choices = there.length > 0 ? there : open;
+  const found = choices.find(({ seat }) => isTab(seat)) || choices.find(({ seat }) => seat.away) || choices[0];
   if (!found) return null;
   const replaced = found.seat.away ? null : found.seat.socketId;
   if (replaced) socketToRoom.delete(replaced);

@@ -12,6 +12,7 @@ import { findBotPlay } from './game/bot.js';
 import { minBalance } from './game/payout.js';
 import { dealEvents, overEvents, turnEvents, viewForWatchers } from './game/watch.js';
 import { createScreens } from './screens.js';
+import { ELSEWHERE } from './seats.js';
 import { renamePlayers } from '../client/src/utils/scoring.js';
 import { CORE_EMOTE_IDS } from '../client/src/utils/emotes.js';
 import { CHAT_KEPT, cleanChat } from '../client/src/hokm/chat.js';
@@ -690,11 +691,14 @@ export function createGameServer(io, deps) {
     showScreens(room);
   }
 
-  function returnToSeat(socket) {
-    const found = rejoinSeat(socket.id, { userId: socket.data.player?.userId, key: socket.data.key, tab: socket.data.tab });
+  function returnToSeat(socket, code = socket.data.table, onlyThere = false) {
+    const found = rejoinSeat(socket.id, { userId: socket.data.player?.userId, key: socket.data.key, tab: socket.data.tab }, code, onlyThere);
     if (!found) return false;
     const { room, seat, replaced } = found;
-    if (replaced) io.sockets.sockets.get(replaced)?.leave(room.code);
+    if (replaced) {
+      io.sockets.sockets.get(replaced)?.leave(room.code);
+      io.to(replaced).emit('room-closed', { reason: ELSEWHERE });
+    }
     leaveMatchmaking(socket.id);
     socket.join(room.code);
     socket.emit('chat-log', { roomCode: room.code, messages: room.chat ?? [] });
@@ -916,6 +920,7 @@ export function createGameServer(io, deps) {
       const code = text(roomCode, 8).toUpperCase();
       const current = getRoomBySocket(socket.id);
       if (current && current.code !== code) handleLeave(socket, true);
+      if (current?.code !== code && returnToSeat(socket, code, true)) return;
       const result = joinRoom(code, connOf(socket, text(nickname, 40)));
 
       if (result.error) {
@@ -1007,8 +1012,10 @@ export function createGameServer(io, deps) {
       afterNextHand(result);
     });
 
-    on(socket, 'rejoin', ({ playing }) => {
-      if (getRoomBySocket(socket.id) || returnToSeat(socket)) return;
+    on(socket, 'rejoin', ({ playing, code }) => {
+      if (getRoomBySocket(socket.id)) return;
+      socket.data.table = text(code, 8).toUpperCase();
+      if (returnToSeat(socket)) return;
       if (claiming) seeking.set(socket, playing === true);
       socket.emit('rejoin-none', { searching: claiming });
     });

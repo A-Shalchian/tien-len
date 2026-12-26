@@ -33,6 +33,7 @@ export default {
   'The host closed this room.': 'میزبان این اتاق را بست.',
   'You opened a new room, so you left this game.': 'یک اتاق جدید باز کردی، برای همین از این بازی بیرون آمدی.',
   'You opened a new room, so your old one closed.': 'یک اتاق جدید باز کردی، برای همین اتاق قبلی‌ات بسته شد.',
+  'You opened this table in another place.': 'این میز را جای دیگری باز کردی.',
   'Too many rooms are open right now. Try again in a minute.': 'الان اتاق‌های زیادی باز است. یک دقیقه دیگر دوباره امتحان کن.',
   'That room is already closed.': 'آن اتاق قبلاً بسته شده.',
   'That user does not exist.': 'آن کاربر وجود ندارد.',

@@ -5,6 +5,7 @@ import { clientIp, SLOW_DOWN } from '../security.js';
 import { count } from '../stats.js';
 import { CHAT_TOO_FAST, createAnnouncer, NO_PAUSES_LEFT, OPEN_PAUSES, OPEN_PAUSE_MS, pickListed } from '../open-tables.js';
 import { createScreens } from '../screens.js';
+import { ELSEWHERE, ownSeat } from '../seats.js';
 import { animationMs, CALL_SAFE_MS, CATCH_MS, MISSES_ALLOWED, NEXT_HAND_MS, RESET_VOTE_MS, RESUME_MS, TURN_MS } from '../../client/src/khabis/timing.js';
 import { cleanOptions, isSeats } from '../../client/src/khabis/options.js';
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
@@ -578,16 +579,13 @@ export function createKhabisServer(io, deps = {}) {
     else tellSeats(room);
   }
 
-  function ownSeat(room, socket) {
-    const { key, tab } = socket.data;
-    const open = room.seats.filter((s) => !s.isBot && !s.left);
-    return open.find((s) => tab && s.tab === tab) || open.find((s) => key && s.key === key && !s.socketId);
-  }
-
   function findSeat(socket) {
+    const table = rooms.get(socket.data.table);
+    const here = table && ownSeat(table, socket.data, true);
+    if (here) return { room: table, seat: here };
     let sameBrowser = null;
     for (const room of rooms.values()) {
-      const seat = ownSeat(room, socket);
+      const seat = ownSeat(room, socket.data);
       if (seat && seat.tab === socket.data.tab) return { room, seat };
       if (seat && !sameBrowser) sameBrowser = { room, seat };
     }
@@ -597,7 +595,10 @@ export function createKhabisServer(io, deps = {}) {
   function resume(room, seat, socket) {
     clearTimeout(seat.awayTimer);
     clearTimeout(room.emptyTimer);
-    if (seat.socketId) roomOfSocket.delete(seat.socketId);
+    if (seat.socketId) {
+      roomOfSocket.delete(seat.socketId);
+      emitTo(seat, 'closed', { reason: ELSEWHERE });
+    }
     const wasAuto = seat.autoplay;
     Object.assign(seat, { socketId: socket.id, tab: socket.data.tab, key: socket.data.key, userId: socket.data.userId ?? seat.userId ?? null, autoplay: false, idle: false, missed: 0 });
     roomOfSocket.set(socket.id, room);
@@ -730,7 +731,7 @@ export function createKhabisServer(io, deps = {}) {
         return socket.emit('problem', { error: NO_ROOM });
       }
       if (roomOfSocket.get(socket.id) === room) return undefined;
-      const mine = ownSeat(room, socket);
+      const mine = ownSeat(room, socket.data, true);
       if (!mine && draining) return socket.emit('problem', { error: UPDATING });
       if (!mine && (room.match || room.seats.length >= room.size)) return socket.emit('problem', { error: 'Room is full' });
       vacate(socket, true);
@@ -756,8 +757,9 @@ export function createKhabisServer(io, deps = {}) {
       return begin(room);
     },
 
-    rejoin(socket, { playing }) {
+    rejoin(socket, { playing, code }) {
       if (roomOfSocket.has(socket.id)) return undefined;
+      socket.data.table = typeof code === 'string' ? code.slice(0, 8).toUpperCase() : null;
       const mine = findSeat(socket);
       if (mine) return resume(mine.room, mine.seat, socket);
       if (claiming) seeking.add(socket);

@@ -15,6 +15,7 @@ import {
 import { botAction, botPower } from './bot.js';
 import { eventsForWatchers, viewForWatchers } from './watch.js';
 import { createScreens } from '../screens.js';
+import { ELSEWHERE, ownSeat } from '../seats.js';
 import { newRecord, recordEvents, recordText } from './recorder.js';
 
 const MAX_ROOMS = 300;
@@ -535,16 +536,13 @@ export function createHokmServer(io, deps = {}) {
     else tellSeats(room);
   }
 
-  function ownSeat(room, socket) {
-    const { key, tab } = socket.data;
-    const open = room.seats.filter((s) => !s.isBot && !s.left);
-    return open.find((s) => tab && s.tab === tab) || open.find((s) => key && s.key === key && !s.socketId);
-  }
-
   function resume(room, seat, socket) {
     clearTimeout(seat.awayTimer);
     clearTimeout(room.emptyTimer);
-    if (seat.socketId) roomOfSocket.delete(seat.socketId);
+    if (seat.socketId) {
+      roomOfSocket.delete(seat.socketId);
+      emitTo(seat, 'closed', { reason: ELSEWHERE });
+    }
     const wasAuto = seat.autoplay;
     Object.assign(seat, { socketId: socket.id, tab: socket.data.tab, key: socket.data.key, userId: socket.data.userId ?? seat.userId ?? null, autoplay: false });
     roomOfSocket.set(socket.id, room);
@@ -561,9 +559,12 @@ export function createHokmServer(io, deps = {}) {
   }
 
   function findSeat(socket) {
+    const table = rooms.get(socket.data.table);
+    const here = table && ownSeat(table, socket.data, true);
+    if (here) return { room: table, seat: here };
     let sameBrowser = null;
     for (const room of rooms.values()) {
-      const seat = ownSeat(room, socket);
+      const seat = ownSeat(room, socket.data);
       if (seat && seat.tab === socket.data.tab) return { room, seat };
       if (seat && !sameBrowser) sameBrowser = { room, seat };
     }
@@ -703,7 +704,7 @@ export function createHokmServer(io, deps = {}) {
         return socket.emit('problem', { error: NO_ROOM });
       }
       if (roomOfSocket.get(socket.id) === room) return undefined;
-      const mine = ownSeat(room, socket);
+      const mine = ownSeat(room, socket.data, true);
       if (!mine && draining) return socket.emit('problem', { error: UPDATING });
       if (!mine && room.seats.length >= room.size) return socket.emit('problem', { error: 'Room is full' });
       leaveCurrent(socket);
@@ -744,8 +745,9 @@ export function createHokmServer(io, deps = {}) {
       return startTeams(room);
     },
 
-    rejoin(socket, { playing }) {
+    rejoin(socket, { playing, code }) {
       if (roomOfSocket.has(socket.id)) return undefined;
+      socket.data.table = typeof code === 'string' ? code.slice(0, 8).toUpperCase() : null;
       const mine = findSeat(socket);
       if (mine) return resume(mine.room, mine.seat, socket);
       if (claiming) seeking.add(socket);

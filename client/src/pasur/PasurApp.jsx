@@ -57,7 +57,7 @@ export default function PasurApp() {
     const s = connectPasur();
     s.on('connect', () => {
       setOnline(true);
-      s.emit('rejoin', { playing: playing.current });
+      s.emit('rejoin', { playing: playing.current, code: codeFromUrl() });
     });
     s.on('disconnect', () => setOnline(false));
     s.on('outdated', () => {

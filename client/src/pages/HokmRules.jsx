@@ -8,13 +8,13 @@ import './rules.css';
 const TEAM_DEAL = [
   "The cards pick the teams. After the first ace makes hakem, the other 3 players draw on. The next ace is hakem's partner.",
   'Partners sit opposite each other and play goes to the right.',
-  'Each player gets 5 cards. If anyone has nothing above 10, all hands are dealt again.',
+  'Each player gets 5 cards. If anyone has nothing above 10, all hands are dealt again, once per hand.',
   'Hakem looks at those 5 cards and names the hokm suit. The others wait to see theirs.',
   'The rest of the deck is dealt, 13 cards each. Nobody draws or throws cards away.',
 ];
 
 const DEAL = [
-  'Each player gets 6 cards. If either has nothing above 10, both hands are dealt again.',
+  'Each player gets 6 cards. If either has nothing above 10, both hands are dealt again, once per hand.',
   'Hakem looks at those 6 cards and names the hokm suit.',
   'Hakem keeps 3 cards and throws 3 away. Then the other player does the same.',
   'Take turns at the deck, hakem first. Look at the top card. Take it and the next card is thrown away, or throw it and the next card is yours.',

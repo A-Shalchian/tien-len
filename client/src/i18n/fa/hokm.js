@@ -19,8 +19,8 @@ export default {
   'Seats move so partners sit opposite each other. Play goes to the right.':
     'جاها عوض می‌شود تا یارها روبه‌روی هم بنشینند. نوبت به سمت راست می‌چرخد.',
   'Hakem gets 5 cards and names hokm. Then everyone is dealt 13.': 'حاکم ۵ کارت می‌گیرد و حکم می‌کند. بعد به هر نفر ۱۳ کارت می‌رسد.',
-  'If any player gets 5 cards with nothing above 10, all hands are dealt again.':
-    'اگر یکی ۵ کارت بگیرد و هیچ کدام بالاتر از ۱۰ نباشد، همه از اول پخش می‌شود.',
+  'If any player gets 5 cards with nothing above 10, all hands are dealt again, once per hand.':
+    'اگر یکی ۵ کارت بگیرد و هیچ کدام بالاتر از ۱۰ نباشد، همه از اول پخش می‌شود. این کار در هر دور فقط یک بار انجام می‌شود.',
   'The first side to 7 tricks wins the hand. 7 to 0 is a kot and worth 2 points.':
     'هر تیمی زودتر ۷ دست بگیرد، دور را می‌برد. ۷ به صفر کوت است و ۲ امتیاز دارد.',
   'Hakem stays while their side wins. If not, the next player is hakem.':
@@ -61,8 +61,8 @@ export default {
   'Hakem stays hakem while their side wins. If they lose a hand, the next player is hakem.':
     'تا وقتی تیم حاکم ببرد، او حاکم می‌ماند. اگر دور را ببازند، نفر بعدی حاکم می‌شود.',
   'How do you deal two-player Hokm?': 'در حکم دونفره کارت‌ها چطور پخش می‌شود؟',
-  'Each player gets 6 cards. If either has nothing above 10, both hands are dealt again.':
-    'به هر نفر ۶ کارت می‌رسد. اگر یکی هیچ کارتی بالاتر از ۱۰ نداشته باشد، هر دو دست دوباره پخش می‌شود.',
+  'Each player gets 6 cards. If either has nothing above 10, both hands are dealt again, once per hand.':
+    'به هر نفر ۶ کارت می‌رسد. اگر یکی هیچ کارتی بالاتر از ۱۰ نداشته باشد، هر دو دست دوباره پخش می‌شود. این کار در هر دور فقط یک بار انجام می‌شود.',
   'Hakem looks at those 6 cards and names the hokm suit.': 'حاکم آن ۶ کارت را می‌بیند و حکم می‌کند.',
   'Hakem keeps 3 cards and throws 3 away. Then the other player does the same.':
     'حاکم ۳ کارت نگه می‌دارد و ۳ تا را می‌اندازد. بعد نفر دیگر هم همین کار را می‌کند.',
@@ -90,8 +90,8 @@ export default {
   'Partners sit opposite each other and play goes to the right.': 'یارها روبه‌روی هم می‌نشینند و نوبت به سمت راست می‌چرخد.',
   'The rest of the deck is dealt, 13 cards each. Nobody draws or throws cards away.':
     'بقیهٔ دسته پخش می‌شود، نفری ۱۳ کارت. کسی کارت برنمی‌دارد و نمی‌اندازد.',
-  'Each player gets 5 cards. If anyone has nothing above 10, all hands are dealt again.':
-    'به هر نفر ۵ کارت می‌رسد. اگر یکی هیچ کارتی بالاتر از ۱۰ نداشته باشد، همهٔ دست‌ها دوباره پخش می‌شود.',
+  'Each player gets 5 cards. If anyone has nothing above 10, all hands are dealt again, once per hand.':
+    'به هر نفر ۵ کارت می‌رسد. اگر یکی هیچ کارتی بالاتر از ۱۰ نداشته باشد، همهٔ دست‌ها دوباره پخش می‌شود. این کار در هر دور فقط یک بار انجام می‌شود.',
   'Hakem looks at those 5 cards and names the hokm suit. The others wait to see theirs.':
     'حاکم آن ۵ کارت را می‌بیند و حکم می‌کند. بقیه تا آن موقع کارت‌هایشان را نمی‌بینند.',
   'What is chaos mode?': 'حالت آشوب چیست؟',
@@ -129,8 +129,8 @@ export default {
   'Cards go around until someone gets an ace. That player is hakem.': 'کارت‌ها یکی‌یکی پخش می‌شود تا یکی آس بگیرد. او حاکم است.',
   'Hakem gets 6 cards, names the hokm suit, then keeps 3. The other player keeps 3 of 6 too.':
     'حاکم ۶ کارت می‌گیرد، حکم می‌کند و ۳ تا را نگه می‌دارد. نفر دیگر هم از ۶ تا ۳ تا نگه می‌دارد.',
-  'If either player gets 6 cards with nothing above 10, both hands are dealt again.':
-    'اگر یکی ۶ کارت بگیرد و هیچ کدام بالاتر از ۱۰ نباشد، هر دو دست دوباره پخش می‌شود.',
+  'If either player gets 6 cards with nothing above 10, both hands are dealt again, once per hand.':
+    'اگر یکی ۶ کارت بگیرد و هیچ کدام بالاتر از ۱۰ نباشد، هر دو دست دوباره پخش می‌شود. این کار در هر دور فقط یک بار انجام می‌شود.',
   'You have no card above 10. New cards!': 'هیچ کارتی بالاتر از ۱۰ نداری. دوباره پخش می‌شود!',
   '{name} has no card above 10. New cards!': '{name} هیچ کارتی بالاتر از ۱۰ ندارد. دوباره پخش می‌شود!',
   'No card above 10 for either of you. New cards!': 'هیچ کدامتان کارت بالاتر از ۱۰ ندارید. دوباره پخش می‌شود!',

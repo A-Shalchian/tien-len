@@ -75,11 +75,14 @@ function dealFrom(hakem, ...deals) {
 
 const ids = (cards) => cards.map((c) => c.id).sort();
 
-test('a hand with nothing above 10 is dealt again, on either side and as often as it takes', () => {
+test('a hand with nothing above 10 is dealt again, on either side', () => {
   for (const hakem of [0, 1]) {
-    const { match, events } = dealFrom(hakem, [WEAK, STRONG], [STRONG, WEAK], [WEAK, ['7D', '8D', '9D', '10D', '2D', '3D']], [PLAIN, STRONG]);
-    assert.deepEqual(events.map((e) => e.t), ['shuffle', 'deal', 'shuffle', 'deal', 'shuffle', 'deal', 'shuffle', 'deal']);
-    assert.deepEqual(events.filter((e) => e.t === 'shuffle').map((e) => e.weak), [undefined, [0], [1], [0, 1]]);
+    for (const [hands, weak] of [[[WEAK, STRONG], [0]], [[STRONG, WEAK], [1]], [[WEAK, ['7D', '8D', '9D', '10D', '2D', '3D']], [0, 1]]]) {
+      const { events } = dealFrom(hakem, hands, [PLAIN, STRONG]);
+      assert.deepEqual(events.map((e) => e.t), ['shuffle', 'deal', 'shuffle', 'deal']);
+      assert.deepEqual(events.filter((e) => e.t === 'shuffle').map((e) => e.weak), [undefined, weak]);
+    }
+    const { match } = dealFrom(hakem, [WEAK, STRONG], [PLAIN, STRONG]);
     assert.deepEqual(match.hands.map(ids), [ids(PLAIN.map(card)), ids(STRONG.map(card))]);
     assert.equal(match.hakem, hakem);
     assert.equal(match.turn, null);
@@ -90,26 +93,37 @@ test('a hand with nothing above 10 is dealt again, on either side and as often a
   }
 });
 
+test('a second weak hand is kept, because the cards are dealt again only once', () => {
+  for (const hakem of [0, 1]) {
+    const { match, events } = dealFrom(hakem, [WEAK, STRONG], [STRONG, WEAK]);
+    assert.deepEqual(events.map((e) => e.t), ['shuffle', 'deal', 'shuffle', 'deal']);
+    assert.deepEqual(match.hands.map(ids), [ids(STRONG.map(card)), ids(WEAK.map(card))]);
+    assert.equal(match.phase, 'pick');
+  }
+});
+
 test('one jack is enough to keep the deal', () => {
   const { events } = dealFrom(0, [PLAIN, STRONG]);
   assert.deepEqual(events.map((e) => e.t), ['shuffle', 'deal']);
 });
 
 test('a new deal never shows the other hand', () => {
-  const { events } = dealFrom(0, [WEAK, STRONG], [STRONG, WEAK], [PLAIN, STRONG]);
+  const { events } = dealFrom(0, [WEAK, STRONG], [PLAIN, STRONG]);
   const seen = (viewer) => events.map((e) => eventFor(e, viewer)).filter((e) => e.t === 'deal').map((e) => e.hands.map((h) => h && ids(h)));
   const [weak, plain, strong] = [WEAK, PLAIN, STRONG].map((hand) => ids(hand.map(card)));
-  assert.deepEqual(seen(0), [[weak, null], [strong, null], [plain, null]]);
-  assert.deepEqual(seen(1), [[null, strong], [null, weak], [null, strong]]);
+  assert.deepEqual(seen(0), [[weak, null], [plain, null]]);
+  assert.deepEqual(seen(1), [[null, strong], [null, strong]]);
 });
 
-test('random deals always end with a card above 10 on both sides', () => {
+test('random deals are dealt again only when a hand is weak', () => {
   let again = 0;
   for (let i = 0; i < 1000; i++) {
     const match = createMatch();
     match.hakem = i % 2;
-    if (startHand(match).length > 2) again++;
-    for (const hand of match.hands) assert.ok(hand.some((c) => ['J', 'Q', 'K', 'A'].includes(c.rank)));
+    const events = startHand(match);
+    assert.ok(events.length <= 4);
+    if (events.length > 2) again++;
+    else for (const hand of match.hands) assert.ok(hand.some((c) => ['J', 'Q', 'K', 'A'].includes(c.rank)));
   }
   assert.ok(again > 120 && again < 260, `${again} of 1000 were dealt again`);
 });

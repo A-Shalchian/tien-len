@@ -151,7 +151,7 @@ export function startHand(match, deck = newDeck(), nextDeck = newDeck) {
   const first = match.hakem;
   let hands = openingHands(match, deck);
   const events = [{ t: 'shuffle' }, { t: 'deal', first, hands }];
-  while (hands.some(isWeak)) {
+  if (hands.some(isWeak)) {
     const weak = [...hands.keys()].filter((p) => isWeak(hands[p]));
     deck = nextDeck();
     hands = openingHands(match, deck);

@@ -14,7 +14,7 @@ const TARGETS = [3, 5, 7];
 const HOW_TO = [
   'Cards go around until someone gets an ace. That player is hakem.',
   'Hakem gets 6 cards, names the hokm suit, then keeps 3. The other player keeps 3 of 6 too.',
-  'If either player gets 6 cards with nothing above 10, both hands are dealt again.',
+  'If either player gets 6 cards with nothing above 10, both hands are dealt again, once per hand.',
   'Take turns at the deck. Take the card and the next one is thrown away. Throw it and the next one is yours.',
   'With 13 cards each, follow suit if you can. Hokm beats every other suit.',
   'First to 7 tricks wins the hand. If the other player gets 0, that is a kot and worth 2 points.',
@@ -25,7 +25,7 @@ const TEAM_HOW_TO = [
   "The first ace makes hakem. The other 3 draw on, and the next ace is hakem's partner.",
   'Seats move so partners sit opposite each other. Play goes to the right.',
   'Hakem gets 5 cards and names hokm. Then everyone is dealt 13.',
-  'If any player gets 5 cards with nothing above 10, all hands are dealt again.',
+  'If any player gets 5 cards with nothing above 10, all hands are dealt again, once per hand.',
   'The first side to 7 tricks wins the hand. 7 to 0 is a kot and worth 2 points.',
   'Hakem stays while their side wins. If not, the next player is hakem.',
   'To reset a hand, everyone at the table has to agree. No chaos mode here.',

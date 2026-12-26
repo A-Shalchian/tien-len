@@ -203,6 +203,8 @@ test('the overview counts games, limits, errors, movers and one-sided pairs', as
   count('khabis:4', 3);
   count('solitaire:daily', 4);
   count('solitaire:won', 1);
+  count('klondike:daily', 3);
+  count('klondike:random', 2);
   count('limit:api', 2);
   count('bytes', 4e9);
   countMatch('duel', ['player']);
@@ -224,6 +226,8 @@ test('the overview counts games, limits, errors, movers and one-sided pairs', as
   assert.deepEqual(body.games.khabis.totals, [0, 0, 3, 0, 0]);
   assert.deepEqual(body.games.solitaire.totals, [4, 0]);
   assert.equal(body.games.solitaire.won, 1);
+  assert.deepEqual(body.games.klondike.totals, [3, 2]);
+  assert.equal(body.games.klondike.won, 0);
   assert.deepEqual(body.games.solitaire.days.at(-1).counts, [4, 0]);
   assert.deepEqual(body.games.pasur.days.at(-1).counts, [0, 2, 0]);
   assert.equal(body.plan.data.level, 'warn');

@@ -63,7 +63,8 @@ async function games(db, days, counted) {
     all(db, `select name, sum(count)::bigint as total from site_counts
              where name in ('tienlen:room', 'hokm:duel', 'hokm:teams', 'hokm:chaos', 'pasur:2', 'pasur:3', 'pasur:4',
                'khabis:2', 'khabis:3', 'khabis:4', 'khabis:5', 'khabis:6',
-               'solitaire:daily', 'solitaire:random', 'solitaire:won') group by name`),
+               'solitaire:daily', 'solitaire:random', 'solitaire:won',
+               'klondike:daily', 'klondike:random', 'klondike:won') group by name`),
     all(db, `select case when s.rules ->> 'game' = 'hokm' then 'hokm' else 'tienlen' end as game, count(*)::int as sessions,
                     coalesce(sum(g.games), 0)::int as games, coalesce(sum(g.week), 0)::int as games_week
              from tracker_sessions s
@@ -85,6 +86,11 @@ async function games(db, days, counted) {
     return row ? { sessions: row.sessions, games: row.games, gamesWeek: row.games_week } : none;
   };
   const kinds = counted.map((r) => ({ day: r.day, kind: r.name, count: r.count }));
+  const dealt = (game) => ({
+    days: series(days, kinds, [`${game}:daily`, `${game}:random`]),
+    totals: ['daily', 'random'].map((kind) => total[`${game}:${kind}`] || 0),
+    won: total[`${game}:won`] || 0,
+  });
   return {
     tienlen: {
       days: series(days, [...quickDays, ...kinds], ['quick', 'tienlen:room']),
@@ -102,11 +108,8 @@ async function games(db, days, counted) {
       days: series(days, kinds, ['khabis:2', 'khabis:3', 'khabis:4', 'khabis:5', 'khabis:6']),
       totals: [2, 3, 4, 5, 6].map((players) => total[`khabis:${players}`] || 0),
     },
-    solitaire: {
-      days: series(days, kinds, ['solitaire:daily', 'solitaire:random']),
-      totals: ['daily', 'random'].map((kind) => total[`solitaire:${kind}`] || 0),
-      won: total['solitaire:won'] || 0,
-    },
+    solitaire: dealt('solitaire'),
+    klondike: dealt('klondike'),
     tracker: {
       days: series(days, trackerDays, ['tienlen', 'hokm']),
       tienlen: sessions('tienlen'),

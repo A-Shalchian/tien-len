@@ -4,6 +4,7 @@ import { reloadOnce } from '../hokm/socket.js';
 import { useChat } from '../hokm/useChat.js';
 import { connectPasur } from './socket.js';
 import PasurLobby from './PasurLobby.jsx';
+import { forgetTable, isMyTable, rememberTable } from '../table/myTables.js';
 import '../hokm/hokm.css';
 import './pasur.css';
 
@@ -29,6 +30,7 @@ export default function PasurApp() {
   home.current = href('/pasur');
 
   const showCode = useCallback((code) => {
+    if (code) rememberTable(code);
     if (codeFromUrl() !== code) history.pushState({}, '', code ? `/pasur/${code}` : home.current);
   }, []);
 
@@ -57,7 +59,7 @@ export default function PasurApp() {
     const s = connectPasur();
     s.on('connect', () => {
       setOnline(true);
-      s.emit('rejoin', { playing: playing.current, code: codeFromUrl() });
+      s.emit('rejoin', { playing: playing.current, code: codeFromUrl(), mine: isMyTable(codeFromUrl()) });
     });
     s.on('disconnect', () => setOnline(false));
     s.on('outdated', () => {
@@ -96,6 +98,7 @@ export default function PasurApp() {
     const onBack = () => {
       if (codeFromUrl()) return;
       s.emit('leave');
+      forgetTable();
       reset();
     };
     window.addEventListener('popstate', onBack);
@@ -108,6 +111,7 @@ export default function PasurApp() {
 
   const leave = useCallback(() => {
     socket.emit('leave');
+    forgetTable();
     reset();
     showCode(null);
   }, [socket, reset, showCode]);

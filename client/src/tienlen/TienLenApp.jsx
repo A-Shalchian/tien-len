@@ -5,6 +5,7 @@ import { connectTienLen, createFeed } from './socket.js';
 import { useChat } from './useChat.js';
 import { resultMs } from './timing.js';
 import TienLenLobby from './TienLenLobby.jsx';
+import { forgetTable, isMyTable, rememberTable } from '../table/myTables.js';
 import '../hokm/hokm.css';
 import './tienlen.css';
 
@@ -32,6 +33,7 @@ export default function TienLenApp() {
   home.current = href('/tien-len');
 
   const showCode = useCallback((code) => {
+    if (code) rememberTable(code);
     if (codeFromUrl() !== code) history.pushState({}, '', code ? `/tien-len/${code}` : home.current);
   }, []);
 
@@ -91,7 +93,7 @@ export default function TienLenApp() {
     s.on('connect', () => {
       setOnline(true);
       wasPlaying = Boolean(now.current.code);
-      s.emit('rejoin', { playing: now.current.seated, code: codeFromUrl() });
+      s.emit('rejoin', { playing: now.current.seated, code: codeFromUrl(), mine: isMyTable(codeFromUrl()) });
     });
     s.on('disconnect', () => setOnline(false));
     s.on('outdated', () => {
@@ -123,7 +125,10 @@ export default function TienLenApp() {
         feed.push('back');
         return;
       }
-      if (now.current.seated) s.emit('leave-room');
+      if (now.current.seated) {
+        s.emit('leave-room');
+        forgetTable();
+      }
       reset();
     };
     window.addEventListener('popstate', onBack);
@@ -136,6 +141,7 @@ export default function TienLenApp() {
 
   const leave = useCallback(() => {
     socket.emit('leave-room');
+    forgetTable();
     reset();
     showCode(null);
   }, [socket, reset, showCode]);

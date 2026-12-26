@@ -180,6 +180,25 @@ for (const [name, game] of Object.entries(GAMES)) {
     assert.notDeepEqual(game.handOf(await started), game.handOf(forSecond));
   });
 
+  test(`${name}: rejoining a table that still waits gives the same seat, not the free one`, async () => {
+    const key = fresh('key');
+    const host = await open(game, { key });
+    const code = game.codeOf(await ask(host, game.create, game.duel, game.waiting));
+    const stranger = await open(game);
+    await ask(stranger, 'rejoin', { playing: false, code, mine: true }, 'rejoin-none');
+    const told = next(host, game.closed);
+    const again = await open(game, { key });
+    const waiting = await ask(again, 'rejoin', { playing: false, code, mine: true }, game.path ? game.waiting : 'player-joined');
+    assert.equal(waiting.seats.length, 1);
+    await told;
+    const friend = await open(game);
+    const back = next(again, game.begun);
+    await sitDown(friend, code, game.begun);
+    const third = await open(game, { key });
+    const seat = await ask(third, 'rejoin', { playing: false, code, mine: true }, game.back);
+    assert.deepEqual(game.handOf(seat), game.handOf(await back));
+  });
+
   test(`${name}: a player who pressed Leave does not get the seat back`, async () => {
     const key = fresh('key');
     const host = await open(game);

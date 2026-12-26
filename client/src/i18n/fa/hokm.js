@@ -114,6 +114,8 @@ export default {
   'Your name': 'اسم تو',
   'Playing as {name}': 'با اسم {name} بازی می‌کنی',
   "You're invited to table {code}": 'به میز {code} دعوت شده‌ای',
+  'You have a seat at table {code}': 'سر میز {code} جا داری',
+  'Rejoin': 'برگرد به بازی',
   'Sit down': 'بشین سر میز',
   'Start my own table': 'میز خودم را باز می‌کنم',
   'Send the link': 'لینک را بفرست',

@@ -607,7 +607,8 @@ export function createPasurServer(io, deps = {}) {
       return undefined;
     },
 
-    join(socket, { code, nickname }) {
+    join(socket, { code, nickname, mine: returning }) {
+      socket.data.returning = returning === true;
       const { ip } = socket.data;
       if (isSpent(visitors.get(ip), 'wrongCodes', limits.wrongCodes)) {
         count('limit:codes');
@@ -651,8 +652,9 @@ export function createPasurServer(io, deps = {}) {
       tellWaiting(room);
     },
 
-    rejoin(socket, { playing, code }) {
+    rejoin(socket, { playing, code, mine: returning }) {
       if (roomOfSocket.has(socket.id)) return undefined;
+      socket.data.returning = returning === true;
       socket.data.table = typeof code === 'string' ? code.slice(0, 8).toUpperCase() : null;
       const mine = findSeat(socket);
       if (mine) return resume(mine.room, mine.seat, socket);

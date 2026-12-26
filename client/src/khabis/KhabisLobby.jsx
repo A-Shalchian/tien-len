@@ -7,6 +7,7 @@ import { savedDeck } from '../hokm/prefs.js';
 import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
 import LobbyLayout from '../table/LobbyLayout.jsx';
 import Switch from '../table/Switch.jsx';
+import { isMyTable } from '../table/myTables.js';
 import { CHOICES, DEFAULTS, SEAT_CHOICES, cleanOptions } from './options.js';
 import { CARD_TEXTS, OPTION_TEXTS, PLUS_TEXT, cardText, endText, howTo, isPlus, nameText } from './texts.js';
 import { savedName, savedOptions, savedSize, saveName, saveOptions, saveSize } from './prefs.js';
@@ -154,9 +155,9 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
   else if (invite) {
     panel = (
       <div className="hk-panel">
-        <p className="hk-invite">{t("You're invited to table {code}", { code: invite })}</p>
-        {nameField}
-        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => send('join', { code: invite })}>{t('Sit down')}</button>
+        <p className="hk-invite">{isMyTable(invite) ? t('You have a seat at table {code}', { code: invite }) : t("You're invited to table {code}", { code: invite })}</p>
+        {!isMyTable(invite) && nameField}
+        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => send('join', { code: invite, mine: isMyTable(invite) })}>{isMyTable(invite) ? t('Rejoin') : t('Sit down')}</button>
         <a className="hk-btn hk-btn-quiet" href={href('/khabis')}>{t('Start my own table')}</a>
       </div>
     );

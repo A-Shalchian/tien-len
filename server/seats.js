@@ -10,5 +10,5 @@ export function ownSeat(room, visitor, sameTable = false) {
   const isFull = Boolean(room.match) || room.seats.length >= room.size;
   return open.find((s) => visitor.tab && s.tab === visitor.tab && !otherAccount(s, visitor))
     || mine.find((s) => !s.socketId)
-    || (sameTable && isFull ? mine[0] : undefined);
+    || (sameTable && (isFull || visitor.returning) ? mine[0] : undefined);
 }

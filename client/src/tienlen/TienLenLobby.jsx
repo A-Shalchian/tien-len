@@ -8,6 +8,7 @@ import { unlockSound } from '../hokm/sound.js';
 import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
 import LobbyLayout from '../table/LobbyLayout.jsx';
 import Switch from '../table/Switch.jsx';
+import { isMyTable } from '../table/myTables.js';
 import { saveName, savePlayers, savedCloth, savedDeck, savedName, savedPlayers } from './prefs.js';
 
 const STAKES = [5, 10, 25, 50, 100, 250];
@@ -203,7 +204,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
   };
 
   const create = (start) => send('create-room', { stake, maxPlayers: players, isPublic: !start && isPublic, start, deck: savedDeck(), cloth: savedCloth() });
-  const join = (roomCode) => send('join-room', { roomCode });
+  const join = (roomCode) => send('join-room', { roomCode, mine: isMyTable(roomCode) });
 
   const pickPlayers = (n) => {
     setPlayers(n);
@@ -262,9 +263,9 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
   else if (invite) {
     body = (
       <div className="hk-panel">
-        <p className="hk-invite">{t("You're invited to table {code}", { code: invite })}</p>
-        {nameField}
-        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => join(invite)}>{t('Sit down')}</button>
+        <p className="hk-invite">{isMyTable(invite) ? t('You have a seat at table {code}', { code: invite }) : t("You're invited to table {code}", { code: invite })}</p>
+        {!isMyTable(invite) && nameField}
+        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => join(invite)}>{isMyTable(invite) ? t('Rejoin') : t('Sit down')}</button>
         <a className="hk-btn hk-btn-quiet" href={href('/tien-len')}>{t('Start my own table')}</a>
       </div>
     );

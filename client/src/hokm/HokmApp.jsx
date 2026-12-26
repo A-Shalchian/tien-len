@@ -3,6 +3,7 @@ import { useLang } from '../i18n/index.jsx';
 import { connectHokm, reloadOnce } from './socket.js';
 import { useChat } from './useChat.js';
 import HokmLobby from './HokmLobby.jsx';
+import { forgetTable, isMyTable, rememberTable } from '../table/myTables.js';
 import './hokm.css';
 
 function codeFromUrl() {
@@ -27,6 +28,7 @@ export default function HokmApp() {
   home.current = href('/hokm');
 
   const showCode = useCallback((code) => {
+    if (code) rememberTable(code);
     if (codeFromUrl() !== code) history.pushState({}, '', code ? `/hokm/${code}` : home.current);
   }, []);
 
@@ -55,7 +57,7 @@ export default function HokmApp() {
     const s = connectHokm();
     s.on('connect', () => {
       setOnline(true);
-      s.emit('rejoin', { playing: playing.current, code: codeFromUrl() });
+      s.emit('rejoin', { playing: playing.current, code: codeFromUrl(), mine: isMyTable(codeFromUrl()) });
     });
     s.on('disconnect', () => setOnline(false));
     s.on('outdated', () => {
@@ -94,6 +96,7 @@ export default function HokmApp() {
     const onBack = () => {
       if (codeFromUrl()) return;
       s.emit('leave');
+      forgetTable();
       reset();
     };
     window.addEventListener('popstate', onBack);
@@ -106,6 +109,7 @@ export default function HokmApp() {
 
   const leave = useCallback(() => {
     socket.emit('leave');
+    forgetTable();
     reset();
     showCode(null);
   }, [socket, reset, showCode]);

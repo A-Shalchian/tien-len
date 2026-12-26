@@ -226,10 +226,10 @@ function leaveSeat(socketId, { left }) {
   return { room, seat, away: keep, closed: false };
 }
 
-function rejoinSeat(socketId, { userId, key, tab }, code = null, onlyThere = false) {
+function rejoinSeat(socketId, { userId, key, tab, returning }, code = null, onlyThere = false) {
   const isFull = (room) => room.game || room.players.length >= room.maxPlayers;
   const isTab = (p) => Boolean(tab) && p.tab === tab;
-  const takeOver = (p, room) => isTab(p) || (room.code === code && isFull(room) && samePerson(p, { userId, key }));
+  const takeOver = (p, room) => isTab(p) || (room.code === code && (returning || isFull(room)) && samePerson(p, { userId, key }));
   const free = (p, room) => (p.away ? room.game || canReturn(p, room) : takeOver(p, room));
   const someoneElse = (p, room) => (room.ranked || p.userId) && userId && p.userId !== userId;
   const open = [...rooms.values()].filter((room) => !onlyThere || room.code === code).flatMap((room) => room.players

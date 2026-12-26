@@ -85,6 +85,8 @@ export default {
   'Your name': 'Tên của bạn',
   'Playing as {name}': 'Chơi với tên {name}',
   "You're invited to table {code}": 'Bạn được mời vào bàn {code}',
+  'You have a seat at table {code}': 'Bạn đang có chỗ ở bàn {code}',
+  'Rejoin': 'Vào lại',
   'Sit down': 'Vào bàn',
   'Start my own table': 'Tự mở bàn mới',
   'Send the link': 'Gửi link',

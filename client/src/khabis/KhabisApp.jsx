@@ -4,6 +4,7 @@ import { reloadOnce } from '../hokm/socket.js';
 import { useChat } from '../hokm/useChat.js';
 import { connectKhabis } from './socket.js';
 import KhabisLobby from './KhabisLobby.jsx';
+import { forgetTable, isMyTable, rememberTable } from '../table/myTables.js';
 import '../hokm/hokm.css';
 import '../hokm/watch.css';
 import './khabis.css';
@@ -30,6 +31,7 @@ export default function KhabisApp() {
   home.current = href('/khabis');
 
   const showCode = useCallback((code) => {
+    if (code) rememberTable(code);
     if (codeFromUrl() !== code) history.pushState({}, '', code ? `/khabis/${code}` : home.current);
   }, []);
 
@@ -58,7 +60,7 @@ export default function KhabisApp() {
     const s = connectKhabis();
     s.on('connect', () => {
       setOnline(true);
-      s.emit('rejoin', { playing: playing.current, code: codeFromUrl() });
+      s.emit('rejoin', { playing: playing.current, code: codeFromUrl(), mine: isMyTable(codeFromUrl()) });
     });
     s.on('disconnect', () => setOnline(false));
     s.on('outdated', () => {
@@ -97,6 +99,7 @@ export default function KhabisApp() {
     const onBack = () => {
       if (codeFromUrl()) return;
       s.emit('leave');
+      forgetTable();
       reset();
     };
     window.addEventListener('popstate', onBack);
@@ -109,6 +112,7 @@ export default function KhabisApp() {
 
   const leave = useCallback(() => {
     socket.emit('leave');
+    forgetTable();
     reset();
     showCode(null);
   }, [socket, reset, showCode]);

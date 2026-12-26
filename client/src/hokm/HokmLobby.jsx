@@ -7,6 +7,7 @@ import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
 import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
 import LobbyLayout from '../table/LobbyLayout.jsx';
 import Switch from '../table/Switch.jsx';
+import { isMyTable } from '../table/myTables.js';
 import { savedDeck, savedChaos, saveChaos, savedTeams, saveTeams } from './prefs.js';
 
 const NAME_KEY = 'hokm-name';
@@ -183,9 +184,9 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
   else if (invite) {
     panel = (
       <div className="hk-panel">
-        <p className="hk-invite">{t("You're invited to table {code}", { code: invite })}</p>
-        {nameField}
-        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => send('join', { code: invite })}>{t('Sit down')}</button>
+        <p className="hk-invite">{isMyTable(invite) ? t('You have a seat at table {code}', { code: invite }) : t("You're invited to table {code}", { code: invite })}</p>
+        {!isMyTable(invite) && nameField}
+        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => send('join', { code: invite, mine: isMyTable(invite) })}>{isMyTable(invite) ? t('Rejoin') : t('Sit down')}</button>
         <a className="hk-btn hk-btn-quiet" href={href('/hokm')}>{t('Start my own table')}</a>
       </div>
     );

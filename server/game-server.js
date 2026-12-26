@@ -700,7 +700,7 @@ export function createGameServer(io, deps) {
   }
 
   function returnToSeat(socket, code = socket.data.table, onlyThere = false) {
-    const found = rejoinSeat(socket.id, { userId: socket.data.player?.userId, key: socket.data.key, tab: socket.data.tab }, code, onlyThere);
+    const found = rejoinSeat(socket.id, { userId: socket.data.player?.userId, key: socket.data.key, tab: socket.data.tab, returning: socket.data.returning }, code, onlyThere);
     if (!found) return false;
     const { room, seat, replaced } = found;
     if (replaced) {
@@ -913,7 +913,8 @@ export function createGameServer(io, deps) {
       broadcastRoomList();
     });
 
-    on(socket, 'join-room', ({ roomCode, nickname }) => {
+    on(socket, 'join-room', ({ roomCode, nickname, mine }) => {
+      socket.data.returning = mine === true;
       if (draining) {
         socket.emit('join-error', { error: UPDATING });
         return;
@@ -1020,8 +1021,9 @@ export function createGameServer(io, deps) {
       afterNextHand(result);
     });
 
-    on(socket, 'rejoin', ({ playing, code }) => {
+    on(socket, 'rejoin', ({ playing, code, mine }) => {
       if (getRoomBySocket(socket.id)) return;
+      socket.data.returning = mine === true;
       socket.data.table = text(code, 8).toUpperCase();
       if (returnToSeat(socket)) return;
       if (claiming) seeking.set(socket, playing === true);

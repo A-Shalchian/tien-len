@@ -2,6 +2,7 @@ const MUTE_KEY = 'tl-muted';
 
 let ctx = null;
 let noise = null;
+let clockWas = null;
 let muted = false;
 
 try {
@@ -19,7 +20,7 @@ function audio() {
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
 }
 
@@ -133,8 +134,30 @@ export function playSound(name) {
   SOUNDS[name]?.(ctx.currentTime + 0.005);
 }
 
+function dropStuckSound() {
+  const now = { ctx, wall: performance.now(), audio: ctx?.currentTime };
+  const stuck = ctx?.state === 'running' && clockWas?.ctx === ctx && now.wall - clockWas.wall > 500 && now.audio === clockWas.audio;
+  clockWas = ctx?.state === 'running' ? now : null;
+  if (!stuck) return;
+  ctx.close().catch(() => {});
+  ctx = null;
+  clockWas = null;
+}
+
 export function unlockSound() {
-  if (!muted) audio();
+  if (muted) return;
+  dropStuckSound();
+  audio();
+}
+
+function wakeSound() {
+  if (ctx && !document.hidden) unlockSound();
+}
+
+if (typeof document !== 'undefined') {
+  for (const event of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(event, unlockSound, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', wakeSound);
+  window.addEventListener('pageshow', wakeSound);
 }
 
 export function isMuted() {

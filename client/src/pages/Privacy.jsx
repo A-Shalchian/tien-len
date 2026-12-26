@@ -55,7 +55,7 @@ export default function Privacy() {
         </li>
         <li>
           <strong>{t('Daily solitaire:')}</strong>{' '}
-          {t('if you are signed in, the days you opened the daily deal, when you started and won, your time and your number of moves. We do not store random deals or the moves you made.')}
+          {t('if you are signed in, the days you opened the daily deal of Klondike or FreeCell, when you started and won, your time and your number of moves. In Klondike your moves go to the server so it can turn over the next card. We do not store those moves or random deals.')}
         </li>
         <li>
           <strong>{t('Hokm replays:')}</strong>{' '}
@@ -104,8 +104,8 @@ export default function Privacy() {
           {t('on the Tiến Lên page shows your display name, photo and chip balance. You can leave it in settings.')}
         </li>
         <li>
-          <strong>{t('The daily solitaire leaderboard')}</strong>{' '}
-          {t("shows your display name, photo, time and moves to everyone for that day, and yesterday's winner. The leaderboard setting takes you off this one too.")}
+          <strong>{t('The daily solitaire leaderboards')}</strong>{' '}
+          {t("show your display name, photo, time and moves to everyone for that day, and yesterday's winner. The leaderboard setting takes you off these too.")}
         </li>
         <li>
           <strong>{t('Score tracker sessions are private.')}</strong>{' '}
@@ -142,7 +142,7 @@ export default function Privacy() {
         {t("We use one cookie to keep you signed in, plus a short-lived cookie during the Google sign-in step. Both are needed for the site to work. There are no advertising or analytics cookies, so there's no cookie banner.")}
       </p>
       <p className="lp-text">
-        {t('If you open the daily solitaire without signing in, one more cookie keeps the time you first opened it, so the clock is right if you sign in later that day. It ends at midnight in Toronto. Your running game and card design are saved only in your browser.')}
+        {t('If you open a daily solitaire without signing in, one more cookie for that game keeps the time you first opened it, so the clock is right if you sign in later that day. It ends at midnight in Toronto. Your running game and card design are saved only in your browser.')}
       </p>
 
       <h2 className="lp-h3">{t('How long we keep it')}</h2>

@@ -299,6 +299,8 @@ test('a broken body is refused', async () => {
   assert.equal(big.status, 413);
 });
 
+const { eraseAccount } = await import('../profile.js');
+
 test('the download has the plays and a deleted account leaves none', async () => {
   await playDay('ana', 100);
   const [play] = await listSolitaire('ana', db);
@@ -308,7 +310,6 @@ test('the download has the plays and a deleted account leaves none', async () =>
   now = NOON;
   await playDay('leaver', 50);
   assert.equal((await see('ana')).body.board.length, 2);
-  const { eraseAccount } = await import('../profile.js');
   await eraseAccount(db, 'leaver');
   assert.equal((await listSolitaire('leaver', db)).length, 0);
   assert.equal((await see('ana')).body.board.length, 1);

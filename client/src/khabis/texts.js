@@ -19,6 +19,17 @@ export const CARD_TEXTS = [
   ['J', 'Goes on any card except a waiting 7. You name the suit.'],
 ];
 
+const HOUSE_TEXTS = {
+  2: ({ two }) => two === 'hand' && 'Pick a player. They get 1 card from your hand.',
+  8: ({ eight }) => eight === 'win' && 'You play again. You can finish on an 8.',
+};
+const DUEL_TEXTS = {
+  A: 'The other player is skipped, so you play again.',
+  10: 'The direction turns around. With 2 players that changes nothing.',
+};
+
+export const cardText = (rank, options, playing) => (playing === 2 && DUEL_TEXTS[rank]) || HOUSE_TEXTS[rank]?.(options) || CARD_TEXTS.find(([known]) => known === rank)?.[1];
+
 export const HOW_TO = [
   'Everyone gets 7 cards. Play a card with the same suit or the same number as the top card.',
   'Nothing fits? Take a card. If it fits, play it. If not, the next player goes.',

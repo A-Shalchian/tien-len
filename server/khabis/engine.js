@@ -205,7 +205,7 @@ function move(match, p, card, events) {
   }
   if (card.rank === '10') {
     match.dir = -match.dir;
-    events.push({ t: 'turn', p, dir: match.dir });
+    events.push({ t: 'turn', p, dir: match.dir, two: inPlay(match).length === 2 });
   }
   match.turn = after(match, p);
   if (card.rank === '7') {

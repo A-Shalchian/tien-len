@@ -2,14 +2,28 @@ import { useLang } from '../i18n/index.jsx';
 import SuitIcon from '../hokm/SuitIcon.jsx';
 import { SUIT_NAMES } from '../hokm/cardArt.js';
 
-export const MOMENT_MS = { seven: 1500, pay: 1300, suit: 1000, last: 1200, caught: 1500, out: 1200, turn: 950, hand: 1700 };
+export const MOMENT_MS = { seven: 1500, pay: 1300, suit: 1000, last: 1200, caught: 1500, out: 1200, turn: 1200, hand: 1700, small: 2000 };
+
+const small = (event, rank) => ({ ...event, t: 'small', of: event.t, rank });
 
 export function momentOf(event, options) {
-  if (event.t === 'seven') return event.due > 2 ? event : null;
+  if (event.t === 'seven') return event.due > 2 ? event : small(event, '7');
+  if (event.t === 'skip') return small(event, 'A');
+  if (event.t === 'again') return small(event, '8');
+  if (event.t === 'give') return event.n > 0 ? small(event, '2') : null;
   if (event.t === 'pay') return event.n > 2 ? event : null;
   if (event.t === 'call') return { t: 'last', p: event.p };
   if (event.t === 'play') return event.left === 1 && options.call === 'off' ? { t: 'last', p: event.p } : null;
   return ['suit', 'caught', 'out', 'turn', 'hand'].includes(event.t) ? event : null;
+}
+
+function news(t, m, you, name) {
+  if (m.of === 'seven') return m.to === you ? t('You take {n} cards or play a 7', { n: m.due }) : t('{name} takes {n} cards or plays a 7', { name: name(m.to), n: m.due });
+  if (m.of === 'skip') return m.skipped === you ? t('You miss a turn') : t('{name} misses a turn', { name: name(m.skipped) });
+  if (m.of === 'again') return m.p === you ? t('You play again') : t('{name} plays again', { name: name(m.p) });
+  if (m.from === 'deck') return m.to === you ? t('You take 1 card') : t('{name} takes 1 card', { name: name(m.to) });
+  if (m.to === you) return t('{name} gives you 1 card', { name: name(m.p) });
+  return m.p === you ? t('You give {name} 1 card', { name: name(m.to) }) : t('{name} gives {other} 1 card', { name: name(m.p), other: name(m.to) });
 }
 
 function words(t, m, you, name) {
@@ -19,13 +33,17 @@ function words(t, m, you, name) {
   if (m.t === 'last') return [t('Last card!'), mine ? t('You have 1 card left') : t('{name} has 1 card left', { name: name(m.p) })];
   if (m.t === 'caught') return [t('Caught!'), mine ? t('You forgot to say "last card". Take 1.') : t('{name} forgot to say "last card" and takes 1', { name: name(m.p) })];
   if (m.t === 'out') return [t('Out of cards!'), mine ? t('You finished') : t('{name} finished', { name: name(m.p) })];
-  if (m.t === 'turn') return [t('Turn around!')];
-  if (m.t === 'suit') return [t(SUIT_NAMES[m.suit])];
+  if (m.t === 'turn') return [t('Turn around!'), m.two ? t('With 2 players that changes nothing') : null];
+  if (m.t === 'suit') return [t(SUIT_NAMES[m.suit]), mine ? null : t('{name} picked the suit', { name: name(m.p) })];
   return [m.winner === you ? t('You are out of cards!') : t('{name} is out of cards!', { name: name(m.winner) }), m.doubled ? t('Finished on a jack, so points count twice') : null];
 }
 
-export default function Moment({ moment, you, name }) {
+export default function Moment({ moment, you, name, place }) {
   const { t, num } = useLang();
+  if (moment.t === 'small') {
+    if (!place) return null;
+    return <p className="kb-news" role="status" style={{ top: place.pile.y - place.card * 1.02 }}><b>{moment.rank}</b><span>{news(t, moment, you, name)}</span></p>;
+  }
   const [title, line] = words(t, moment, you, name);
   return (
     <div className={`kb-moment kb-moment-${moment.t}`} role="status" style={{ '--heat': Math.min(1, (moment.due ?? moment.n ?? 0) / 14) }}>

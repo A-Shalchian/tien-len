@@ -14,26 +14,22 @@ import { Centre, Plate, Ranks, ResultNote, titleOf } from './panels.jsx';
 import './sounds.js';
 
 const PARTY = ['#ffd75e', '#f2a03d', '#c26bdc', '#fff3cf', '#e0342b'];
-const NOTE_MS = 1500;
 const isDeal = (events) => events.some((e) => e.t === 'shuffle');
 const beforeDeal = (view) => applyEvent(view, { t: 'shuffle' });
 
 export default function TvTable({ socket, first, latest, online, idle, onLeave }) {
   const { t } = useLang();
-  const words = useRef(t);
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
   const [view, setView] = useState(() => (isDeal(first.events) ? beforeDeal(first.view) : first.view));
   const [seats, setSeats] = useState(first.seats);
   const [moment, setMoment] = useState(null);
-  const [notes, setNotes] = useState({});
   const [place, setPlace] = useState(null);
   const [settled, setSettled] = useState(!isDeal(first.events));
   const [ready, setReady] = useState(false);
   const [broken, setBroken] = useState(false);
   const [size, setSize] = useState({ w: 0, h: 0 });
-  words.current = t;
 
   const { players, options } = view;
   const zoom = zoomFor(size.w || 1, size.h || 1, true);
@@ -50,23 +46,11 @@ export default function TvTable({ socket, first, latest, online, idle, onLeave }
   useEffect(() => {
     let alive = true;
     let timer;
-    const timers = new Set();
-    const note = (p, text) => {
-      setNotes((now) => ({ ...now, [p]: text }));
-      const clear = setTimeout(() => {
-        timers.delete(clear);
-        setNotes((now) => (now[p] === text ? { ...now, [p]: null } : now));
-      }, NOTE_MS);
-      timers.add(clear);
-    };
     const scene = new KhabisScene(canvasRef.current, {
       onPlace: setPlace,
       onEvent: (event) => {
         if (!alive) return;
         setView((v) => applyEvent(v, event));
-        if (event.t === 'skip') note(event.skipped, words.current('Skipped'));
-        if (event.t === 'again') note(event.p, words.current('Plays again'));
-        if (event.t === 'give') note(event.to, words.current('+{n}', { n: event.n }));
         const next = momentOf(event, first.view.options);
         if (!next) return;
         clearTimeout(timer);
@@ -88,7 +72,6 @@ export default function TvTable({ socket, first, latest, online, idle, onLeave }
     return () => {
       alive = false;
       clearTimeout(timer);
-      timers.forEach(clearTimeout);
       scene.dispose();
     };
   }, []);
@@ -122,9 +105,9 @@ export default function TvTable({ socket, first, latest, online, idle, onLeave }
           <p className="hk-scores kb-tv-goal"><b dir="ltr">{first.code}</b><span>{goalText(t, options)}</span></p>
           <WatchTools onLeave={onLeave} />
         </div>
-        {size.w > 0 && seats.map((seat, p) => <Plate key={p} p={p} seat={seat} view={view} spot={stage.seats[p]} clock={clock} note={notes[p]} />)}
+        {size.w > 0 && seats.map((seat, p) => <Plate key={p} p={p} seat={seat} view={view} spot={stage.seats[p]} clock={clock} />)}
         <Centre view={view} place={place} />
-        {moment && <Moment key={moment.key} moment={moment} you={null} name={nameOf} />}
+        {moment && <Moment key={moment.key} moment={moment} you={null} name={nameOf} place={place} />}
         {settled && view.result && (
           <div className="hk-watch-result kb-tv-result" role="status">
             <h2>{titleOf(t, view, seats)}</h2>

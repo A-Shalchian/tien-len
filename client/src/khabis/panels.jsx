@@ -7,7 +7,7 @@ import { Timer, useSecondsLeft } from '../table/Timer.jsx';
 import { seatAt } from './stage.js';
 import { othersIn, suitCounts } from './views.js';
 
-export function Plate({ p, seat, view, spot, clock, target, note, onPick }) {
+export function Plate({ p, seat, view, spot, clock, target, onPick }) {
   const { t, num } = useLang();
   const mine = p === view.you;
   const active = view.turn === p && view.phase === 'play';
@@ -36,7 +36,6 @@ export function Plate({ p, seat, view, spot, clock, target, note, onPick }) {
       </span>
       {active && clock && <Timer deadline={clock.deadline} total={clock.budget} mine={mine} urgentAt={5} />}
       {out > 0 && <b className="kb-tag kb-tag-out">{t('Out: {n}', { n: out })}</b>}
-      {!out && note && <b className="kb-tag" key={note}>{note}</b>}
     </Tag>
   );
 }

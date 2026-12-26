@@ -4,7 +4,7 @@ import { playSound, buzz } from '../hokm/sound.js';
 import { zoomFor } from '../hokm/stage.js';
 import { DECKS } from '../hokm/decks.js';
 import { CLOTH, drawCloth, drawRing } from './art.js';
-import { deckCount } from './options.js';
+import { SPECIAL_RANKS, deckCount } from './options.js';
 import { fanSpot, handSpot, seatAt, stageFor } from './stage.js';
 import { sortHand } from './views.js';
 import { TAKE_STEP_MS, dealStepMs, eventMs } from './timing.js';
@@ -16,6 +16,7 @@ const RING_CALM = new Color('#f2a03d');
 const RING_HOT = new Color('#ff4a2e');
 const PILE_SEEN = 9;
 const DRAG_STARTS = 12;
+const READ_MS = 480;
 const PLAY_DRAG = 60;
 const HALO = 0.055;
 const HALO_COLOR = '#ffd23f';
@@ -163,6 +164,7 @@ export class KhabisScene extends CardScene {
       if (!e.isPrimary || this.handHeld) return;
       const card = this.cardAt(e);
       if (!card) {
+        if (this.pointAt(null)) this.layoutHand(140);
         if (this.isOnStock(e)) this.handlers.onStock?.();
         return;
       }
@@ -204,9 +206,10 @@ export class KhabisScene extends CardScene {
       start = null;
       this.drag = null;
       const thrown = held && !dropped && (dy < -PLAY_DRAG || (performance.now() - at < 260 && dy < -30));
-      const tapped = !held && !slid && !dropped;
+      const read = !held && e.pointerType !== 'mouse' && performance.now() - at > READ_MS && SPECIAL_RANKS.includes(card.face?.rank);
+      const tapped = !held && !slid && !dropped && !read;
       const done = (thrown || tapped) && card.face && this.handlers.onPlay?.(card.face);
-      if (e.pointerType !== 'mouse' && !slid) this.pointAt(null);
+      if (e.pointerType !== 'mouse' && !slid && !read) this.pointAt(null);
       if (!done) this.layoutHand(240);
     };
     const leave = () => {
@@ -279,6 +282,12 @@ export class KhabisScene extends CardScene {
     const { fan } = this.stage.seats[k];
     const { x, y, width, off } = fanSpot(fan, i, n, this.open);
     return this.onScreen(x, y, width, { lift: i * 0.02, turn: this.open ? 0 : -off * 0.03, flip: this.open && card.face ? 0 : FACE_DOWN, bendX: -0.1 });
+  }
+
+  pointAt(card) {
+    const changed = super.pointAt(card);
+    if (changed) this.handlers.onLook?.(this.hovered?.face ?? null);
+    return changed;
   }
 
   canHover(card) {
@@ -569,7 +578,7 @@ export class KhabisScene extends CardScene {
     if (!card) return;
     const { pile } = this.lists;
     const [fx, fy] = FROM[this.seatOf(e.p).name];
-    this.hovered = null;
+    if (e.p === this.base) this.pointAt(null);
     this.drag = null;
     if (this.picked === e.card.id) this.picked = null;
     this.setFace(card, e.card);

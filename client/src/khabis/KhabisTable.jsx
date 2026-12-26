@@ -12,15 +12,14 @@ import { Ask } from '../tienlen/panels.jsx';
 import { TURN_BUZZ, useTurnTitle } from '../utils/turnAlert.js';
 import { KhabisScene } from './scene.js';
 import { stageFor, seatAt } from './stage.js';
-import { applyEvent, endsHand, litCards, othersIn, sortHand, whyNot } from './views.js';
+import { applyEvent, endsHand, inPlay, litCards, othersIn, sortHand, whyNot } from './views.js';
 import { SUIT_KEYS } from './keys.js';
-import { goalText } from './texts.js';
+import { cardText, goalText } from './texts.js';
 import Moment, { MOMENT_MS, momentOf } from './Moment.jsx';
 import { Centre, Paused, Plate, ResetVote, Result, SuitPicker, TargetPicker } from './panels.jsx';
 import './sounds.js';
 
 const POP_MS = 3400;
-const NOTE_MS = 1500;
 const TOAST_MS = 2600;
 const BACKLOG = 3;
 const PARTY = ['#ffd75e', '#f2a03d', '#c26bdc', '#fff3cf', '#e0342b'];
@@ -47,7 +46,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
   const [focus, setFocus] = useState(null);
   const [deck, setDeck] = useState(first.deck);
   const [moment, setMoment] = useState(null);
-  const [notes, setNotes] = useState({});
+  const [looked, setLooked] = useState(null);
   const [tv, setTv] = useState(first.tv);
   const [toast, setToast] = useState(null);
   const [paused, setPaused] = useState(null);
@@ -167,21 +166,15 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
     const alertHidden = () => {
       if (document.hidden) alertTurn();
     };
-    const note = (p, text) => {
-      setNotes((now) => ({ ...now, [p]: text }));
-      after(() => setNotes((now) => (now[p] === text ? { ...now, [p]: null } : now)), NOTE_MS);
-    };
 
     const scene = new KhabisScene(canvasRef.current, {
       onPlay: (card) => latest.current.play(card),
       onStock: () => latest.current.drawCard(),
       onPlace: setPlace,
+      onLook: setLooked,
       onEvent: (event) => {
         if (!alive) return;
         setView((v) => applyEvent(v, event));
-        if (event.t === 'skip') note(event.skipped, latest.current.t('Skipped'));
-        if (event.t === 'again') note(event.p, latest.current.t('Plays again'));
-        if (event.t === 'give') note(event.to, latest.current.t('+{n}', { n: event.n }));
         if (event.t === 'refill') tell('The played cards are shuffled into the deck');
         const next = momentOf(event, first.view.options);
         if (!next) return;
@@ -403,6 +396,8 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
   const caught = newest.phase === 'play' && !paused ? newest.silent.filter((p) => p !== you && view.counts[p] === 1 && (catches[p] ?? 0) <= Date.now()) : [];
   const canCatch = !view.out.includes(you) ? caught : [];
   const choosing = choice && myTurn;
+  const aimed = choosing ? null : hand.find((c) => c.id === (looked?.id ?? focus));
+  const tip = aimed && cardText(aimed.rank, options, inPlay(view).length);
 
   let prompt = null;
   let hot = false;
@@ -451,7 +446,6 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
           view={view}
           spot={stage.seats[seatAt(p, you, players)]}
           clock={clock}
-          note={notes[p]}
           target={choosing && choice.kind === 'target' && othersIn(view).includes(p)}
           onPick={(target) => send({ type: 'play', id: choice.card.id, target })}
         />
@@ -475,7 +469,10 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
 
       {['play', 'intro'].includes(view.phase) && (
         <div className="kb-actions" style={{ bottom: stage.shape === 'short' ? undefined : stage.actions.bottom }}>
-          {prompt && <p className={`kb-prompt ${hot ? 'kb-prompt-mine' : ''}`} role="status">{prompt}</p>}
+          <div className="kb-lines">
+            {prompt && <p className={`kb-prompt ${hot ? 'kb-prompt-mine' : ''}`} role="status">{prompt}</p>}
+            {tip && <p className="kb-tip" key={aimed.id}><b>{aimed.rank}</b><span>{t(tip)}</span></p>}
+          </div>
           <div className="kb-buttons">
             {myTurn && view.canDraw && !choosing && (
               <button type="button" className={`hk-btn hk-btn-main ${view.due > 0 ? 'kb-take' : ''}`} onClick={drawCard}>
@@ -498,7 +495,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
         </div>
       )}
 
-      {moment && <Moment key={moment.key} moment={moment} you={you} name={nameOf} />}
+      {moment && <Moment key={moment.key} moment={moment} you={you} name={nameOf} place={place} />}
       {choosing && choice.kind === 'suit' && <SuitPicker hand={view.hand} without={choice.card.id} onPick={(suit) => send({ type: 'play', id: choice.card.id, suit })} onClose={cancelChoice} />}
       {choosing && choice.kind === 'target' && <TargetPicker view={view} seats={seats} onPick={(target) => send({ type: 'play', id: choice.card.id, target })} onClose={cancelChoice} />}
 

@@ -98,7 +98,7 @@ export default function HokmRules() {
             '1 vs 1: send the link to a friend, or play the bot.',
             '2 vs 2: send the link to up to 3 friends, then start. Bots take the free seats.',
             'It runs in the browser on a phone or computer. No download and no account needed.',
-            'You have 10 seconds a move, then the game picks for you.',
+            'You have 20 seconds a move, then the game picks for you.',
           ]} />
         </Section>
 

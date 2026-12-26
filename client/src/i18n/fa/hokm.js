@@ -140,7 +140,7 @@ export default {
     'با ۱۳ کارت در دست، اگر از خال زمین داری همان را بازی کن. حکم از همهٔ خال‌ها قوی‌تر است.',
   'First to 7 tricks wins the hand. If the other player gets 0, that is a kot and worth 2 points.':
     'هر کس زودتر ۷ دست بگیرد دور را می‌برد. اگر طرف مقابل صفر باشد، کوت است و ۲ امتیاز دارد.',
-  'You have 10 seconds a move, then the game picks for you.': 'برای هر حرکت ۱۰ ثانیه وقت داری، بعد بازی به جایت انتخاب می‌کند.',
+  'You have 20 seconds a move, then the game picks for you.': 'برای هر حرکت ۲۰ ثانیه وقت داری، بعد بازی به جایت انتخاب می‌کند.',
   'Made a mistake? Ask to reset the hand. The other player has to agree.':
     'اشتباه کردی؟ بخواه که دور از نو شروع شود. طرف مقابل باید قبول کند.',
   'Reset this hand': 'این دور از نو',

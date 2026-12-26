@@ -106,7 +106,7 @@ export default {
   'Take turns at the deck. Take the card and the next one is thrown away. Throw it and the next one is yours.': 'Lần lượt rút bài. Lấy lá này thì lá sau bị bỏ. Bỏ lá này thì lá sau là của bạn.',
   'With 13 cards each, follow suit if you can. Hokm beats every other suit.': 'Khi mỗi người đủ 13 lá, phải đánh cùng chất nếu có. Chất hokm thắng mọi chất khác.',
   'First to 7 tricks wins the hand. If the other player gets 0, that is a kot and worth 2 points.': 'Ai ăn đủ 7 lượt trước thì thắng ván. Nếu người kia không ăn lượt nào thì gọi là kot, được 2 điểm.',
-  'You have 10 seconds a move, then the game picks for you.': 'Mỗi lượt có 10 giây, hết giờ thì máy chọn thay bạn.',
+  'You have 20 seconds a move, then the game picks for you.': 'Mỗi lượt có 20 giây, hết giờ thì máy chọn thay bạn.',
   'Made a mistake? Ask to reset the hand. The other player has to agree.': 'Lỡ đánh nhầm? Xin chia lại ván này. Người kia cũng phải đồng ý.',
   'Reset this hand': 'Chia lại ván này',
   'Reset this hand?': 'Chia lại ván này?',

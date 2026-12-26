@@ -1,4 +1,4 @@
-export const TURN_MS = 10000;
+export const TURN_MS = 20000;
 export const NEXT_HAND_MS = 12000;
 export const HURRY_MS = 3000;
 export const PICK_MS = 15000;

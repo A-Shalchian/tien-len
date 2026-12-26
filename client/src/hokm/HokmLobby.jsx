@@ -18,7 +18,7 @@ const HOW_TO = [
   'Take turns at the deck. Take the card and the next one is thrown away. Throw it and the next one is yours.',
   'With 13 cards each, follow suit if you can. Hokm beats every other suit.',
   'First to 7 tricks wins the hand. If the other player gets 0, that is a kot and worth 2 points.',
-  'You have 10 seconds a move, then the game picks for you.',
+  'You have 20 seconds a move, then the game picks for you.',
   'Made a mistake? Ask to reset the hand. The other player has to agree.',
 ];
 const TEAM_HOW_TO = [

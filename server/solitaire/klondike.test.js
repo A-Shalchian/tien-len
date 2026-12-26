@@ -418,6 +418,8 @@ test('the rest plays itself once every card is face up, in both draws', () => {
   assert.equal(cardsAt(played.state, '0', 9).length, 0);
 });
 
+const { eraseAccount } = await import('../profile.js');
+
 test('a deleted account leaves no klondike results', async () => {
   await db.query(`insert into "user" (id, name) values ('leaver', 'Leaver')`);
   await db.query(`insert into profiles (user_id, terms_accepted_at) values ('leaver', now())`);
@@ -425,7 +427,6 @@ test('a deleted account leaves no klondike results', async () => {
   now += 60000;
   await win('leaver');
   assert.equal((await see(null)).body.board.length, 1);
-  const { eraseAccount } = await import('../profile.js');
   await eraseAccount(db, 'leaver');
   assert.equal((await listSolitaire('leaver', db, KLONDIKE)).length, 0);
   assert.equal((await see(null)).body.board.length, 0);

@@ -255,7 +255,7 @@ test('the overview adds up visits, pages and where people came from', async () =
   const { visits } = (await owner('GET', '/overview')).body;
   assert.deepEqual(visits.views, views);
   assert.deepEqual(visits.visitors, { today: 3, week: 3, month: 8 });
-  assert.deepEqual(visits.pages.map((p) => p.page), ['home', 'tienlen', 'hokm', 'pasur', 'khabis', 'solitaire', 'scores', 'tv', 'rules', 'other']);
+  assert.deepEqual(visits.pages.map((p) => p.page), ['home', 'games', 'tienlen', 'hokm', 'pasur', 'khabis', 'solitaire', 'scores', 'tv', 'rules', 'other']);
   assert.deepEqual(visits.pages[0].visitors, { today: 3, week: 3, month: 3 });
   assert.deepEqual(visits.sources.map((s) => [s.site, s.month]), [['reddit.com', 2], ['other', 1]]);
   assert.deepEqual([visits.viewDays.length, visits.viewDays.at(-1).counts, visits.visitorDays.at(-11).counts], [30, [6], [5]]);

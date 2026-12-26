@@ -11,6 +11,7 @@ export default {
   'Change language': 'Đổi ngôn ngữ',
   Language: 'Ngôn ngữ',
   'Other games': 'Game khác',
+  'All games': 'Tất cả game',
   More: 'Khác',
   'Coming soon': 'Sắp ra mắt',
   Home: 'Trang chủ',

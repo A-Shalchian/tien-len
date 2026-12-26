@@ -11,6 +11,7 @@ export default {
   'Change language': 'تغییر زبان',
   Language: 'زبان',
   'Other games': 'بازی‌های دیگر',
+  'All games': 'همهٔ بازی‌ها',
   More: 'بیشتر',
   'Coming soon': 'به‌زودی',
   Home: 'خانه',

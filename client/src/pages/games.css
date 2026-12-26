@@ -1,0 +1,75 @@
+.gm-page {
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 18px 16px max(28px, env(safe-area-inset-bottom));
+  background: #1a1411;
+  color: #fff6e6;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+.gm-inner { width: min(1000px, 100%); display: flex; flex-direction: column; gap: 14px; }
+.gm-inner h1 { font: 800 clamp(2.1rem, 6vw, 3.2rem)/1.15 'Bricolage Grotesque', system-ui, sans-serif; }
+.gm-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.gm-tile {
+  --card: 46px;
+  position: relative;
+  overflow: hidden;
+  min-height: 142px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 14px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: var(--gm-back);
+  color: #fff;
+  font-size: 0.86rem;
+  text-decoration: none;
+}
+.gm-tienlen, .gm-hokm { --card: 72px; min-height: 184px; }
+.gm-solitaire { grid-column: 1 / -1; min-height: 112px; }
+.gm-tile:hover { border-color: var(--gm-accent); }
+.gm-page a:focus-visible { outline: 3px solid #fff6e6; outline-offset: 2px; }
+
+.gm-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font: 800 1.4rem/1.25 'Bricolage Grotesque', system-ui, sans-serif; }
+.gm-name span { display: none; color: var(--gm-accent); font: 700 1.05rem 'Geeza Pro', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif; }
+
+.gm-card {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: var(--card);
+  height: calc(var(--card) * 1.4);
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--card) * 0.08);
+  border-radius: calc(var(--card) * 0.1);
+  background: #fff6e6;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  color: #241a17;
+  font-size: calc(var(--card) * 0.26);
+  line-height: 1;
+  transform: rotate(8deg);
+}
+[dir='rtl'] .gm-tile .gm-card { right: auto; left: 14px; }
+.gm-card b { font: 800 1.15em/1 'Bricolage Grotesque', system-ui, sans-serif; }
+.gm-card i { position: absolute; right: 9%; bottom: 6%; font-size: 2.3em; font-style: normal; }
+.gm-red { color: #c22a30; }
+
+.gm-more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gm-more a { min-height: 48px; display: grid; place-items: center; padding: 4px 8px; border: 1.5px solid #5c5148; border-radius: 14px; color: inherit; font-size: 0.9rem; font-weight: 600; text-align: center; text-decoration: none; }
+.gm-more a:hover { border-color: #fff6e6; }
+
+@media (min-width: 760px) {
+  .gm-name span { display: inline; }
+  .gm-page { padding-top: 32px; }
+  .gm-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+  .gm-tile, .gm-solitaire { --card: 84px; grid-column: span 2; min-height: 200px; padding: 18px; font-size: 0.95rem; }
+  .gm-tienlen, .gm-hokm { --card: 122px; grid-column: span 3; min-height: 250px; }
+  .gm-tienlen .gm-name, .gm-hokm .gm-name { font-size: 2rem; }
+}

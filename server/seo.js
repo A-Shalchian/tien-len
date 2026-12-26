@@ -351,6 +351,23 @@ const PUBLIC_PAGES = {
       description: 'آموزش فری سل: خانه‌های خالی به چه درد می‌خورند، کدام کارت‌ها را می‌شود جابه‌جا کرد، چند کارت با هم حرکت می‌کنند و دست روزانه، ساعت و روزهای پشت سر هم چطور کار می‌کنند.',
     },
   },
+  '/games': {
+    en: {
+      name: 'All games',
+      title: 'Free online card games | Hokm, Tiến Lên, Pasur, 7 Khabis, Solitaire',
+      description: 'Every card game on this site in one place: Hokm, Tiến Lên, Pasur, 7 Khabis and daily Solitaire. Free in your browser, with friends or bots. No download.',
+    },
+    vi: {
+      name: 'Tất cả game',
+      title: 'Game bài online miễn phí | Tiến Lên, Hokm, Pasur, 7 Khabis',
+      description: 'Tất cả game bài trên trang này: Tiến Lên, Hokm, Pasur, 7 Khabis và Solitaire mỗi ngày. Chơi miễn phí trên trình duyệt với bạn bè hoặc với máy. Không cần tải về.',
+    },
+    fa: {
+      name: 'همهٔ بازی‌ها',
+      title: 'بازی ورق آنلاین رایگان | حکم، پاسور، هفت خبیث، تین لن',
+      description: 'همهٔ بازی‌های ورق این سایت یک‌جا: حکم، پاسور، هفت خبیث، تین لن و سولیتر روزانه. رایگان در مرورگر، با دوستان یا ربات. بدون دانلود.',
+    },
+  },
   '/leaderboard': {
     en: {
       name: 'Leaderboard',
@@ -782,6 +799,7 @@ function llmsTxt(origin) {
     link('Klondike rules', '/solitaire/klondike/rules', 'how to move cards, how the deck works, and how the daily deal works'),
     link('Play FreeCell', '/solitaire/freecell', 'solitaire with every card open, the same deal for everyone each day, with a leaderboard by time'),
     link('FreeCell rules', '/solitaire/freecell/rules', 'what the free cells do, how many cards move at once, and how the daily deal works'),
+    link('All games', '/games', 'every game on the site on one page'),
     link('Leaderboard', '/leaderboard', 'who wins the most at Hokm, Tiến Lên, Pasur and 7 Khabis, this week and of all time'),
     link('Watch on a TV', '/tv', 'type a table code to show a live game on a big screen'),
     link('Score tracker', '/scores', 'keep score for Tiến Lên or Hokm played at the table'),
@@ -804,6 +822,7 @@ function llmsTxt(origin) {
     link('Luật Klondike', '/vi/solitaire/klondike/rules'),
     link('Chơi FreeCell', '/vi/solitaire/freecell'),
     link('Luật FreeCell', '/vi/solitaire/freecell/rules'),
+    link('Tất cả game', '/vi/games'),
     link('Bảng xếp hạng', '/vi/leaderboard'),
     link('Xem trên TV', '/vi/tv'),
     link('Ghi điểm', '/vi/scores'),
@@ -824,6 +843,7 @@ function llmsTxt(origin) {
     link('قوانین فری سل', '/fa/solitaire/freecell/rules'),
     link('بازی تین لن', '/fa/tien-len'),
     link('قوانین تین لن', '/fa/tien-len/rules'),
+    link('همهٔ بازی‌ها', '/fa/games'),
     link('جدول برترین‌ها', '/fa/leaderboard'),
     link('تماشا در تلویزیون', '/fa/tv'),
     link('دفتر امتیاز', '/fa/scores'),

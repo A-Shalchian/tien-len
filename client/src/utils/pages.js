@@ -2,6 +2,7 @@ import { splitPath } from '../i18n/routes.js';
 
 export const PAGES = {
   home: 'Home',
+  games: 'All games',
   tienlen: 'Tiến Lên',
   hokm: 'Hokm',
   pasur: 'Pasur',
@@ -15,6 +16,7 @@ export const PAGES = {
 
 const GROUPS = [
   [/^\/$/, 'home'],
+  [/^\/games$/, 'games'],
   [/^\/admin(\/|$)/, null],
   [/^\/((tien-len|hokm|pasur|khabis|solitaire|solitaire\/klondike|solitaire\/freecell)\/)?rules$/, 'rules'],
   [/^\/(tien-len|play|room)(\/|$)/, 'tienlen'],

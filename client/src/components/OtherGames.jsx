@@ -23,7 +23,7 @@ function GameRow({ game }) {
 export default function OtherGames({ path }) {
   const { t, href } = useLang();
   const { open, setOpen, ref } = useDropdown();
-  const active = OTHER_GAMES.some((game) => isGamePath(game, path));
+  const active = path === '/games' || OTHER_GAMES.some((game) => isGamePath(game, path));
   return (
     <div className="nav-more" ref={ref}>
       <button type="button" className={`nav-link nav-more-btn ${active ? 'nav-on' : ''}`} aria-expanded={open} aria-label={t('Other games')} onClick={() => setOpen(!open)}>
@@ -32,6 +32,7 @@ export default function OtherGames({ path }) {
         <Caret open={open} />
       </button>
       <ul className="nav-menu nav-menu-games" hidden={!open}>
+        <li><a className="nav-menu-item" href={href('/games')}>{t('All games')}</a></li>
         {OTHER_GAMES.map((game) => <li key={game.id}><GameRow game={game} /></li>)}
         <li className="nav-tight"><a className="nav-menu-item" href={href('/leaderboard')}>{t('Leaderboard')}</a></li>
       </ul>

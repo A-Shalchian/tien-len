@@ -9,11 +9,16 @@ const IMAGE = '/og-image.png';
 const PASUR = 'Pasur';
 const KHABIS = '7 Khabis';
 const SOLITAIRE = 'Solitaire';
+const KLONDIKE = 'Klondike';
+const FREECELL = 'FreeCell';
+const MOVED = { '/solitaire/rules': '/solitaire/freecell/rules' };
 const BRANDS = {
   hokm: { name: HOKM, image: '/og-hokm.png', alt: 'Hokm title next to a fanned hand of four aces' },
   pasur: { name: PASUR, image: '/og-pasur.png', alt: 'Pasur title next to a 5, a 4 and a 2 that add up to 11' },
   khabis: { name: KHABIS, image: '/og-khabis.png', alt: '7 Khabis title next to the four sevens' },
   solitaire: { name: 'Daily solitaire', image: '/og-solitaire.png', alt: 'Daily solitaire title next to a column of cards from king to ten' },
+  klondike: { name: 'Daily Klondike', image: '/og-klondike.png', alt: 'Klondike title next to columns with face-down cards' },
+  freecell: { name: 'Daily FreeCell', image: '/og-freecell.png', alt: 'FreeCell title next to a column of cards from king to ten' },
 };
 const PERSON_ID = `${AUTHOR.url}#person`;
 const ZOOMABLE_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
@@ -55,6 +60,16 @@ const KHABIS_DESCRIPTION = {
   fa: 'هفت خبیث آنلاین رایگان برای ۲ تا ۶ نفر. لینک میز را برای دوستانت بفرست یا با ربات بازی کن. در مرورگر گوشی و کامپیوتر، بدون دانلود و بدون ثبت‌نام.',
 };
 const SOLITAIRE_DESCRIPTION = {
+  en: 'Play free daily solitaire in your browser: Klondike with hidden cards, or FreeCell with every card open. The same deals for everyone, and a leaderboard for each.',
+  vi: 'Chơi solitaire miễn phí mỗi ngày ngay trên trình duyệt: Klondike có bài úp hoặc FreeCell mở hết bài. Ai cũng nhận cùng ván, mỗi trò có bảng xếp hạng riêng.',
+  fa: 'هر روز سولیتر رایگان در مرورگر: کلوندایک با کارت‌های پنهان یا فری سل با همهٔ کارت‌های رو. دست همه یکی است و هر بازی جدول امتیاز خودش را دارد.',
+};
+const KLONDIKE_DESCRIPTION = {
+  en: 'Play Klondike, the classic solitaire, free in your browser. One daily deal that can always be won, the same for everyone, with a leaderboard. Turn 1 or turn 3.',
+  vi: 'Chơi Klondike, trò solitaire kinh điển, miễn phí ngay trên trình duyệt. Mỗi ngày một ván chắc chắn thắng được, ai cũng như ai, có bảng xếp hạng. Lật 1 hoặc 3 lá.',
+  fa: 'کلوندایک، همان سولیتر معروف، رایگان در مرورگر. هر روز یک دست که همیشه می‌شود آن را برد، برای همه یکسان، با جدول امتیاز. با رو کردن ۱ یا ۳ کارت.',
+};
+const FREECELL_DESCRIPTION = {
   en: 'Play a free daily FreeCell solitaire in your browser. Everyone gets the same deal, it can always be won, and the fastest players are on the leaderboard. No download.',
   vi: 'Chơi FreeCell solitaire mỗi ngày miễn phí ngay trên trình duyệt. Ai cũng nhận cùng một ván, ván nào cũng thắng được, và có bảng xếp hạng người nhanh nhất.',
   fa: 'هر روز یک دست فری سل (سولیتر) رایگان در مرورگر. دست همه یکی است، همیشه می‌شود آن را برد و سریع‌ترین‌ها در جدول امتیاز هستند. بدون دانلود.',
@@ -62,7 +77,7 @@ const SOLITAIRE_DESCRIPTION = {
 
 const PUBLIC_PAGES = {
   '/': {
-    data: (origin, lang) => [organization(origin), website(origin), tienLenGame(origin, lang), hokmGame(origin, lang), pasurGame(origin, lang), khabisGame(origin, lang), solitaireGame(origin, lang)],
+    data: (origin, lang) => [organization(origin), website(origin), tienLenGame(origin, lang), hokmGame(origin, lang), pasurGame(origin, lang), khabisGame(origin, lang), klondikeGame(origin, lang), freecellGame(origin, lang)],
     ...HOME,
   },
   '/play': {
@@ -238,38 +253,99 @@ const PUBLIC_PAGES = {
   '/solitaire': {
     game: true,
     brand: 'solitaire',
-    data: (origin, lang) => [website(origin), solitaireGame(origin, lang)],
+    data: (origin, lang) => [website(origin), klondikeGame(origin, lang), freecellGame(origin, lang)],
     en: {
       name: SOLITAIRE,
-      title: 'Daily solitaire | Free FreeCell with a leaderboard',
+      title: 'Daily solitaire | Free Klondike and FreeCell',
       description: SOLITAIRE_DESCRIPTION.en,
     },
     vi: {
       name: SOLITAIRE,
-      title: 'Solitaire mỗi ngày | FreeCell miễn phí có bảng xếp hạng',
+      title: 'Solitaire mỗi ngày | Klondike và FreeCell miễn phí',
       description: SOLITAIRE_DESCRIPTION.vi,
     },
     fa: {
       name: 'سولیتر',
-      title: 'سولیتر روزانه | بازی فری سل رایگان با جدول امتیاز',
+      title: 'سولیتر روزانه | کلوندایک و فری سل رایگان',
       description: SOLITAIRE_DESCRIPTION.fa,
     },
   },
-  '/solitaire/rules': {
-    brand: 'solitaire',
+  '/solitaire/klondike': {
+    game: true,
+    brand: 'klondike',
     parent: '/solitaire',
+    data: (origin, lang) => [website(origin), klondikeGame(origin, lang)],
     en: {
-      name: 'Solitaire rules',
+      name: KLONDIKE,
+      title: 'Klondike solitaire | Free daily deal with a leaderboard',
+      description: KLONDIKE_DESCRIPTION.en,
+    },
+    vi: {
+      name: KLONDIKE,
+      title: 'Klondike solitaire | Ván mỗi ngày miễn phí có bảng xếp hạng',
+      description: KLONDIKE_DESCRIPTION.vi,
+    },
+    fa: {
+      name: 'کلوندایک',
+      title: 'کلوندایک | سولیتر معروف، رایگان با جدول امتیاز',
+      description: KLONDIKE_DESCRIPTION.fa,
+    },
+  },
+  '/solitaire/klondike/rules': {
+    brand: 'klondike',
+    parent: '/solitaire/klondike',
+    en: {
+      name: 'Klondike rules',
+      title: 'Klondike rules | How to play classic solitaire',
+      description: 'Klondike solitaire rules: how the cards are dealt, which cards you can move, how the deck works with 1 or 3 cards, and how the daily deal, the clock and the streak work.',
+    },
+    vi: {
+      name: 'Luật Klondike',
+      title: 'Luật Klondike | Cách chơi solitaire kinh điển',
+      description: 'Luật Klondike solitaire: cách chia bài, được chuyển những lá nào, lật bộ bài 1 hoặc 3 lá ra sao, và ván mỗi ngày, đồng hồ, chuỗi ngày thắng hoạt động thế nào.',
+    },
+    fa: {
+      name: 'قوانین کلوندایک',
+      title: 'قوانین کلوندایک | آموزش سولیتر معروف',
+      description: 'آموزش کلوندایک: کارت‌ها چطور چیده می‌شوند، کدام را می‌شود جابه‌جا کرد، دستهٔ کارت با ۱ یا ۳ کارت چطور کار می‌کند و دست روزانه، ساعت و روزهای پشت سر هم چطور هستند.',
+    },
+  },
+  '/solitaire/freecell': {
+    game: true,
+    brand: 'freecell',
+    parent: '/solitaire',
+    data: (origin, lang) => [website(origin), freecellGame(origin, lang)],
+    en: {
+      name: FREECELL,
+      title: 'Daily FreeCell | Free solitaire with a leaderboard',
+      description: FREECELL_DESCRIPTION.en,
+    },
+    vi: {
+      name: FREECELL,
+      title: 'FreeCell mỗi ngày | Solitaire miễn phí có bảng xếp hạng',
+      description: FREECELL_DESCRIPTION.vi,
+    },
+    fa: {
+      name: 'فری سل',
+      title: 'فری سل روزانه | سولیتر رایگان با جدول امتیاز',
+      description: FREECELL_DESCRIPTION.fa,
+    },
+  },
+  '/solitaire/freecell/rules': {
+    brand: 'freecell',
+    parent: '/solitaire/freecell',
+    en: {
+      name: 'FreeCell rules',
       title: 'FreeCell rules | How to play the daily solitaire',
       description: 'FreeCell solitaire rules: what the free cells do, which cards you can move, how many cards move at once, and how the daily deal, the clock and the streak work.',
     },
     vi: {
-      name: 'Luật Solitaire',
+      name: 'Luật FreeCell',
       title: 'Luật FreeCell | Cách chơi Solitaire mỗi ngày',
       description: 'Luật FreeCell solitaire: ô trống để làm gì, được chuyển những lá nào, chuyển được mấy lá một lúc, và ván mỗi ngày, đồng hồ, chuỗi ngày thắng hoạt động ra sao.',
     },
     fa: {
-      name: 'قوانین سولیتر',
+      name: 'قوانین فری سل',
       title: 'قوانین فری سل | آموزش سولیتر روزانه',
       description: 'آموزش فری سل: خانه‌های خالی به چه درد می‌خورند، کدام کارت‌ها را می‌شود جابه‌جا کرد، چند کارت با هم حرکت می‌کنند و دست روزانه، ساعت و روزهای پشت سر هم چطور کار می‌کنند.',
     },
@@ -543,28 +619,48 @@ function pasurGame(origin, lang) {
   });
 }
 
-function solitaireGame(origin, lang) {
+function solitaireGame(origin, { path: base, brand, names, description }) {
   return cardGame(origin, {
-    '@id': `${origin}/solitaire#game`,
-    name: 'Daily solitaire',
-    alternateName: ['FreeCell', 'FreeCell Solitaire', 'سولیتر', 'فری سل'],
-    url: `${origin}/solitaire`,
-    description: SOLITAIRE_DESCRIPTION[lang],
-    image: `${origin}${BRANDS.solitaire.image}`,
+    '@id': `${origin}${base}#game`,
+    name: BRANDS[brand].name,
+    alternateName: names,
+    url: `${origin}${base}`,
+    description,
+    image: `${origin}${BRANDS[brand].image}`,
     playMode: 'SinglePlayer',
     numberOfPlayers: { '@type': 'QuantitativeValue', value: 1 },
   });
 }
 
+const klondikeGame = (origin, lang) => solitaireGame(origin, {
+  path: '/solitaire/klondike',
+  brand: 'klondike',
+  names: ['Klondike', 'Klondike Solitaire', 'Classic Solitaire', 'Patience', 'کلوندایک', 'سولیتر'],
+  description: KLONDIKE_DESCRIPTION[lang],
+});
+
+const freecellGame = (origin, lang) => solitaireGame(origin, {
+  path: '/solitaire/freecell',
+  brand: 'freecell',
+  names: ['FreeCell', 'FreeCell Solitaire', 'فری سل'],
+  description: FREECELL_DESCRIPTION[lang],
+});
+
 function structuredData(page, origin) {
   return { '@context': 'https://schema.org', '@graph': [person(), ...page.data(origin, page.lang)] };
+}
+
+function parentsOf(page) {
+  if (!page.parent) return [];
+  const parent = PUBLIC_PAGES[page.parent];
+  return [...parentsOf(parent), page.parent];
 }
 
 function breadcrumbs(page, origin) {
   const localUrl = (base) => origin + localePath(base, page.lang);
   const trail = [
     [SITE, '/'],
-    ...(page.parent ? [[PUBLIC_PAGES[page.parent][page.lang].name, page.parent]] : []),
+    ...parentsOf(page).map((base) => [PUBLIC_PAGES[base][page.lang].name, base]),
     [page.name, page.base],
   ];
   return {
@@ -648,7 +744,7 @@ function llmsTxt(origin) {
   return [
     `# ${SITE}`,
     '',
-    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, ${PASUR} (پاسور, Chahar Barg, Haft Khaj) for 2 to 4 players, ${KHABIS} (هفت خبیث, Haft Khabis) for 2 to 6 players, a daily FreeCell solitaire with a leaderboard, and a score tracker for games played in person. The site is in English, Vietnamese and Persian.`,
+    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, ${PASUR} (پاسور, Chahar Barg, Haft Khaj) for 2 to 4 players, ${KHABIS} (هفت خبیث, Haft Khabis) for 2 to 6 players, daily Klondike and FreeCell solitaire with leaderboards, and a score tracker for games played in person. The site is in English, Vietnamese and Persian.`,
     '',
     `Made by [${AUTHOR.name}](${AUTHOR.url}). [GitHub](${AUTHOR.github}), [LinkedIn](${AUTHOR.linkedin}).`,
     '',
@@ -663,8 +759,11 @@ function llmsTxt(origin) {
     link('Pasur rules', '/pasur/rules', 'rules for 2, 3 and 4 players, how surs work and how points are counted'),
     link('Play 7 Khabis', '/khabis', 'the Persian card game for groups of 2 to 6, with friends or bots'),
     link('7 Khabis rules', '/khabis/rules', 'what every card does, the last card call, points and house rules'),
-    link('Play the daily solitaire', '/solitaire', 'FreeCell for one player, the same deal for everyone each day, with a leaderboard by time'),
-    link('Solitaire rules', '/solitaire/rules', 'FreeCell rules, how many cards move at once, and how the daily deal works'),
+    link('Solitaire', '/solitaire', 'pick Klondike or FreeCell'),
+    link('Play Klondike', '/solitaire/klondike', 'the classic solitaire with hidden cards, the same deal for everyone each day, with a leaderboard by time'),
+    link('Klondike rules', '/solitaire/klondike/rules', 'how to move cards, how the deck works, and how the daily deal works'),
+    link('Play FreeCell', '/solitaire/freecell', 'solitaire with every card open, the same deal for everyone each day, with a leaderboard by time'),
+    link('FreeCell rules', '/solitaire/freecell/rules', 'what the free cells do, how many cards move at once, and how the daily deal works'),
     link('Watch on a TV', '/tv', 'type a table code to show a live game on a big screen'),
     link('Score tracker', '/scores', 'keep score for Tiến Lên or Hokm played at the table'),
     link('Privacy policy', '/privacy'),
@@ -682,7 +781,10 @@ function llmsTxt(origin) {
     link('Chơi 7 Khabis', '/vi/khabis'),
     link('Luật 7 Khabis', '/vi/khabis/rules'),
     link('Chơi Solitaire mỗi ngày', '/vi/solitaire'),
-    link('Luật Solitaire', '/vi/solitaire/rules'),
+    link('Chơi Klondike', '/vi/solitaire/klondike'),
+    link('Luật Klondike', '/vi/solitaire/klondike/rules'),
+    link('Chơi FreeCell', '/vi/solitaire/freecell'),
+    link('Luật FreeCell', '/vi/solitaire/freecell/rules'),
     link('Xem trên TV', '/vi/tv'),
     link('Ghi điểm', '/vi/scores'),
     '',
@@ -696,7 +798,10 @@ function llmsTxt(origin) {
     link('بازی هفت خبیث', '/fa/khabis'),
     link('قوانین هفت خبیث', '/fa/khabis/rules'),
     link('سولیتر روزانه', '/fa/solitaire'),
-    link('قوانین سولیتر', '/fa/solitaire/rules'),
+    link('بازی کلوندایک', '/fa/solitaire/klondike'),
+    link('قوانین کلوندایک', '/fa/solitaire/klondike/rules'),
+    link('بازی فری سل', '/fa/solitaire/freecell'),
+    link('قوانین فری سل', '/fa/solitaire/freecell/rules'),
     link('بازی تین لن', '/fa/play'),
     link('قوانین تین لن', '/fa/rules'),
     link('تماشا در تلویزیون', '/fa/tv'),
@@ -755,6 +860,8 @@ export function createSeo(clientDist, { origin, pagesDir } = {}) {
 
     const clean = `/${pathname.split('/').filter(Boolean).join('/')}`;
     if (clean !== pathname) return res.redirect(301, clean + queryString(req));
+    const asked = splitPath(pathname);
+    if (Object.hasOwn(MOVED, asked.path)) return res.redirect(301, localePath(MOVED[asked.path], asked.lang) + queryString(req));
     if (pathname === '/index.html') return res.redirect(301, `/${queryString(req)}`);
 
     const site = siteOrigin(req, origin);

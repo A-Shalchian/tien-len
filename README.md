@@ -110,11 +110,12 @@ Open `/khabis` for 7 Khabis (هفت خبیث), a Persian card game for 2 to 6 pl
 
 ## Daily solitaire
 
-Open `/solitaire` for one FreeCell deal a day. Everyone gets the same one, and it changes at midnight in Toronto. Full rules are at `/solitaire/rules`.
+Open `/solitaire` to pick Klondike or FreeCell. Each has one deal a day, the same for everyone, that changes at midnight in Toronto. Rules are at `/solitaire/klondike/rules` and `/solitaire/freecell/rules`.
 
 - The server solves every daily deal before it is used, so it can always be won.
-- Signed in, the first win of the day goes on the leaderboard. The server keeps the time and plays the moves again before it counts a win.
-- Signed-in players can also play random deals. They never count.
+- Signed in, the first win of the day goes on the leaderboard of that game. The server keeps the time and plays the moves again before it counts a win.
+- Signed-in players can also play random deals. They never count, and some cannot be won.
+- In Klondike the hidden cards stay on the server. The browser gets a card when it is turned over. Today's deal turns 1 card at a time, and random deals turn 1 or 3.
 
 ## Score tracker
 

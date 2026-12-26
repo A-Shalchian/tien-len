@@ -14,13 +14,15 @@ const Rules = lazy(() => import('./pages/Rules.jsx'));
 const HokmRules = lazy(() => import('./pages/HokmRules.jsx'));
 const PasurRules = lazy(() => import('./pages/PasurRules.jsx'));
 const KhabisRules = lazy(() => import('./pages/KhabisRules.jsx'));
-const SolitaireRules = lazy(() => import('./pages/SolitaireRules.jsx'));
+const FreeCellRules = lazy(() => import('./pages/FreeCellRules.jsx'));
+const KlondikeRules = lazy(() => import('./pages/KlondikeRules.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const EmoteReview = lazy(() => import('./pages/EmoteReview.jsx'));
 const HokmApp = lazy(() => import('./hokm/HokmApp.jsx'));
 const PasurApp = lazy(() => import('./pasur/PasurApp.jsx'));
 const KhabisApp = lazy(() => import('./khabis/KhabisApp.jsx'));
+const SolitaireHome = lazy(() => import('./solitaire/SolitaireHome.jsx'));
 const SolitaireApp = lazy(() => import('./solitaire/SolitaireApp.jsx'));
 const TvApp = lazy(() => import('./hokm/TvApp.jsx'));
 const ReplayPage = lazy(() => import('./hokm/ReplayPage.jsx'));
@@ -41,8 +43,11 @@ function Page({ path }) {
   if (path === '/hokm/rules') return <HokmRules />;
   if (path === '/pasur/rules') return <PasurRules />;
   if (path === '/khabis/rules') return <KhabisRules />;
-  if (path === '/solitaire') return <SolitaireApp />;
-  if (path === '/solitaire/rules') return <SolitaireRules />;
+  if (path === '/solitaire') return <SolitaireHome />;
+  if (path === '/solitaire/klondike') return <SolitaireApp variant="klondike" />;
+  if (path === '/solitaire/klondike/rules') return <KlondikeRules />;
+  if (path === '/solitaire/freecell') return <SolitaireApp variant="freecell" />;
+  if (path === '/solitaire/freecell/rules') return <FreeCellRules />;
   if (SCORES_PATH.test(path)) return <ScoreTracker />;
   if (path === '/profile') return <Profile />;
   if (path === '/admin') return <Admin />;
@@ -58,11 +63,11 @@ function Page({ path }) {
   return <NotFound />;
 }
 
-const DARK_PAGES = ['/play', '/hokm/rules', '/pasur/rules', '/khabis/rules', '/solitaire', '/solitaire/rules'];
+const DARK_PAGES = ['/play', '/hokm/rules', '/pasur/rules', '/khabis/rules'];
 
 function navTheme(path) {
   if (path === '/' || SCORES_PATH.test(path)) return 'split';
-  return DARK_PAGES.includes(path) || path.startsWith('/room/') || HOKM_PATH.test(path) || PASUR_PATH.test(path) || KHABIS_PATH.test(path) || REPLAY_PATH.test(path) || TV_PATH.test(path) ? 'dark' : 'lacquer';
+  return DARK_PAGES.includes(path) || path.startsWith('/solitaire') || path.startsWith('/room/') || HOKM_PATH.test(path) || PASUR_PATH.test(path) || KHABIS_PATH.test(path) || REPLAY_PATH.test(path) || TV_PATH.test(path) ? 'dark' : 'lacquer';
 }
 
 export default function App({ pathname = window.location.pathname }) {

@@ -167,12 +167,12 @@ test('robots.txt and sitemap.xml use the configured origin', async () => {
   assert.match(sitemap.headers.get('content-type'), /application\/xml/);
   const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [
-    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/khabis/rules', '/solitaire', '/solitaire/rules', '/tv', '/privacy', '/terms',
+    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/khabis/rules', '/solitaire', '/solitaire/klondike', '/solitaire/klondike/rules', '/solitaire/freecell', '/solitaire/freecell/rules', '/tv', '/privacy', '/terms',
   ].flatMap((p) => (p === '/' ? ['/', '/vi', '/fa'] : [p, `/vi${p}`, `/fa${p}`])).map((p) => ORIGIN + p));
 });
 
 test('vietnamese pages have their own URL, title, language and canonical', async () => {
-  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/pasur', '/vi/pasur/rules', '/vi/khabis', '/vi/khabis/rules', '/vi/solitaire', '/vi/solitaire/rules', '/vi/privacy', '/vi/terms']) {
+  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/pasur', '/vi/pasur/rules', '/vi/khabis', '/vi/khabis/rules', '/vi/solitaire', '/vi/solitaire/klondike', '/vi/solitaire/klondike/rules', '/vi/solitaire/freecell', '/vi/solitaire/freecell/rules', '/vi/privacy', '/vi/terms']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -298,16 +298,31 @@ test('pasur pages and table links have their own title and preview image', async
 });
 
 test('solitaire pages have their own title and preview image', async () => {
-  for (const p of ['/solitaire', '/vi/solitaire', '/fa/solitaire', '/solitaire/rules', '/vi/solitaire/rules', '/fa/solitaire/rules']) {
-    const res = await get(p);
-    const html = await res.text();
-    assert.equal(res.status, 200, p);
-    assert.doesNotMatch(html, /noindex/, p);
-    assert.ok(html.includes(`<meta property="og:image" content="${ORIGIN}/og-solitaire.png" />`), p);
+  const titles = new Set();
+  for (const lang of ['', '/vi', '/fa']) {
+    for (const [p, image] of [['', 'solitaire'], ['/klondike', 'klondike'], ['/klondike/rules', 'klondike'], ['/freecell', 'freecell'], ['/freecell/rules', 'freecell']]) {
+      const res = await get(`${lang}/solitaire${p}`);
+      const html = await res.text();
+      assert.equal(res.status, 200, p);
+      assert.doesNotMatch(html, /noindex/, p);
+      assert.ok(html.includes(`<meta property="og:image" content="${ORIGIN}/og-${image}.png" />`), p);
+      titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
+    }
   }
-  const [, game] = ld(await (await get('/solitaire')).text());
+  assert.equal(titles.size, 15);
+  const [crumbs] = ld(await (await get('/solitaire/klondike/rules')).text());
+  assert.deepEqual(crumbs.itemListElement.map((i) => i.item), ['/', '/solitaire', '/solitaire/klondike', '/solitaire/klondike/rules'].map((p) => ORIGIN + p));
+  const [, game] = ld(await (await get('/solitaire/klondike')).text());
   assert.equal(game['@graph'][2].playMode, 'SinglePlayer');
-  assert.match(await (await get('/llms.txt')).text(), /\/solitaire\/rules\)/);
+  assert.match(await (await get('/llms.txt')).text(), /\/solitaire\/klondike\/rules\)/);
+});
+
+test('the old solitaire rules address leads to the freecell rules', async () => {
+  for (const lang of ['', '/vi', '/fa']) {
+    const res = await get(`${lang}/solitaire/rules?from=x`);
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get('location'), `${lang}/solitaire/freecell/rules?from=x`);
+  }
 });
 
 test('one person is the author of the site and its games', async () => {
@@ -320,7 +335,7 @@ test('one person is the author of the site and its games', async () => {
     'https://itsarash.dev/', 'https://github.com/A-Shalchian', 'https://www.linkedin.com/in/a-shalchian',
   ]);
   const authored = home['@graph'].filter((node) => ['WebSite', 'VideoGame'].includes(node['@type']));
-  assert.deepEqual(authored.map((node) => node['@id']), [`${ORIGIN}/#website`, `${ORIGIN}/#game`, `${ORIGIN}/hokm#game`, `${ORIGIN}/pasur#game`, `${ORIGIN}/khabis#game`, `${ORIGIN}/solitaire#game`]);
+  assert.deepEqual(authored.map((node) => node['@id']), [`${ORIGIN}/#website`, `${ORIGIN}/#game`, `${ORIGIN}/hokm#game`, `${ORIGIN}/pasur#game`, `${ORIGIN}/khabis#game`, `${ORIGIN}/solitaire/klondike#game`, `${ORIGIN}/solitaire/freecell#game`]);
   for (const node of authored) assert.deepEqual(node.author, { '@id': PERSON }, node['@id']);
 
   const [crumbs, hokm] = ld(await (await get('/hokm')).text());

@@ -1,13 +1,14 @@
-import { CARDS, CELLS, COLUMNS, HOME, canMove, cardsAt, rankOf, runLength, suitOf } from './rules.js';
-import { RATIO, paintFace } from './faces.js';
+import { CARDS } from './rules.js';
+import { RATIO, paintBack, paintFace } from './faces.js';
 
 const STEP = 1 / 120;
 const PAD = 5;
 const MOVED = 7;
 const MAX_CARD = 124;
-const KEYS = ['x', 'y', 'r', 's'];
-const SOFT = { x: [250, 27], y: [250, 27], r: [190, 20], s: [320, 28] };
-const CALM = { x: [1500, 78], y: [1500, 78], r: [1500, 78], s: [1500, 78] };
+const KEYS = ['x', 'y', 'r', 's', 'f'];
+const FINE = { s: true, f: true };
+const SOFT = { x: [250, 27], y: [250, 27], r: [190, 20], s: [320, 28], f: [260, 30] };
+const CALM = { x: [1500, 78], y: [1500, 78], r: [1500, 78], s: [1500, 78], f: [1500, 78] };
 const DEAL_GAP = 0.022;
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -18,14 +19,17 @@ function held(i) {
 }
 const HELD = Array.from({ length: 13 }, (_, i) => held(i));
 
-export function createTable({ stage, elements, slots, marker, cursor, trail, calm, onMove, onTap, onRefuse, onFly }) {
-  const cards = Object.fromEntries([...CARDS].map((id, i) => [id, {
+export function createTable({ layout, stage, elements, slots, marker, cursor, trail, calm, onMove, onTap, onRefuse, onFly }) {
+  const cards = Object.fromEntries(layout.ids.map((id, i) => [id, {
     id,
     el: elements[i],
     face: elements[i].firstElementChild,
-    pos: { x: 0, y: 0, r: 0, s: 1 },
-    vel: { x: 0, y: 0, r: 0, s: 0 },
-    to: { x: 0, y: 0, r: 0, s: 1 },
+    back: elements[i].children[1] ?? null,
+    hidden: null,
+    down: false,
+    pos: { x: 0, y: 0, r: 0, s: 1, f: 0 },
+    vel: { x: 0, y: 0, r: 0, s: 0, f: 0 },
+    to: { x: 0, y: 0, r: 0, s: 1, f: 0 },
     goal: null,
     wait: 0,
     place: null,
@@ -56,55 +60,53 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
   });
 
   const columnX = (i) => size.left + i * (size.w + size.gap);
-  const stepOf = (count) => {
-    const wanted = Math.max(size.w * 0.55, Math.min(27, size.w * 0.64));
-    return count > 1 ? Math.min(wanted, (size.H - size.top - size.h - PAD) / (count - 1)) : wanted;
+  const wanted = () => Math.max(size.w * 0.55, Math.min(27, size.w * 0.64));
+  const at = {
+    size,
+    pad: PAD,
+    columnX,
+    get wanted() { return wanted(); },
+    stepOf: (count) => (count > 1 ? Math.min(wanted(), (size.H - size.top - size.h - PAD) / (count - 1)) : wanted()),
+    onTop: (y) => y < (PAD + size.h + size.top) / 2,
   };
 
-  function spotOf(place, i = 0, count = 1) {
-    if (place === HOME) return { x: columnX(4 + i), y: PAD };
-    if (CELLS.includes(place)) return { x: columnX(CELLS.indexOf(place)), y: PAD };
-    return { x: columnX(Number(place)), y: size.top + i * stepOf(count) };
-  }
+  const isDown = (card) => (card.back && (card.down || !layout.faceOf(card.id)) ? 1 : 0);
 
   function measure() {
     size.W = stage.clientWidth;
     size.H = stage.clientHeight;
-    size.w = Math.floor(Math.min((size.W - PAD * 2) / 8.56, size.H / 7.6, MAX_CARD) * 2) / 2;
+    size.w = Math.floor(Math.min((size.W - PAD * 2) / (layout.across + 0.08 * (layout.across - 1)), size.H / 7.6, MAX_CARD) * 2) / 2;
     size.h = size.w * RATIO;
-    size.gap = Math.min(size.w * 0.18, (size.W - PAD * 2 - size.w * 8) / 7);
-    size.left = (size.W - size.w * 8 - size.gap * 7) / 2;
+    size.gap = Math.min(size.w * 0.18, (size.W - PAD * 2 - size.w * layout.across) / (layout.across - 1));
+    size.left = (size.W - size.w * layout.across - size.gap * (layout.across - 1)) / 2;
     size.top = PAD + size.h + Math.max(8, size.w * 0.2);
     stage.style.setProperty('--card-w', `${size.w}px`);
     stage.style.setProperty('--card-h', `${size.h}px`);
-    slots.forEach((slot, i) => {
-      const { x, y } = i < 4 ? spotOf(CELLS[i]) : i < 8 ? spotOf(HOME, i - 4) : spotOf(COLUMNS[i - 8]);
-      slot.style.transform = `translate(${x}px, ${y}px)`;
-    });
+    layout.slots(at).forEach(({ x, y }, i) => { slots[i].style.transform = `translate(${x}px, ${y}px)`; });
+  }
+
+  function paintCard(card) {
+    const ratio = Math.min(3, window.devicePixelRatio || 1);
+    const w = Math.round(size.w * ratio);
+    const h = Math.round(size.h * ratio);
+    for (const canvas of [card.face, card.back]) if (canvas && (canvas.width !== w || canvas.height !== h)) Object.assign(canvas, { width: w, height: h });
+    const face = layout.faceOf(card.id);
+    if (face) paintFace(card.face, face, deck);
   }
 
   function paint() {
-    const ratio = Math.min(3, window.devicePixelRatio || 1);
-    for (const card of all) {
-      const w = Math.round(size.w * ratio);
-      const h = Math.round(size.h * ratio);
-      if (card.face.width !== w || card.face.height !== h) Object.assign(card.face, { width: w, height: h });
-      paintFace(card.face, card.id, deck);
+    all.forEach(paintCard);
+    const [first, ...others] = all.map((card) => card.back).filter(Boolean);
+    if (!first) return;
+    paintBack(first, deck);
+    for (const back of others) {
+      const ctx = back.getContext('2d');
+      ctx.clearRect(0, 0, back.width, back.height);
+      ctx.drawImage(first, 0, 0);
     }
   }
 
-  function targets(next) {
-    const found = {};
-    [...COLUMNS].forEach((place) => {
-      const column = next.cols[place];
-      [...column].forEach((id, i) => { found[id] = { place, base: 10 + i, ...spotOf(place, i, column.length) }; });
-    });
-    next.cells.forEach((id, i) => { if (id) found[id] = { place: CELLS[i], base: 10, ...spotOf(CELLS[i]) }; });
-    for (const id of CARDS) {
-      if (!found[id]) found[id] = { place: HOME, base: rankOf(id), ...spotOf(HOME, suitOf(id)) };
-    }
-    return found;
-  }
+  const targets = (next) => layout.targets(next, at);
 
   function lift(card) {
     lifted += 1;
@@ -112,8 +114,17 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
   }
 
   function draw(card) {
-    const { x, y, r, s } = card.pos;
-    card.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(4)})`;
+    const { x, y, r, s, f } = card.pos;
+    let wide = s;
+    if (card.back) {
+      const hidden = f > 0.5;
+      if (card.hidden !== hidden) {
+        card.hidden = hidden;
+        card.el.classList.toggle('sol-down', hidden);
+      }
+      wide *= Math.max(0.02, Math.abs(Math.cos(Math.PI * f)));
+    }
+    card.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${r.toFixed(2)}deg) scale(${wide.toFixed(4)}, ${s.toFixed(4)})`;
   }
 
   function advance(card) {
@@ -139,7 +150,7 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
   }
 
   const still = (card) => !card.goal && card.hold < 0
-    && KEYS.every((key) => Math.abs(card.to[key] - card.pos[key]) < (key === 's' ? 0.002 : 0.1) && Math.abs(card.vel[key]) < (key === 's' ? 0.02 : 2));
+    && KEYS.every((key) => Math.abs(card.to[key] - card.pos[key]) < (FINE[key] ? 0.002 : 0.1) && Math.abs(card.vel[key]) < (FINE[key] ? 0.02 : 2));
 
   function rest(card) {
     Object.assign(card.pos, card.to);
@@ -182,28 +193,30 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
     drag = null;
   }
 
-  function show(next, { order = '', gap = 0.07, wait = 0 } = {}) {
+  function show(next, { order = [], gap = 0.07, wait = 0 } = {}) {
     letGo();
     clearHint();
     const found = targets(next);
     state = next;
     const queue = [...order];
     const start = (card) => {
-      const at = queue.indexOf(card.id);
-      return at < 0 ? 0 : wait + at * gap;
+      const turn = queue.indexOf(card.id);
+      return turn < 0 ? 0 : wait + turn * gap;
     };
     for (const card of [...all].sort((a, b) => found[a.id].base - found[b.id].base)) {
-      const { place, base, x, y } = found[card.id];
+      const { place, base, x, y, down = false } = found[card.id];
       const moved = card.place !== place || Boolean(card.goal?.moved);
       card.place = place;
       card.base = base;
+      card.down = down;
+      const f = isDown(card);
       const delay = start(card);
       card.goal = null;
       if (delay > 0) {
-        card.goal = { x, y, r: 0, s: 1, moved };
+        card.goal = { x, y, r: 0, s: 1, f, moved };
         card.wait = delay;
       } else {
-        Object.assign(card.to, { x, y, r: 0, s: 1 });
+        Object.assign(card.to, { x, y, r: 0, s: 1, f });
         if (moved) lift(card);
       }
     }
@@ -214,39 +227,41 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
     const found = targets(next);
     state = next;
     for (const card of all) {
-      const { place, base, x, y } = found[card.id];
-      Object.assign(card, { place, base, goal: null });
-      Object.assign(card.to, { x, y, r: 0, s: 1 });
+      const { place, base, x, y, down = false } = found[card.id];
+      Object.assign(card, { place, base, down, goal: null });
+      Object.assign(card.to, { x, y, r: 0, s: 1, f: isDown(card) });
       rest(card);
       card.el.style.zIndex = base;
       draw(card);
     }
   }
 
-  async function dealOut(next, fresh) {
+  async function dealOut(next, fresh, gathered = () => {}) {
     locked = true;
     if (calm) {
+      gathered();
       setAt(next);
       locked = false;
       return true;
     }
-    const pile = { x: size.W / 2 - size.w / 2, y: size.H + size.h * 0.4 };
+    const pile = { x: size.W / 2 - size.w / 2, y: size.H + size.h * 0.4, r: 0, s: 1 };
+    const away = (card) => Object.assign(card.to, pile, { f: card.back ? 1 : 0 });
     if (fresh) {
       for (const card of all) {
-        Object.assign(card.to, pile, { r: 0, s: 1 });
+        away(card);
         rest(card);
         draw(card);
       }
     } else {
-      [...all].forEach((card) => Object.assign(card.to, pile, { r: 0, s: 1 }));
+      all.forEach(away);
       wake();
       if (!(await later(380))) return false;
     }
+    gathered();
     all.forEach((card) => { card.place = null; });
-    const order = [];
-    for (let row = 0; row < 7; row++) for (const place of COLUMNS) if (next.cols[place][row]) order.push(next.cols[place][row]);
-    show(next, { order: order.join(''), gap: DEAL_GAP, wait: 0.05 });
-    const alive = await later(1000 * (DEAL_GAP * 52 + 0.3));
+    const order = layout.dealOrder(next);
+    show(next, { order, gap: DEAL_GAP, wait: 0.05 });
+    const alive = await later(1000 * (DEAL_GAP * order.length + 0.3));
     locked = false;
     return alive;
   }
@@ -256,51 +271,31 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
     return { x: e.clientX - box.left, y: e.clientY - box.top };
   }
 
-  const columnAt = (x) => clamp(Math.round((x - size.left - size.w / 2) / (size.w + size.gap)), 0, 7);
+  const columnAt = (x) => clamp(Math.round((x - size.left - size.w / 2) / (size.w + size.gap)), 0, layout.across - 1);
 
   function hit({ x, y }) {
     const i = columnAt(x);
     if (Math.abs(x - columnX(i) - size.w / 2) > size.w * 0.75) return null;
-    if (y < (PAD + size.h + size.top) / 2) {
-      return i < 4 && state.cells[i] ? { from: CELLS[i], n: 1 } : null;
-    }
-    const column = state.cols[i];
-    if (!column) return null;
-    const step = stepOf(column.length);
-    const at = Math.min(column.length - 1, Math.max(0, Math.floor((y - size.top) / step)));
-    if (y > size.top + (column.length - 1) * step + size.h * 1.3) return null;
-    return { from: COLUMNS[i], n: column.length - at };
+    return layout.hit(state, at, i, y, x);
   }
-
-  const loose = ({ from, n }) => CELLS.includes(from) || n <= runLength(state.cols[from]);
 
   function under() {
     const { from, n, cards: [first] } = drag;
     const { x, y } = first.to;
     const wide = (left) => Math.max(0, size.w - Math.abs(x - left)) / size.w;
-    const places = y < size.top - size.h * 0.45
-      ? [...CELLS].map((place, i) => [place, wide(columnX(i))]).concat([4, 5, 6, 7].map((i) => [HOME, wide(columnX(i))]))
-      : [...COLUMNS].map((place, i) => [place, wide(columnX(i))]);
+    const places = layout.places(y < size.top - size.h * 0.45).map(([place, i]) => [place, wide(columnX(i))]);
     const near = places.filter(([, share]) => share > 0.22).sort((a, b) => b[1] - a[1]);
-    const legal = near.find(([place]) => canMove(state, from, place, n));
+    const legal = near.find(([to]) => layout.canMove(state, { from, to, n }));
     if (legal) return { to: legal[0], legal: true };
-    if (near.length && CELLS.includes(near[0][0]) && n === 1 && !CELLS.includes(from)) {
-      const free = [...CELLS].find((place) => canMove(state, from, place, 1));
-      if (free) return { to: free, legal: true };
-    }
+    const free = near.length ? layout.instead(state, near[0][0], drag) : null;
+    if (free) return { to: free, legal: true };
     const other = near.find(([place]) => place !== from);
     return other ? { to: other[0], legal: false } : null;
   }
 
   function place(element, to, card) {
-    let spot = null;
-    if (to === HOME) spot = spotOf(HOME, suitOf(card));
-    else if (CELLS.includes(to)) spot = spotOf(to);
-    else {
-      const { length } = state.cols[to];
-      spot = spotOf(to, Math.max(0, length - 1), length);
-    }
-    element.style.transform = `translate(${spot.x}px, ${spot.y}px)`;
+    const { x, y } = layout.resting(state, at, to, card);
+    element.style.transform = `translate(${x}px, ${y}px)`;
   }
 
   function onDown(e) {
@@ -312,8 +307,8 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
     const found = hit(pointIn(e));
     if (!found) return;
     e.preventDefault();
-    const group = [...cardsAt(state, found.from, found.n)].map((id) => cards[id]);
-    drag = { ...found, cards: group, pointer: e.pointerId, start: pointIn(e), moved: false, loose: loose(found) };
+    const group = [...layout.cardsAt(state, found.from, found.n)].map((id) => cards[id]);
+    drag = { ...found, cards: group, pointer: e.pointerId, start: pointIn(e), moved: false };
     stage.setPointerCapture(e.pointerId);
   }
 
@@ -358,10 +353,10 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
 
   function onUp(e) {
     if (!drag || e.pointerId !== drag.pointer) return;
-    const { from, n, moved, loose: free } = drag;
+    const { from, n, moved, loose, tap } = drag;
     if (!moved) {
       drag = null;
-      if (free) onTap(from, n);
+      if (loose || tap) onTap(from, n);
       else onRefuse({ from, n, covered: true });
       return;
     }
@@ -394,7 +389,7 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
 
   function hint({ from, to, n }) {
     clearHint();
-    const ids = cardsAt(state, from, n);
+    const ids = layout.cardsAt(state, from, n);
     for (const id of ids) cards[id].el.classList.add('sol-hint');
     place(marker, to, ids[0]);
     marker.classList.add('sol-on', 'sol-hint-to');
@@ -404,15 +399,9 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
   function point(spot) {
     cursor.classList.toggle('sol-on', Boolean(spot));
     if (!spot) return;
-    const { place: at, home, up = 0, picked } = spot;
-    cursor.classList.toggle('sol-picked', Boolean(picked));
-    let where = spotOf(HOME, home);
-    if (CELLS.includes(at)) where = spotOf(at);
-    else if (COLUMNS.includes(at)) {
-      const { length } = state.cols[at];
-      where = spotOf(at, Math.max(0, length - 1 - up), length);
-    }
-    cursor.style.transform = `translate(${where.x}px, ${where.y}px)`;
+    cursor.classList.toggle('sol-picked', Boolean(spot.picked));
+    const { x, y } = layout.cursor(state, at, spot);
+    cursor.style.transform = `translate(${x}px, ${y}px)`;
   }
 
   function endParty() {
@@ -462,7 +451,7 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
       ctx.globalCompositeOperation = 'source-over';
       if (next <= 0 && waiting.length) {
         next = 0.12;
-        const card = cards[waiting.shift()];
+        const card = cards[layout.cardFor(waiting.shift())];
         const side = Math.random() < 0.68 ? -1 : 1;
         lift(card);
         flying.push({ card, vx: side * (130 + Math.random() * 330) * speed, vy: -Math.random() * 360, stamped: { ...card.pos } });
@@ -530,6 +519,15 @@ export function createTable({ stage, elements, slots, marker, cursor, trail, cal
     },
     get locked() {
       return locked;
+    },
+    learn(ids) {
+      for (const card of ids.map((id) => cards[id])) {
+        paintCard(card);
+        const f = isDown(card);
+        if (card.goal) card.goal.f = f;
+        else card.to.f = f;
+      }
+      wake();
     },
     dealOut,
     show,

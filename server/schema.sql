@@ -176,6 +176,23 @@ create table if not exists solitaire_plays (
 create index if not exists solitaire_plays_board_idx on solitaire_plays (day, seconds, moves) where seconds is not null;
 create index if not exists solitaire_plays_user_idx on solitaire_plays (user_id, day);
 
+create table if not exists klondike_days (
+  day date primary key,
+  deal text not null
+);
+
+create table if not exists klondike_plays (
+  day date not null references klondike_days(day),
+  user_id text not null references "user"(id) on delete cascade,
+  started_at timestamptz not null,
+  won_at timestamptz,
+  seconds integer,
+  moves integer,
+  primary key (day, user_id)
+);
+create index if not exists klondike_plays_board_idx on klondike_plays (day, seconds, moves) where seconds is not null;
+create index if not exists klondike_plays_user_idx on klondike_plays (user_id, day);
+
 create table if not exists hokm_replays (
   id text primary key,
   version smallint not null,

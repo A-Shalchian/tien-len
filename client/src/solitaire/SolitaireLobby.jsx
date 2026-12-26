@@ -4,7 +4,6 @@ import ConsentGate from '../pages/ConsentGate.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
 import SuitIcon from '../hokm/SuitIcon.jsx';
 import Leaders from './Leaders.jsx';
-import { HOW_TO } from './texts.js';
 import { Countdown, lasted, useTick } from './time.jsx';
 
 const FAN = [['A', 'S'], ['2', 'H'], ['3', 'C'], ['4', 'D']];
@@ -15,12 +14,12 @@ function Running({ startedAt }) {
   return <p className="sol-running">{t('Your clock is running: {time}', { time: num(lasted((Date.now() - startedAt) / 1000)) })}</p>;
 }
 
-function streakText(t, n) {
+export function streakText(t, n) {
   if (!n) return null;
   return n === 1 ? t('1 day in a row') : t('{n} days in a row', { n });
 }
 
-function Today({ me, info, daily, busy, onPlay, onNewDay }) {
+function Today({ variant, me, info, daily, busy, onPlay, onNewDay }) {
   const { t, num, locale, href } = useLang();
   const mine = info.me;
   const win = mine?.win;
@@ -48,7 +47,7 @@ function Today({ me, info, daily, busy, onPlay, onNewDay }) {
       {me && !me.user && (
         <>
           <p className="hk-note">{t('Sign in before you play to get a place on the leaderboard.')}</p>
-          <button type="button" className="hk-btn" onClick={() => signIn(href('/solitaire'))}>{t('Sign in with Google')}</button>
+          <button type="button" className="hk-btn" onClick={() => signIn(href(variant.path))}>{t('Sign in with Google')}</button>
         </>
       )}
       <p className="sol-next">{t('Next deal in')} <b dir="ltr"><Countdown endsAt={info.endsAt} onEnd={onNewDay} /></b></p>
@@ -56,26 +55,31 @@ function Today({ me, info, daily, busy, onPlay, onNewDay }) {
   );
 }
 
-function Free({ me, free, busy, onPlay }) {
+function Free({ variant, me, free, busy, onPlay }) {
   const { t, href } = useLang();
   const started = free && !free.won;
   return (
     <section className="sol-card">
       <h2 className="sol-heading">{t('Random deals')}</h2>
-      <p className="hk-note">{t('Play as many as you like. They never count for the leaderboard.')}</p>
+      <p className="hk-note">{t('Play as many as you like. They never count for the leaderboard.')}{variant.draws && ` ${t('Some of them cannot be won.')}`}</p>
       {me?.user ? (
         <>
           {started && <button type="button" className="hk-btn hk-btn-main" disabled={busy} onClick={() => onPlay('free')}>{t('Continue')}</button>}
-          <button type="button" className="hk-btn" disabled={busy} onClick={() => onPlay('new')}>{t('New deal')}</button>
+          {variant.draws ? (
+            <div className="sol-draws">
+              <button type="button" className="hk-btn" disabled={busy} onClick={() => onPlay('new', 1)}>{t('New deal, turn 1 card')}</button>
+              <button type="button" className="hk-btn" disabled={busy} onClick={() => onPlay('new', 3)}>{t('New deal, turn 3 cards')}</button>
+            </div>
+          ) : <button type="button" className="hk-btn" disabled={busy} onClick={() => onPlay('new')}>{t('New deal')}</button>}
         </>
       ) : (
-        <button type="button" className="hk-btn" disabled={!me} onClick={() => signIn(href('/solitaire'))}>{t('Sign in with Google')}</button>
+        <button type="button" className="hk-btn" disabled={!me} onClick={() => signIn(href(variant.path))}>{t('Sign in with Google')}</button>
       )}
     </section>
   );
 }
 
-export default function SolitaireLobby({ me, info, error, busy, saved, onPlay, onReload }) {
+export default function SolitaireLobby({ variant, me, info, error, busy, saved, onPlay, onReload }) {
   const { t, href } = useLang();
   return (
     <div className="hk-lobby sol-lobby">
@@ -85,15 +89,16 @@ export default function SolitaireLobby({ me, info, error, busy, saved, onPlay, o
             <div key={rank} className="hk-fan-card"><span className={`hk-fan-rank hk-ink-${suit}`}>{rank}</span><SuitIcon suit={suit} /></div>
           ))}
         </div>
-        <h1>{t('Solitaire')}</h1>
-        <p className="hk-note">{t('One FreeCell deal a day, the same for everyone. It can always be won.')}</p>
+        <h1>{t(variant.name)}</h1>
+        <p className="hk-note">{t(variant.lead)}</p>
+        <a className="hk-rules-link" href={href('/solitaire')}>{t('All solitaire games')}</a>
       </header>
       {error && <p className="hk-error" role="alert">{t(error)}</p>}
       <div className="sol-panels">
         <div className="hk-panel">
           {me?.needsConsent ? <ConsentGate onAccepted={onReload} /> : (
             <>
-              {info ? <Today me={me} info={info} daily={saved.daily} busy={busy} onPlay={onPlay} onNewDay={onReload} /> : (
+              {info ? <Today variant={variant} me={me} info={info} daily={saved.daily} busy={busy} onPlay={onPlay} onNewDay={onReload} /> : (
                 <section className="sol-card sol-today">
                   <h2 className="sol-heading">{t("Today's deal")}</h2>
                   {error
@@ -101,7 +106,7 @@ export default function SolitaireLobby({ me, info, error, busy, saved, onPlay, o
                     : <p className="hk-note">{t('Loading...')}</p>}
                 </section>
               )}
-              <Free me={me} free={saved.free} busy={busy} onPlay={onPlay} />
+              <Free variant={variant} me={me} free={saved.free} busy={busy} onPlay={onPlay} />
             </>
           )}
         </div>
@@ -109,8 +114,8 @@ export default function SolitaireLobby({ me, info, error, busy, saved, onPlay, o
           {info && <Leaders info={info} />}
           <section className="sol-card">
             <h2 className="sol-heading">{t('How to play')}</h2>
-            <ol className="sol-how">{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
-            <a className="hk-rules-link" href={href('/solitaire/rules')}>{t('All the rules')}</a>
+            <ol className="sol-how">{variant.howTo.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+            <a className="hk-rules-link" href={href(variant.rules)}>{t('All the rules')}</a>
           </section>
         </div>
       </div>

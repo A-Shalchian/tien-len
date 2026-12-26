@@ -1,5 +1,6 @@
-import { crown, drawSuit, roundedBox, star } from '../hokm/cardArt.js';
+import { BACK, crown, drawBack, drawSuit, roundedBox, star } from '../hokm/cardArt.js';
 import { DECKS as PERSIAN } from '../hokm/decks.js';
+import { deckLook } from '../tienlen/art.js';
 import { DECKS as VIETNAMESE } from '../tienlen/decks.js';
 import { nameOf } from './moves.js';
 
@@ -68,6 +69,26 @@ export function paintFace(canvas, card, deckId) {
   if (rank === 'A') drawAce(ctx, deck, suit);
   else if ('JQK'.includes(rank)) drawCourt(ctx, deck, { rank, suit });
   else drawSuit(ctx, deck, suit, 50, 95, 64);
+}
+
+export function paintBack(canvas, deckId) {
+  const deck = deckId in others ? deckLook(deckId) : DECKS[deckId];
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.beginPath();
+  roundedBox(ctx, 0, 0, W, H, 10);
+  ctx.fillStyle = deck.paper;
+  ctx.fill();
+  ctx.beginPath();
+  roundedBox(ctx, 5, 5, W - 10, H - 10, 6);
+  ctx.clip();
+  ctx.translate(5, 5);
+  ctx.scale((W - 10) / BACK.w, (H - 10) / BACK.h);
+  ctx.translate(-BACK.m, -BACK.m);
+  drawBack(ctx, deck);
+  ctx.restore();
 }
 
 export function fontsReady() {

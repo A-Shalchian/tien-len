@@ -26,35 +26,41 @@ export async function winnableDeal(next = randomDeal) {
   }
 }
 
-const PEOPLE = `solitaire_plays s join "user" u on u.id = s.user_id join profiles pr on pr.user_id = u.id
+export const FREECELL = { days: 'solitaire_days', plays: 'solitaire_plays', makeDeal: winnableDeal, replay };
+
+const peopleIn = (plays) => `${plays} s join "user" u on u.id = s.user_id join profiles pr on pr.user_id = u.id
   where s.day = $1::date and s.seconds is not null and pr.terms_accepted_at is not null and not pr.hide_from_leaderboard`;
 
-export function createDaily(db, { clock = Date.now, makeDeal = winnableDeal } = {}) {
-  let known = null;
+export function createDaily(db, { clock = Date.now, game = FREECELL, makeDeal = game.makeDeal } = {}) {
+  const { days, plays } = game;
+  const PEOPLE = peopleIn(plays);
+  const known = new Map();
   const today = () => dayOf(clock());
 
+  const find = async (day) => (await db.query(`select deal from ${days} where day = $1::date`, [day])).rows[0]?.deal;
+
   async function load(day) {
-    const find = async () => (await db.query('select deal from solitaire_days where day = $1::date', [day])).rows[0]?.deal;
-    const found = await find();
+    const found = await find(day);
     if (found) return found;
-    await db.query('insert into solitaire_days (day, deal) values ($1::date, $2) on conflict (day) do nothing', [day, await makeDeal()]);
-    return find();
+    await db.query(`insert into ${days} (day, deal) values ($1::date, $2) on conflict (day) do nothing`, [day, await makeDeal()]);
+    return find(day);
   }
 
   function dealOf(day) {
-    if (known?.day !== day) {
-      const loading = { day, deal: load(day) };
-      known = loading;
-      loading.deal.catch(() => {
-        if (known === loading) known = null;
+    if (!known.has(day)) {
+      const deal = load(day);
+      known.set(day, deal);
+      for (const old of known.keys()) if (old < addDays(day, -2)) known.delete(old);
+      deal.catch(() => {
+        if (known.get(day) === deal) known.delete(day);
       });
     }
-    return known.deal;
+    return known.get(day);
   }
 
   async function playOf(userId, day) {
     const { rows } = await db.query(
-      'select started_at, won_at, seconds, moves from solitaire_plays where day = $1::date and user_id = $2',
+      `select started_at, won_at, seconds, moves from ${plays} where day = $1::date and user_id = $2`,
       [day, userId],
     );
     return rows[0] ?? null;
@@ -64,7 +70,7 @@ export function createDaily(db, { clock = Date.now, makeDeal = winnableDeal } = 
     const { rows } = await db.query(
       `select max(day)::text as last, count(*)::int as days from (
          select day, day - (row_number() over (order by day))::int as run
-         from solitaire_plays where user_id = $1 and seconds is not null
+         from ${plays} where user_id = $1 and seconds is not null
        ) wins group by run order by last desc limit 1`,
       [userId],
     );
@@ -115,6 +121,18 @@ export function createDaily(db, { clock = Date.now, makeDeal = winnableDeal } = 
     dayAt: dayOf,
     dealOf,
 
+    async dealInPlay(day) {
+      const now = today();
+      if (day === now) return dealOf(now);
+      return day === addDays(now, -1) ? await (known.get(day) ?? find(day)) ?? null : null;
+    },
+
+    async prepare() {
+      const day = today();
+      await dealOf(day);
+      await dealOf(addDays(day, 1));
+    },
+
     async overview(userId) {
       const day = today();
       const [wins, before, me] = await Promise.all([board(day), board(addDays(day, -1), 1), userId ? standing(userId, day) : null]);
@@ -132,7 +150,7 @@ export function createDaily(db, { clock = Date.now, makeDeal = winnableDeal } = 
       const now = clock();
       const from = openedAt >= startOf(day) && openedAt < now ? openedAt : now;
       const { rowCount } = await db.query(
-        `insert into solitaire_plays (day, user_id, started_at) values ($1::date, $2, $3::timestamptz)
+        `insert into ${plays} (day, user_id, started_at) values ($1::date, $2, $3::timestamptz)
          on conflict (day, user_id) do nothing`,
         [day, userId, new Date(from)],
       );
@@ -146,11 +164,11 @@ export function createDaily(db, { clock = Date.now, makeDeal = winnableDeal } = 
       if (play.seconds !== null) return { status: 200, body: { counted: false, me: await standing(userId, day) } };
       const now = clock();
       const seconds = Math.floor((now - play.started_at) / 1000);
-      const result = replay(await dealOf(day), text);
+      const result = game.replay(await dealOf(day), text);
       if (!result?.won) return { status: 400, body: { error: 'The server could not follow these moves, so this win does not count.' } };
       if (seconds < FASTEST_WIN) return { status: 400, body: { error: 'That was too fast to count.' } };
       const { rowCount } = await db.query(
-        `update solitaire_plays set won_at = $3::timestamptz, seconds = $4, moves = $5
+        `update ${plays} set won_at = $3::timestamptz, seconds = $4, moves = $5
          where day = $1::date and user_id = $2 and seconds is null`,
         [day, userId, new Date(now), seconds, result.moves],
       );
@@ -159,10 +177,10 @@ export function createDaily(db, { clock = Date.now, makeDeal = winnableDeal } = 
   };
 }
 
-export async function listSolitaire(userId, db) {
+export async function listSolitaire(userId, db, { plays } = FREECELL) {
   const { rows } = await db.query(
     `select day::text as day, started_at as "startedAt", won_at as "wonAt", seconds, moves
-     from solitaire_plays where user_id = $1 order by day`,
+     from ${plays} where user_id = $1 order by day`,
     [userId],
   );
   return rows;

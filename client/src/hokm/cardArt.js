@@ -350,7 +350,7 @@ const BACKS = {
   },
 };
 
-function drawBack(ctx, deck) {
+export function drawBack(ctx, deck) {
   const { m, w, h } = BACK;
   ctx.save();
   ctx.beginPath();

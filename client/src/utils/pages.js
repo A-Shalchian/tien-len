@@ -16,7 +16,7 @@ export const PAGES = {
 const GROUPS = [
   [/^\/$/, 'home'],
   [/^\/admin(\/|$)/, null],
-  [/^\/((hokm|pasur|khabis|solitaire)\/)?rules$/, 'rules'],
+  [/^\/((hokm|pasur|khabis|solitaire|solitaire\/klondike|solitaire\/freecell)\/)?rules$/, 'rules'],
   [/^\/(play|room)(\/|$)/, 'tienlen'],
   [/^\/hokm(\/|$)/, 'hokm'],
   [/^\/pasur(\/|$)/, 'pasur'],

@@ -4,7 +4,7 @@ import { Section, List } from './Rules.jsx';
 import './landing.css';
 import './rules.css';
 
-export default function SolitaireRules() {
+export default function FreeCellRules() {
   const { t, href } = useLang();
   return (
     <div className="lp lp-moss">
@@ -14,7 +14,7 @@ export default function SolitaireRules() {
           {t('FreeCell is a solitaire where every card is face up from the start, so you win by thinking, not by luck. Here everyone gets the same deal every day.')}
         </p>
         <p className="lp-text">
-          <a className="lp-btn lp-btn-gold" href={href('/solitaire')}>{t("Play today's deal")}</a>
+          <a className="lp-btn lp-btn-gold" href={href('/solitaire/freecell')}>{t("Play today's deal")}</a>
         </p>
 
         <Section title={t('What is the goal?')}>
@@ -69,6 +69,8 @@ export default function SolitaireRules() {
             'Without an account you can play the daily deal, but you get no place on the leaderboard.',
           ]} />
         </Section>
+
+        <p className="lp-text"><a href={href('/solitaire/klondike/rules')}>{t('{game} rules', { game: t('Klondike') })}</a></p>
       </article>
       <SiteFooter />
     </div>

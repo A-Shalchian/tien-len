@@ -7,6 +7,7 @@ import { rememberFormerAccount } from './former-accounts.js';
 import { getBalance, chipClaims, claimDaily, claimRefill } from './chips.js';
 import { gameChips } from './game/payout.js';
 import { listSolitaire } from './solitaire/daily.js';
+import { KLONDIKE } from './solitaire/klondike.js';
 import { leaveReplays, listReplays } from './hokm/replays.js';
 import {
   gameDeltas, describeChop, describeStuckLast, ordinal, renamePlayers,
@@ -345,6 +346,7 @@ router.get('/me/export', handle(async (req, res) => {
     hokmMatchesFinished: hokm.rows[0]?.matches || 0,
     hokmReplays: replays.map(({ id, you, ...replay }) => ({ ...replay, yourSeat: you, link: `/hokm/replay/${id}` })),
     dailySolitaire: await listSolitaire(user.id, pool),
+    dailyKlondike: await listSolitaire(user.id, pool, KLONDIKE),
     chipHistory: ledger.rows,
     loginSessions: logins.rows,
   };

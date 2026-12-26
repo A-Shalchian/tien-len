@@ -12,7 +12,7 @@ const READ_RESULT_MS = 4500;
 const TABLE_GONE = 'That table has closed.';
 
 function codeFromUrl() {
-  return globalThis.location?.pathname.match(/^\/room\/([A-Z0-9]{4})$/i)?.[1].toUpperCase() || null;
+  return globalThis.location?.pathname.match(/^\/tien-len\/([A-Z0-9]{4})$/i)?.[1].toUpperCase() || null;
 }
 
 export default function TienLenApp() {
@@ -28,11 +28,11 @@ export default function TienLenApp() {
   const chat = useChat(socket, first?.data.roomCode ?? waiting?.roomCode);
   const now = useRef({ code: null, seated: false, searching: false });
   const stale = useRef(false);
-  const home = useRef('/play');
-  home.current = href('/play');
+  const home = useRef('/tien-len');
+  home.current = href('/tien-len');
 
   const showCode = useCallback((code) => {
-    if (codeFromUrl() !== code) history.pushState({}, '', code ? `/room/${code}` : home.current);
+    if (codeFromUrl() !== code) history.pushState({}, '', code ? `/tien-len/${code}` : home.current);
   }, []);
 
   const reset = useCallback(() => {
@@ -119,7 +119,7 @@ export default function TienLenApp() {
     const onBack = () => {
       if (codeFromUrl()) return;
       if (now.current.code) {
-        history.pushState({}, '', `/room/${now.current.code}`);
+        history.pushState({}, '', `/tien-len/${now.current.code}`);
         feed.push('back');
         return;
       }

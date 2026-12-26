@@ -28,7 +28,7 @@ const TvApp = lazy(() => import('./hokm/TvApp.jsx'));
 const TopPage = lazy(() => import('./board/TopPage.jsx'));
 const ReplayPage = lazy(() => import('./hokm/ReplayPage.jsx'));
 
-const ROOM_PATH = /^\/room\/[A-Z0-9]{4}$/i;
+const TIENLEN_PATH = /^\/tien-len(\/[A-Z0-9]{4})?$/i;
 const HOKM_PATH = /^\/hokm(\/[A-Z0-9]{4})?$/i;
 const PASUR_PATH = /^\/pasur(\/[A-Z0-9]{4})?$/i;
 const KHABIS_PATH = /^\/khabis(\/[A-Z0-9]{4})?$/i;
@@ -40,7 +40,7 @@ function Page({ path }) {
   if (path === '/' || path === '') return <Landing />;
   if (path === '/privacy') return <Privacy />;
   if (path === '/terms') return <Terms />;
-  if (path === '/rules') return <Rules />;
+  if (path === '/tien-len/rules') return <Rules />;
   if (path === '/hokm/rules') return <HokmRules />;
   if (path === '/pasur/rules') return <PasurRules />;
   if (path === '/khabis/rules') return <KhabisRules />;
@@ -56,7 +56,7 @@ function Page({ path }) {
   if (path === '/admin/emotes') return <EmoteReview />;
   const profileMatch = path.match(/^\/u\/([A-Za-z0-9_-]+)$/);
   if (profileMatch) return <Profile userId={profileMatch[1]} />;
-  if (path === '/play' || ROOM_PATH.test(path)) return <TienLenApp />;
+  if (TIENLEN_PATH.test(path)) return <TienLenApp />;
   if (HOKM_PATH.test(path)) return <HokmApp />;
   if (PASUR_PATH.test(path)) return <PasurApp />;
   if (KHABIS_PATH.test(path)) return <KhabisApp />;
@@ -65,11 +65,11 @@ function Page({ path }) {
   return <NotFound />;
 }
 
-const DARK_PAGES = ['/play', '/leaderboard', '/hokm/rules', '/pasur/rules', '/khabis/rules'];
+const DARK_PAGES = ['/leaderboard', '/hokm/rules', '/pasur/rules', '/khabis/rules'];
 
 function navTheme(path) {
   if (path === '/' || SCORES_PATH.test(path)) return 'split';
-  return DARK_PAGES.includes(path) || path.startsWith('/solitaire') || path.startsWith('/room/') || HOKM_PATH.test(path) || PASUR_PATH.test(path) || KHABIS_PATH.test(path) || REPLAY_PATH.test(path) || TV_PATH.test(path) ? 'dark' : 'lacquer';
+  return DARK_PAGES.includes(path) || path.startsWith('/solitaire') || TIENLEN_PATH.test(path) || HOKM_PATH.test(path) || PASUR_PATH.test(path) || KHABIS_PATH.test(path) || REPLAY_PATH.test(path) || TV_PATH.test(path) ? 'dark' : 'lacquer';
 }
 
 export default function App({ pathname = window.location.pathname }) {

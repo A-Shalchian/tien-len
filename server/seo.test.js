@@ -72,26 +72,26 @@ test('home page gets its own title, canonical, social tags and JSON-LD', async (
 
 test('each public page has a unique title and a self canonical', async () => {
   const titles = new Set();
-  for (const p of ['/play', '/scores', '/rules', '/hokm/rules', '/tv', '/privacy', '/terms']) {
+  for (const p of ['/tien-len', '/scores', '/tien-len/rules', '/hokm/rules', '/tv', '/privacy', '/terms']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
     assert.equal(res.headers.get('x-robots-tag'), null, p);
     assert.ok(html.includes(`<link rel="canonical" href="${ORIGIN}${p}" />`), p);
-    assert.equal(html.includes('VideoGame'), p === '/play', p);
+    assert.equal(html.includes('VideoGame'), p === '/tien-len', p);
     titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
   }
   assert.equal(titles.size, 7);
 });
 
 test('game pages keep zoom locked and use the dark theme color', async () => {
-  const html = await (await get('/play')).text();
+  const html = await (await get('/tien-len')).text();
   assert.match(html, /user-scalable=no/);
   assert.match(html, /<meta name="theme-color" content="#1a1a1a"/);
 });
 
 test('private pages are noindex with no canonical', async () => {
-  for (const p of ['/profile', '/u/abc_123', '/scores/abc123', '/scores/join/abc123', '/room/ABCD', '/hokm/ABCD', '/hokm/abcd', '/hokm/replay/abcdefgh-_123456', '/pasur/ABCD', '/pasur/abcd', '/khabis/ABCD', '/tv/ABCD', '/admin', '/admin/emotes']) {
+  for (const p of ['/profile', '/u/abc_123', '/scores/abc123', '/scores/join/abc123', '/tien-len/ABCD', '/hokm/ABCD', '/hokm/abcd', '/hokm/replay/abcdefgh-_123456', '/pasur/ABCD', '/pasur/abcd', '/khabis/ABCD', '/tv/ABCD', '/admin', '/admin/emotes']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -103,13 +103,13 @@ test('private pages are noindex with no canonical', async () => {
 });
 
 test('room invite links get a preview that names the room', async () => {
-  const html = await (await get('/room/abcd')).text();
+  const html = await (await get('/tien-len/abcd')).text();
   assert.match(html, /<title>Join room ABCD \| Tiến Lên<\/title>/);
-  assert.match(html, /<meta property="og:url" content="https:\/\/tienlen\.example\/room\/abcd" \/>/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/tienlen\.example\/tien-len\/abcd" \/>/);
 });
 
 test('unknown pages return 404 with noindex', async () => {
-  for (const p of ['/nope', '/scoresxyz', '/room/TOOLONG', '/u/bad.name']) {
+  for (const p of ['/nope', '/scoresxyz', '/tien-len/TOOLONG', '/u/bad.name']) {
     const res = await get(p);
     assert.equal(res.status, 404, p);
     assert.equal(res.headers.get('x-robots-tag'), 'noindex', p);
@@ -167,12 +167,12 @@ test('robots.txt and sitemap.xml use the configured origin', async () => {
   assert.match(sitemap.headers.get('content-type'), /application\/xml/);
   const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [
-    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/khabis/rules', '/solitaire', '/solitaire/klondike', '/solitaire/klondike/rules', '/solitaire/freecell', '/solitaire/freecell/rules', '/leaderboard', '/tv', '/privacy', '/terms',
+    '/', '/tien-len', '/scores', '/tien-len/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/khabis/rules', '/solitaire', '/solitaire/klondike', '/solitaire/klondike/rules', '/solitaire/freecell', '/solitaire/freecell/rules', '/leaderboard', '/tv', '/privacy', '/terms',
   ].flatMap((p) => (p === '/' ? ['/', '/vi', '/fa'] : [p, `/vi${p}`, `/fa${p}`])).map((p) => ORIGIN + p));
 });
 
 test('vietnamese pages have their own URL, title, language and canonical', async () => {
-  for (const p of ['/vi', '/vi/play', '/vi/scores', '/vi/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/pasur', '/vi/pasur/rules', '/vi/khabis', '/vi/khabis/rules', '/vi/solitaire', '/vi/solitaire/klondike', '/vi/solitaire/klondike/rules', '/vi/solitaire/freecell', '/vi/solitaire/freecell/rules', '/vi/privacy', '/vi/terms']) {
+  for (const p of ['/vi', '/vi/tien-len', '/vi/scores', '/vi/tien-len/rules', '/vi/hokm', '/vi/hokm/rules', '/vi/pasur', '/vi/pasur/rules', '/vi/khabis', '/vi/khabis/rules', '/vi/solitaire', '/vi/solitaire/klondike', '/vi/solitaire/klondike/rules', '/vi/solitaire/freecell', '/vi/solitaire/freecell/rules', '/vi/privacy', '/vi/terms']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -189,7 +189,7 @@ test('vietnamese pages have their own URL, title, language and canonical', async
 
 test('persian pages have their own URL, title, direction and canonical', async () => {
   const titles = new Set();
-  for (const p of ['/fa', '/fa/play', '/fa/scores', '/fa/rules', '/fa/hokm', '/fa/hokm/rules', '/fa/tv', '/fa/privacy', '/fa/terms']) {
+  for (const p of ['/fa', '/fa/tien-len', '/fa/scores', '/fa/tien-len/rules', '/fa/hokm', '/fa/hokm/rules', '/fa/tv', '/fa/privacy', '/fa/terms']) {
     const res = await get(p);
     const html = await res.text();
     assert.equal(res.status, 200, p);
@@ -208,7 +208,7 @@ test('persian pages have their own URL, title, direction and canonical', async (
 });
 
 test('public pages link every language with hreflang and x-default', async () => {
-  const cases = [['/', '/vi'], ['/vi', '/vi'], ['/play', '/vi/play'], ['/hokm', '/vi/hokm'], ['/vi/hokm/rules', '/vi/hokm/rules'], ['/vi/terms', '/vi/terms']];
+  const cases = [['/', '/vi'], ['/vi', '/vi'], ['/tien-len', '/vi/tien-len'], ['/hokm', '/vi/hokm'], ['/vi/hokm/rules', '/vi/hokm/rules'], ['/vi/terms', '/vi/terms']];
   for (const [p, vi] of cases) {
     const html = await (await get(p)).text();
     const en = vi === '/vi' ? '/' : vi.replace(/^\/vi/, '');
@@ -217,11 +217,11 @@ test('public pages link every language with hreflang and x-default', async () =>
     assert.ok(html.includes(`<link rel="alternate" hreflang="fa" href="${ORIGIN}${vi.replace('/vi', '/fa')}" />`), p);
     assert.ok(html.includes(`<link rel="alternate" hreflang="x-default" href="${ORIGIN}${en}" />`), p);
   }
-  assert.doesNotMatch(await (await get('/room/ABCD')).text(), /hreflang/);
+  assert.doesNotMatch(await (await get('/tien-len/ABCD')).text(), /hreflang/);
 });
 
 test('vietnamese prefixes only exist for public pages', async () => {
-  for (const p of ['/vi/room/ABCD', '/vi/hokm/ABCD', '/vi/profile', '/vi/u/abc', '/vi/nope', '/vietnam']) {
+  for (const p of ['/vi/tien-len/ABCD', '/vi/hokm/ABCD', '/vi/profile', '/vi/u/abc', '/vi/nope', '/vietnam']) {
     const res = await get(p);
     assert.equal(res.status, 404, p);
   }
@@ -238,7 +238,7 @@ test('llms.txt lists the main pages in every language', async () => {
   assert.match(res.headers.get('content-type'), /text\/plain/);
   assert.match(text, /^# Tiến Lên$/m);
   assert.match(text, /^> /m);
-  for (const p of ['/', '/rules', '/play', '/hokm', '/hokm/rules', '/scores', '/vi', '/vi/rules', '/vi/hokm/rules', '/fa', '/fa/hokm']) {
+  for (const p of ['/', '/tien-len/rules', '/tien-len', '/hokm', '/hokm/rules', '/scores', '/vi', '/vi/tien-len/rules', '/vi/hokm/rules', '/fa', '/fa/hokm']) {
     assert.ok(text.includes(`](${ORIGIN}${p})`), p);
   }
 });
@@ -359,7 +359,7 @@ test('subpages carry breadcrumbs and the home page names an organization', async
   assert.equal(byType.Organization['@id'], `${ORIGIN}/#organization`);
   assert.equal(byType.Organization.logo.url, `${ORIGIN}/icon-512.png`);
   assert.deepEqual(byType.Organization.founder, { '@id': PERSON });
-  assert.equal(ld(await (await get('/room/ABCD')).text()).length, 0);
+  assert.equal(ld(await (await get('/tien-len/ABCD')).text()).length, 0);
 });
 
 test('a rebuilt index.html is picked up without a restart', async () => {
@@ -374,12 +374,12 @@ test('a rebuilt index.html is picked up without a restart', async () => {
 
 test('prerendered pages are served when they are newer than the app shell', async () => {
   const shellTime = statSync(path.join(dist, 'index.html')).mtime.getTime();
-  mkdirSync(path.join(pages, 'vi'), { recursive: true });
-  const fresh = path.join(pages, 'vi', 'rules.html');
-  writeFileSync(fresh, TEMPLATE.replace('<div id="root"></div>', '<div id="root" data-prerendered="/vi/rules"><h1>Luật</h1></div>'));
+  mkdirSync(path.join(pages, 'vi', 'tien-len'), { recursive: true });
+  const fresh = path.join(pages, 'vi', 'tien-len', 'rules.html');
+  writeFileSync(fresh, TEMPLATE.replace('<div id="root"></div>', '<div id="root" data-prerendered="/vi/tien-len/rules"><h1>Luật</h1></div>'));
   utimesSync(fresh, new Date(shellTime + 10000), new Date(shellTime + 10000));
-  const html = await (await get('/vi/rules')).text();
-  assert.match(html, /data-prerendered="\/vi\/rules"><h1>Luật<\/h1>/);
+  const html = await (await get('/vi/tien-len/rules')).text();
+  assert.match(html, /data-prerendered="\/vi\/tien-len\/rules"><h1>Luật<\/h1>/);
   assert.match(html, /<title>Luật chơi Tiến Lên miền Nam/);
   assert.match(html, /<html lang="vi" dir="ltr">/);
 
@@ -400,4 +400,17 @@ test('api responses are noindex and pass through untouched', async () => {
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('x-robots-tag'), 'noindex');
   assert.deepEqual(await res.json(), { ok: true });
+});
+
+test('old Tiến Lên addresses go to the new ones', async () => {
+  const moves = [
+    ['/play', '/tien-len'], ['/vi/play', '/vi/tien-len'], ['/fa/play?from=chat', '/fa/tien-len?from=chat'],
+    ['/rules', '/tien-len/rules'], ['/vi/rules', '/vi/tien-len/rules'],
+    ['/room/AB12', '/tien-len/AB12'], ['/room/ab12?x=1', '/tien-len/ab12?x=1'],
+  ];
+  for (const [from, to] of moves) {
+    const res = await get(from);
+    assert.equal(res.status, 301, from);
+    assert.equal(res.headers.get('location'), to, from);
+  }
 });

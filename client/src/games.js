@@ -2,9 +2,9 @@ export const GAMES = [
   {
     id: 'tienlen',
     name: 'Tiến Lên',
-    href: '/play',
-    rules: '/rules',
-    paths: ['/play', '/room', '/rules'],
+    href: '/tien-len',
+    rules: '/tien-len/rules',
+    paths: ['/tien-len'],
     ready: true,
     main: true,
     text: 'The Vietnamese race to empty your hand. 2 to 4 players, and the 2 is the highest card.',

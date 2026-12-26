@@ -11,7 +11,8 @@ const KHABIS = '7 Khabis';
 const SOLITAIRE = 'Solitaire';
 const KLONDIKE = 'Klondike';
 const FREECELL = 'FreeCell';
-const MOVED = { '/solitaire/rules': '/solitaire/freecell/rules' };
+const MOVED = { '/solitaire/rules': '/solitaire/freecell/rules', '/play': '/tien-len', '/rules': '/tien-len/rules' };
+const OLD_ROOM = /^\/room\/([A-Z0-9]{4})$/i;
 const BRANDS = {
   hokm: { name: HOKM, image: '/og-hokm.png', alt: 'Hokm title next to a fanned hand of four aces' },
   pasur: { name: PASUR, image: '/og-pasur.png', alt: 'Pasur title next to a 5, a 4 and a 2 that add up to 11' },
@@ -80,7 +81,7 @@ const PUBLIC_PAGES = {
     data: (origin, lang) => [organization(origin), website(origin), tienLenGame(origin, lang), hokmGame(origin, lang), pasurGame(origin, lang), khabisGame(origin, lang), klondikeGame(origin, lang), freecellGame(origin, lang)],
     ...HOME,
   },
-  '/play': {
+  '/tien-len': {
     game: true,
     data: (origin, lang) => [website(origin), tienLenGame(origin, lang)],
     en: {
@@ -116,7 +117,7 @@ const PUBLIC_PAGES = {
       description: 'وقتی با دوستانت حکم یا تین لن حضوری بازی می‌کنی، امتیازها را اینجا نگه دار. هر دور را ثبت کن و لینکش را بفرست تا همه جمع امتیازها را ببینند.',
     },
   },
-  '/rules': {
+  '/tien-len/rules': {
     en: {
       name: 'Rules',
       title: `Tien Len rules | How to play ${SITE} (Thirteen)`,
@@ -444,7 +445,7 @@ const PRIVATE_PAGES = [
     brand: 'hokm',
   },
   {
-    match: /^\/room\/([A-Z0-9]{4})$/i,
+    match: /^\/tien-len\/([A-Z0-9]{4})$/i,
     title: (code) => `Join room ${code.toUpperCase()} | ${SITE}`,
     description: `You're invited to a game of ${SITE}, the Vietnamese card game. Open the link to take a seat. Free in your browser.`,
     game: true,
@@ -484,7 +485,7 @@ const PRIVATE_PATHS = [
   /^\/profile$/,
   /^\/admin(\/|$)/,
   /^\/u\//,
-  /^\/room\//,
+  /^\/tien-len\/[A-Z0-9]{4}$/i,
   /^\/hokm\/[A-Z0-9]{4}$/i,
   /^\/hokm\/replay\//,
   /^\/pasur\/[A-Z0-9]{4}$/i,
@@ -593,7 +594,7 @@ function tienLenGame(origin, lang) {
     '@id': `${origin}/#game`,
     name: SITE,
     alternateName: ['Tien Len', 'Thirteen', 'Vietnamese poker', 'Tiến lên miền Nam'],
-    url: `${origin}/play`,
+    url: `${origin}/tien-len`,
     description: TIENLEN_DESCRIPTION[lang],
     image: `${origin}${IMAGE}`,
     numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 4 },
@@ -768,8 +769,8 @@ function llmsTxt(origin) {
     '## Pages',
     '',
     link('Home', '/', 'all games and how to play each one in short'),
-    link('Rules', '/rules', 'full rules of tiến lên miền Nam, our house scoring rules and a glossary of Vietnamese terms'),
-    link('Play online', '/play', 'create or join a room, play Quick Match, play against bots, or see the chip leaderboard'),
+    link('Rules', '/tien-len/rules', 'full rules of tiến lên miền Nam, our house scoring rules and a glossary of Vietnamese terms'),
+    link('Play online', '/tien-len', 'create or join a room, play Quick Match, play against bots, or see the chip leaderboard'),
     link('Play Hokm', '/hokm', 'the Persian trump card game, 1 vs 1 or 2 vs 2, with friends or bots'),
     link('Hokm rules', '/hokm/rules', 'rules for 4 player and 2 player Hokm with a glossary of Persian terms'),
     link('Play Pasur', '/pasur', 'the Persian card game of making 11, for 2, 3 or 4 players, with friends or bots'),
@@ -790,8 +791,8 @@ function llmsTxt(origin) {
     '## Tiếng Việt',
     '',
     link('Trang chủ', '/vi'),
-    link('Luật chơi', '/vi/rules'),
-    link('Chơi online', '/vi/play'),
+    link('Luật chơi', '/vi/tien-len/rules'),
+    link('Chơi online', '/vi/tien-len'),
     link('Chơi Hokm', '/vi/hokm'),
     link('Luật Hokm', '/vi/hokm/rules'),
     link('Chơi Pasur', '/vi/pasur'),
@@ -821,8 +822,8 @@ function llmsTxt(origin) {
     link('قوانین کلوندایک', '/fa/solitaire/klondike/rules'),
     link('بازی فری سل', '/fa/solitaire/freecell'),
     link('قوانین فری سل', '/fa/solitaire/freecell/rules'),
-    link('بازی تین لن', '/fa/play'),
-    link('قوانین تین لن', '/fa/rules'),
+    link('بازی تین لن', '/fa/tien-len'),
+    link('قوانین تین لن', '/fa/tien-len/rules'),
     link('جدول برترین‌ها', '/fa/leaderboard'),
     link('تماشا در تلویزیون', '/fa/tv'),
     link('دفتر امتیاز', '/fa/scores'),
@@ -882,6 +883,7 @@ export function createSeo(clientDist, { origin, pagesDir } = {}) {
     if (clean !== pathname) return res.redirect(301, clean + queryString(req));
     const asked = splitPath(pathname);
     if (Object.hasOwn(MOVED, asked.path)) return res.redirect(301, localePath(MOVED[asked.path], asked.lang) + queryString(req));
+    if (OLD_ROOM.test(pathname)) return res.redirect(301, pathname.replace(/^\/room/i, '/tien-len') + queryString(req));
     if (pathname === '/index.html') return res.redirect(301, `/${queryString(req)}`);
 
     const site = siteOrigin(req, origin);

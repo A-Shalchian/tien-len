@@ -58,7 +58,7 @@ function Waiting({ waiting, socket, onLeave }) {
   const hostName = seats.find((s) => s.id === host)?.name;
 
   const share = async () => {
-    const url = `${window.location.origin}/room/${roomCode}`;
+    const url = `${window.location.origin}/tien-len/${roomCode}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: 'Tiến Lên', text: t('Play Tiến Lên with me'), url });
@@ -239,7 +239,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
       return (
         <>
           <p className="hk-note">{t('Quick Match bets the chips saved to your account. Sign in to play.')}</p>
-          <button type="button" className="hk-btn" onClick={() => signIn(href('/play'))}>{t('Sign in with Google')}</button>
+          <button type="button" className="hk-btn" onClick={() => signIn(href('/tien-len'))}>{t('Sign in with Google')}</button>
         </>
       );
     }
@@ -265,7 +265,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
         <p className="hk-invite">{t("You're invited to table {code}", { code: invite })}</p>
         {nameField}
         <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => join(invite)}>{t('Sit down')}</button>
-        <a className="hk-btn hk-btn-quiet" href={href('/play')}>{t('Start my own table')}</a>
+        <a className="hk-btn hk-btn-quiet" href={href('/tien-len')}>{t('Start my own table')}</a>
       </div>
     );
   } else {
@@ -349,7 +349,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
           {browsing && <Leaders />}
         </>
       )}
-      links={[[href('/rules'), t('Full Tiến Lên rules')], [href('/tv'), t('Watch on a TV')]]}
+      links={[[href('/tien-len/rules'), t('Full Tiến Lên rules')], [href('/tv'), t('Watch on a TV')]]}
     />
   );
 }

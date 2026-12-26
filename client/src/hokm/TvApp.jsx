@@ -155,7 +155,7 @@ export default function TvApp() {
         <li>{t('The TV shows the table and the score. Hands stay hidden until the hand is over.')}</li>
         <li>{t('Works for every game here. No account needed.')}</li>
       </ul>
-      <a className="hk-rules-link" href={href('/play')}>{t('Play Tiến Lên')}</a>
+      <a className="hk-rules-link" href={href('/tien-len')}>{t('Play Tiến Lên')}</a>
       <a className="hk-rules-link" href={href('/hokm')}>{t('Play Hokm')}</a>
       <a className="hk-rules-link" href={href('/pasur')}>{t('Play Pasur')}</a>
       <a className="hk-rules-link" href={href('/khabis')}>{t('Play 7 Khabis')}</a>

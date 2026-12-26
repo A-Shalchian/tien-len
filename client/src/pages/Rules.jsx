@@ -181,7 +181,7 @@ export default function Rules() {
         </Section>
 
         <p className="lp-text">
-          <a className="lp-btn lp-btn-gold" href={href('/play')}>{t('Play online')}</a>
+          <a className="lp-btn lp-btn-gold" href={href('/tien-len')}>{t('Play online')}</a>
         </p>
       </article>
       <SiteFooter />

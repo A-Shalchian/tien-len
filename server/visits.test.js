@@ -20,7 +20,7 @@ function counter(options) {
 
 test('pages are grouped, in both languages, and the admin page is left out', () => {
   const groups = {
-    '/': 'home', '/vi': 'home', '/play': 'tienlen', '/room/ABCD': 'tienlen', '/vi/play': 'tienlen', '/hokm': 'hokm', '/hokm/ABCD': 'hokm',
+    '/': 'home', '/vi': 'home', '/play': 'tienlen', '/tien-len': 'tienlen', '/tien-len/ABCD': 'tienlen', '/vi/tien-len/rules': 'rules', '/room/ABCD': 'tienlen', '/vi/play': 'tienlen', '/hokm': 'hokm', '/hokm/ABCD': 'hokm',
     '/hokm/replay/abcdefghijklmnop': 'hokm', '/hokm/rules': 'rules', '/vi/rules': 'rules', '/scores/ab12': 'scores', '/tv/ABCD': 'tv',
     '/profile': 'other', '/privacy': 'other', '/nothing': 'other', '/admin': null, '/admin/emotes': null,
   };

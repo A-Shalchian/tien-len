@@ -13,7 +13,7 @@ export function connectTienLen() {
 
 const TABLE_EVENTS = [
   'game-start', 'rejoined', 'game-state', 'hand-over', 'paused', 'unpaused', 'agreed', 'notice', 'tv', 'deck', 'cloth', 'emote', 'chat',
-  'invalid-play', 'turn-timeout', 'player-away', 'player-back', 'player-kicked', 'waiting-for-opponent', 'next-hand-timer',
+  'invalid-play', 'turn-timeout', 'player-away', 'player-back', 'player-kicked', 'bought-in', 'waiting-for-opponent', 'next-hand-timer',
   'server-update', 'kicked-low-balance', 'game-over-insufficient',
 ];
 

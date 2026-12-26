@@ -330,6 +330,11 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
       'player-away': ({ nickname, left }) => tell(left ? '{name} left. A bot is finishing their hand.' : "{name} lost connection. A bot plays until they're back.", { name: nickname }, 3500),
       'player-back': ({ nickname }) => tell('{name} is back', { name: nickname }),
       'player-kicked': ({ nickname }) => tell('{name} was removed (not enough chips)', { name: nickname }, 3500),
+      'bought-in': ({ players: ids }) => {
+        const names = ids.filter((id) => id !== known?.you).map((id) => known?.seats[id]?.name).filter(Boolean);
+        if (ids.includes(known?.you)) tell('You bought back in with 1,000 chips', undefined, 3500);
+        else tell('{name} bought back in with 1,000 chips', { name: names.join(', ') }, 3500);
+      },
       'waiting-for-opponent': () => setReady(true),
       'next-hand-timer': ({ nextHandMs }) => {
         const at = Date.now() + nextHandMs;

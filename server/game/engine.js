@@ -1,6 +1,6 @@
 import { createDeck, shuffle, deal, sortCards } from './deck.js';
 import { identifyCombo, canBeat, checkInstantWin, isBomb } from './validator.js';
-import { onlineRules, settleChips } from './payout.js';
+import { onlineRules, settleChips, PRACTICE_CHIPS } from './payout.js';
 import { gameDeltas } from '../../client/src/utils/scoring.js';
 
 const isThreeSpades = (c) => c.rank === '3' && c.suit === 'S';
@@ -19,7 +19,7 @@ function twosIn(cards) {
 function createGame(playerIds, stake = 10, startingBalances = {}) {
   return {
     players: [...playerIds],
-    balances: Object.fromEntries(playerIds.map((id) => [id, startingBalances[id] ?? 1000])),
+    balances: Object.fromEntries(playerIds.map((id) => [id, startingBalances[id] ?? PRACTICE_CHIPS])),
     stake,
     hands: {},
     firstHand: true,

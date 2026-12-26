@@ -108,13 +108,15 @@ export function Result({ view, nextAt, ready, onNext, onLeave }) {
   const winner = winnerOf(result);
   const won = winner === you;
   const mine = result.chips[you] ?? 0;
+  const broke = !view.ranked && view.balances[you] <= 0;
   const title = won ? t('You win!') : t('{name} wins', { name: result.nicknames[winner] || t('Player') });
   return (
     <div className={`hk-result tl-result ${won ? 'hk-result-won' : ''}`} role="dialog" aria-label={title}>
       <h2>{title}</h2>
       <Ranks view={view} total={<p className={`tl-total ${tone(mine)}`}>{t('{chips} chips', { chips: formatDelta(mine) })}</p>} />
+      {broke && !ready && <p className="hk-note">{t('You are out of chips.')}</p>}
       <button type="button" className="hk-btn hk-btn-main" disabled={ready} onClick={onNext}>
-        {ready ? t('Waiting for the others') : t('Next hand')}
+        {ready ? t('Waiting for the others') : broke ? t('Buy back in for 1,000') : t('Next hand')}
         {secondsLeft > 0 && ` (${num(secondsLeft)})`}
       </button>
       <button type="button" className="hk-btn hk-btn-quiet" onClick={onLeave}>{t('Leave table')}</button>

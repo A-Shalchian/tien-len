@@ -340,7 +340,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
       <details className="hk-how">
         <summary>{t('How chips work')}</summary>
         <dl className="tl-rules">{CHIP_RULES.map(([label, text]) => <div key={label}><dt>{t(label)}</dt><dd>{t(text)}</dd></div>)}</dl>
-        <p>{t('Rooms use practice chips. Nothing is saved.')}</p>
+        <p>{t('With friends or bots, everyone starts with 1,000 practice chips. At 0 you buy back in. Your account chips never change.')}</p>
       </details>
       {browsing && <Leaders />}
       {browsing && <a className="hk-rules-link" href={href('/rules')}>{t('Full Tiến Lên rules')}</a>}

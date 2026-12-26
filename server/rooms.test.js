@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   rooms, createRoom, startManually, leaveSeat, closeIfAbandoned, dropAwayPlayers,
-  joinMatchmaking, leaveMatchmaking, busyReason, STILL_FINISHING, roomsHostedBy, MAX_ROOMS, REJOIN_GRACE_MS,
+  joinMatchmaking, leaveMatchmaking, requestNewHand, busyReason, STILL_FINISHING, roomsHostedBy, MAX_ROOMS, REJOIN_GRACE_MS,
 } from './rooms.js';
 import { playCards, pass, mustPlay3S, dealHand } from './game/engine.js';
 import { findBotPlay } from './game/bot.js';
@@ -49,6 +49,35 @@ test('leaving a Quick Match keeps you busy until that hand is over', () => {
   playOut(room.game);
   dropAwayPlayers(room);
   assert.equal(busyReason('user-a'), null);
+});
+
+test('a friendly table never removes anyone for low chips and buys back in at 0', () => {
+  const code = createRoom({ socketId: 'buy-1', key: 'buy-1', nickname: 'A' }, 100, 4, true, false);
+  const { room } = startManually('buy-1');
+  while (room.game.handOver) dealHand(room.game);
+  playOut(room.game);
+  const [me, low, broke, rich] = room.players.map((p) => p.id);
+  Object.assign(room.game.balances, { [me]: 0, [low]: 5, [broke]: 0, [rich]: 3995 });
+
+  const next = requestNewHand('buy-1');
+  assert.deepEqual(next.kicked, []);
+  assert.deepEqual(next.boughtIn, [me, broke]);
+  assert.equal(room.players.length, 4);
+  assert.deepEqual([me, low, broke, rich].map((id) => next.deal.balances[id]), [1000, 5, 1000, 3995]);
+  rooms.delete(code);
+});
+
+test('a quick match still removes a player who cannot cover the stake', () => {
+  joinMatchmaking({ socketId: 'low-1', userId: 'low-a', nickname: 'A', ip: '3.1.1.1' }, 50, 2, 1000);
+  const { room } = joinMatchmaking({ socketId: 'low-2', userId: 'low-b', nickname: 'B', ip: '3.2.2.2' }, 50, 2, 1000);
+  while (room.game.handOver) dealHand(room.game);
+  playOut(room.game);
+  Object.assign(room.game.balances, { [room.players[0].id]: 0, [room.players[1].id]: 2000 });
+  requestNewHand('low-1');
+  const result = requestNewHand('low-2');
+  assert.equal(result.type, 'game-over');
+  assert.deepEqual(result.kicked.map((k) => k.nickname), ['A']);
+  rooms.delete(room.code);
 });
 
 test('quick match never seats two players from the same network', () => {

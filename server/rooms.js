@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { createGame, dealHand } from './game/engine.js';
 import { createBotId, pickBotName } from './game/bot.js';
-import { minBalance } from './game/payout.js';
+import { minBalance, PRACTICE_CHIPS } from './game/payout.js';
 import { shortText } from './names.js';
 import { pickListed } from './open-tables.js';
 
@@ -303,6 +303,13 @@ function checkAndRemoveBrokePlayers(room) {
   return kicked;
 }
 
+function buyBackIn(room) {
+  const { balances } = room.game;
+  const broke = room.players.map((p) => p.id).filter((id) => balances[id] <= 0);
+  for (const id of broke) balances[id] = PRACTICE_CHIPS;
+  return broke;
+}
+
 function requestNewHand(socketId) {
   const room = getRoomBySocket(socketId);
   const seat = seatOf(room, socketId);
@@ -330,12 +337,13 @@ function forceNextHand(room) {
 function startNextHand(room) {
   room.readyForNext.clear();
   dropAwayPlayers(room);
-  const kicked = checkAndRemoveBrokePlayers(room);
+  const kicked = room.ranked ? checkAndRemoveBrokePlayers(room) : [];
   if (room.players.length < 2 || activeHumans(room).length === 0) {
     return { room, type: 'game-over', kicked };
   }
   room.lastResult = null;
-  return { room, deal: dealCards(room), kicked };
+  const boughtIn = room.ranked ? [] : buyBackIn(room);
+  return { room, deal: dealCards(room), kicked, boughtIn };
 }
 
 const matchQueues = new Map();

@@ -324,6 +324,7 @@ export function createGameServer(io, deps) {
       emitToHumans(room, 'game-over-insufficient', { reason: 'Not enough players to continue' });
       return;
     }
+    if (result.boughtIn.length > 0) emitToHumans(room, 'bought-in', { players: result.boughtIn });
     broadcastGameStart(room, result.deal);
   }
 

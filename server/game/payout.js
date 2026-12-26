@@ -1,6 +1,7 @@
 import { DEFAULT_PLACE_POINTS, DEFAULT_PENALTIES } from '../../client/src/utils/scoring.js';
 
 export const STAKES_TO_PLAY = 10;
+export const PRACTICE_CHIPS = 1000;
 
 export function onlineRules(playerCount) {
   return { place: DEFAULT_PLACE_POINTS[playerCount], ...DEFAULT_PENALTIES };

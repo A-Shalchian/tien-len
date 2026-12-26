@@ -167,7 +167,7 @@ test('robots.txt and sitemap.xml use the configured origin', async () => {
   assert.match(sitemap.headers.get('content-type'), /application\/xml/);
   const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [
-    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/khabis/rules', '/solitaire', '/solitaire/klondike', '/solitaire/klondike/rules', '/solitaire/freecell', '/solitaire/freecell/rules', '/tv', '/privacy', '/terms',
+    '/', '/play', '/scores', '/rules', '/hokm', '/hokm/rules', '/pasur', '/pasur/rules', '/khabis', '/khabis/rules', '/solitaire', '/solitaire/klondike', '/solitaire/klondike/rules', '/solitaire/freecell', '/solitaire/freecell/rules', '/leaderboard', '/tv', '/privacy', '/terms',
   ].flatMap((p) => (p === '/' ? ['/', '/vi', '/fa'] : [p, `/vi${p}`, `/fa${p}`])).map((p) => ORIGIN + p));
 });
 

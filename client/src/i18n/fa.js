@@ -11,6 +11,7 @@ import pasur from './fa/pasur.js';
 import tienlen from './fa/tienlen.js';
 import khabis from './fa/khabis.js';
 import solitaire from './fa/solitaire.js';
+import board from './fa/board.js';
 import server, { patterns as serverPatterns } from './fa/server.js';
 import { keepCardsReadable } from './digits.js';
 
@@ -22,6 +23,7 @@ const lines = {
   ...tienlen,
   ...khabis,
   ...solitaire,
+  ...board,
   ...server,
   ...landing,
   ...rules,

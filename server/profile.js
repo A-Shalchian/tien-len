@@ -9,6 +9,7 @@ import { gameChips } from './game/payout.js';
 import { listSolitaire } from './solitaire/daily.js';
 import { KLONDIKE } from './solitaire/klondike.js';
 import { leaveReplays, listReplays } from './hokm/replays.js';
+import { forgetTop, listMatches } from './top.js';
 import {
   gameDeltas, describeChop, describeStuckLast, ordinal, renamePlayers,
 } from '../client/src/utils/scoring.js';
@@ -290,6 +291,7 @@ router.patch('/me/settings', handle(async (req, res) => {
     ],
   );
   leaderboard.rows = null;
+  forgetTop();
   res.json({ profile: await loadProfile(user.id) });
 }));
 
@@ -345,6 +347,7 @@ router.get('/me/export', handle(async (req, res) => {
     onlineHands: online,
     hokmMatchesFinished: hokm.rows[0]?.matches || 0,
     hokmReplays: replays.map(({ id, you, ...replay }) => ({ ...replay, yourSeat: you, link: `/hokm/replay/${id}` })),
+    leaderboardGames: await listMatches(user.id),
     dailySolitaire: await listSolitaire(user.id, pool),
     dailyKlondike: await listSolitaire(user.id, pool, KLONDIKE),
     chipHistory: ledger.rows,
@@ -400,6 +403,7 @@ export const deleteAccount = ({ closeAccount, reopenAccount }) => handle(async (
   }
   res.clearCookie('better-auth.session_token');
   leaderboard.rows = null;
+  forgetTop();
   res.status(204).end();
 });
 

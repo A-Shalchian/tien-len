@@ -237,8 +237,19 @@ body {
   position: relative;
 }
 
-.nav-narrow {
+.nav-narrow,
+.nav-tight {
   display: none;
+}
+
+@media (max-width: 760px) {
+  .nav-roomy {
+    display: none;
+  }
+
+  .nav-tight {
+    display: block;
+  }
 }
 
 .nav-on {

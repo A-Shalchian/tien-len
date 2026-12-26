@@ -44,6 +44,7 @@ export function createPasurServer(io, deps = {}) {
   const screens = deps.screens ?? createScreens(io);
   const getUser = deps.getUser || (async () => null);
   const loadPlayer = deps.loadPlayer || (async () => null);
+  const recordMatch = deps.recordMatch ?? (() => {});
   const onError = deps.onError || ((err, where) => console.error(`Pasur ${where} failed`, err));
   const limits = { ...LIMITS, ...deps.limits };
   const version = deps.version ?? null;
@@ -185,7 +186,15 @@ export function createPasurServer(io, deps = {}) {
 
   function push(room, events) {
     const delayMs = animation(events);
-    if (events.some((e) => e.t === 'hand' && e.matchOver)) count(`pasur:${room.size}`);
+    if (events.some((e) => e.t === 'hand' && e.matchOver)) {
+      count(`pasur:${room.size}`);
+      const { winner } = room.match.result;
+      const sideOf = (p) => (room.size === 4 ? p % 2 : p);
+      recordMatch({
+        game: 'pasur',
+        seats: room.seats.map(({ userId, isBot }, p) => ({ userId: isBot ? null : userId, side: sideOf(p), won: sideOf(p) === winner })),
+      });
+    }
     schedule(room, delayMs);
     room.seats.forEach((seat, p) => emitTo(seat, 'update', payload(room, p, events)));
     screens.send(room, 'watch', () => watchPayload(room, events));

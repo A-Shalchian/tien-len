@@ -271,3 +271,19 @@ create table if not exists hokm_player_matches (
 
 create index if not exists online_hands_created_idx on online_hands (created_at);
 create index if not exists games_created_idx on games (created_at);
+
+create table if not exists match_results (
+  id text primary key,
+  game text not null,
+  played_at timestamptz not null default now()
+);
+create index if not exists match_results_game_idx on match_results (game, played_at);
+
+create table if not exists match_players (
+  match_id text not null references match_results(id) on delete cascade,
+  user_id text not null references "user"(id) on delete cascade,
+  side smallint not null,
+  won boolean not null,
+  primary key (match_id, user_id)
+);
+create index if not exists match_players_user_idx on match_players (user_id);

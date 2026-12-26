@@ -96,7 +96,7 @@ function cardList(value) {
 }
 
 export function createGameServer(io, deps) {
-  const { getUser, loadPlayer, getBalance, recordOnlineHand } = deps;
+  const { getUser, loadPlayer, getBalance, recordOnlineHand, recordMatch = () => {} } = deps;
   const onError = deps.onError || ((err, where) => console.error(`Socket handler ${where} failed`, err));
   const savingHands = new Set();
   const closedAccounts = new Set();
@@ -267,6 +267,14 @@ export function createGameServer(io, deps) {
   function broadcastHandOver(room, result) {
     clearTimeout(room.turnTimer);
     room.turnDeadline = null;
+    const { instantWin, order } = result.data;
+    recordMatch({
+      game: 'tienlen',
+      seats: room.game.players.map((id, side) => {
+        const p = room.players.find((x) => x.id === id);
+        return { userId: p && !p.isBot ? p.userId : null, side, won: id === (instantWin || order[0]) };
+      }),
+    });
     if (room.ranked) saveOnlineHand(room, result);
     else count('tienlen:room');
     room.lastResult = {

@@ -45,6 +45,7 @@ export function createKhabisServer(io, deps = {}) {
   const screens = deps.screens ?? createScreens(io);
   const getUser = deps.getUser ?? (async () => null);
   const loadPlayer = deps.loadPlayer ?? (async () => null);
+  const recordMatch = deps.recordMatch ?? (() => {});
   const onError = deps.onError ?? ((err, where) => console.error(`Khabis ${where} failed`, err));
   const isEmoteEnabled = deps.isEmoteEnabled ?? ((id) => CORE_EMOTE_IDS.includes(id));
   const limits = { ...LIMITS, ...deps.limits };
@@ -288,7 +289,14 @@ export function createKhabisServer(io, deps = {}) {
 
   function push(room, events) {
     const delayMs = animation(events);
-    if (events.some((e) => e.t === 'hand' && e.matchOver)) count(`khabis:${room.size}`);
+    if (events.some((e) => e.t === 'hand' && e.matchOver)) {
+      count(`khabis:${room.size}`);
+      const { winner } = room.match.result;
+      recordMatch({
+        game: 'khabis',
+        seats: room.seats.map(({ userId, isBot }, p) => ({ userId: isBot ? null : userId, side: p, won: p === winner })),
+      });
+    }
     schedule(room, delayMs);
     if (events[0]?.t === 'shuffle') room.calls.clear();
     watchCalls(room, delayMs);

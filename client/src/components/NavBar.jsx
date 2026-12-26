@@ -11,6 +11,7 @@ import { useDropdown } from './useDropdown.js';
 
 const MENU = [
   { href: '/profile', label: 'Profile' },
+  { href: '/leaderboard', label: 'Leaderboard' },
   { href: '/scores', label: 'Scores' },
   { href: '/profile?tab=online', label: 'Online games' },
   { href: '/profile?tab=chips', label: 'Chip history' },
@@ -163,6 +164,7 @@ export default function NavBar({ path, theme = 'dark' }) {
           <a key={game.id} href={href(game.href)} className={`nav-link ${isGamePath(game, path) ? 'nav-on' : ''}`}>{t(game.name)}</a>
         ))}
         <OtherGames path={path} />
+        <a href={href('/leaderboard')} className={`nav-link nav-roomy ${path === '/leaderboard' ? 'nav-on' : ''}`}>{t('Leaderboard')}</a>
         {me?.user && <a href={href('/scores')} className={`nav-link ${path.startsWith('/scores') ? 'nav-on' : ''}`}>{t('Scores')}</a>}
       </div>
       <div className="nav-right">

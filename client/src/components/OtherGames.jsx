@@ -21,7 +21,7 @@ function GameRow({ game }) {
 }
 
 export default function OtherGames({ path }) {
-  const { t } = useLang();
+  const { t, href } = useLang();
   const { open, setOpen, ref } = useDropdown();
   const active = OTHER_GAMES.some((game) => isGamePath(game, path));
   return (
@@ -33,6 +33,7 @@ export default function OtherGames({ path }) {
       </button>
       <ul className="nav-menu nav-menu-games" hidden={!open}>
         {OTHER_GAMES.map((game) => <li key={game.id}><GameRow game={game} /></li>)}
+        <li className="nav-tight"><a className="nav-menu-item" href={href('/leaderboard')}>{t('Leaderboard')}</a></li>
       </ul>
     </div>
   );

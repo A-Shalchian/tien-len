@@ -26,6 +26,7 @@ import { createCleanup } from './cleanup.js';
 import { pool, transaction } from './db.js';
 import { captureErrors, createStats, measureTraffic } from './stats.js';
 import { createVisits, visitRoute } from './visits.js';
+import { createTop, createTopRouter, recordMatch, resultsSaved } from './top.js';
 import {
   clientIp, securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, smallJson, refuseBrokenAddress, authLimiter, inviteLimiter, apiLimiter, pageLimiter,
 } from './security.js';
@@ -113,6 +114,7 @@ const daily = createDaily(pool);
 const klondike = createDaily(pool, { game: KLONDIKE });
 app.use('/api/solitaire/klondike', createKlondikeRouter({ daily: klondike, getUser, hasAcceptedTerms }));
 app.use('/api/solitaire', createSolitaireRouter({ daily, getUser, hasAcceptedTerms }));
+app.use('/api/top', createTopRouter({ top: createTop(), getUser }));
 app.use('/api', profileRouter);
 app.use('/api', scoresRouter);
 
@@ -140,6 +142,7 @@ game = createGameServer(io, {
   version: pageVersion(clientDist),
   store: createTableStore(pool, 'tienlen_tables', site),
   screens,
+  recordMatch,
 });
 hokm = createHokmServer(io, {
   getUser: getUserFromHeaders,
@@ -148,6 +151,7 @@ hokm = createHokmServer(io, {
   version: pageVersion(clientDist),
   store: createTableStore(pool, 'hokm_tables', site),
   screens,
+  recordMatch,
   saveReplay,
 });
 pasur = createPasurServer(io, {
@@ -157,6 +161,7 @@ pasur = createPasurServer(io, {
   version: pageVersion(clientDist),
   store: createTableStore(pool, 'pasur_tables', site),
   screens,
+  recordMatch,
 });
 khabis = createKhabisServer(io, {
   getUser: getUserFromHeaders,
@@ -165,6 +170,7 @@ khabis = createKhabisServer(io, {
   version: pageVersion(clientDist),
   store: createTableStore(pool, 'khabis_tables', site),
   screens,
+  recordMatch,
 });
 if (process.env.RENDER_SERVICE_ID) stats.start();
 let shuttingDown = false;
@@ -175,6 +181,7 @@ process.on('SIGTERM', () => {
   Promise.all([game, hokm, pasur, khabis].map((tables) => tables.handOff(290000)))
     .then((all) => console.log(`Shutting down with ${all.reduce((sum, { unfinished }) => sum + unfinished, 0)} unfinished hands`))
     .catch((err) => console.error('Drain failed', err))
+    .then(() => Promise.race([resultsSaved(), new Promise((resolve) => setTimeout(resolve, 10000))]))
     .then(() => Promise.race([saveCounts(), new Promise((resolve) => setTimeout(resolve, 10000))]))
     .catch((err) => console.error('Could not save the counts', err))
     .finally(() => process.exit(0));

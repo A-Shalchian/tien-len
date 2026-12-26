@@ -22,6 +22,7 @@ const PAGES = {
   '/solitaire/klondike/rules': 'src/pages/KlondikeRules.jsx',
   '/solitaire/freecell': 'src/solitaire/SolitaireApp.jsx',
   '/solitaire/freecell/rules': 'src/pages/FreeCellRules.jsx',
+  '/leaderboard': 'src/board/TopPage.jsx',
   '/tv': 'src/hokm/TvApp.jsx',
   '/privacy': 'src/pages/Privacy.jsx',
   '/terms': 'src/pages/Terms.jsx',

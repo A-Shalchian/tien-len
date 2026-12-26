@@ -73,6 +73,7 @@ export function createHokmServer(io, deps = {}) {
   const waitingRoomMs = deps.waitingRoomMs ?? 900000;
   const timeoutSlackMs = deps.timeoutSlackMs ?? 500;
   const saveReplay = deps.saveReplay ?? null;
+  const recordMatch = deps.recordMatch ?? (() => {});
   const saveAgainMs = deps.saveAgainMs ?? SAVE_AGAIN_MS;
   const openPauseMs = deps.openPauseMs ?? OPEN_PAUSE_MS;
   const saving = new Set();
@@ -237,6 +238,11 @@ export function createHokmServer(io, deps = {}) {
     const delayMs = animation(events);
     if (events.some((e) => e.t === 'hand' && e.matchOver)) {
       countMatch(room.size === 4 ? 'teams' : room.chaos ? 'chaos' : 'duel', room.seats.map((s) => !s.left && s.userId).filter(Boolean));
+      const { winner } = room.match.result;
+      recordMatch({
+        game: room.size === 4 ? 'hokm4' : 'hokm',
+        seats: room.seats.map(({ userId, isBot }, p) => ({ userId: isBot ? null : userId, side: p % 2, won: p % 2 === winner })),
+      });
     }
     schedule(room, delayMs, budget);
     const reseated = events.some((e) => e.t === 'mate') && room.chat.length > 0;

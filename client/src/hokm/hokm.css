@@ -135,7 +135,35 @@
 
 .hk-lobby input::placeholder { color: var(--hk-hint); }
 
-.hk-open h2 { font: 800 1.3rem 'Bricolage Grotesque', system-ui, sans-serif; text-align: center; }
+.hk-heading { font: 800 1.3rem 'Bricolage Grotesque', system-ui, sans-serif; }
+.hk-columns, .hk-column { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 16px; }
+.hk-card { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--hk-line); border-radius: 20px; background: rgb(var(--hk-deep) / 0.42); }
+.hk-card > .hk-note { text-align: start; }
+.hk-go { display: grid; gap: 10px; }
+.hk-more { width: 100%; display: flex; flex-direction: column; align-items: center; }
+
+@media (max-width: 440px) {
+  .hk-card { padding: 14px; }
+  .hk-card .hk-targets { gap: 6px; }
+}
+
+@media (min-width: 860px) {
+  .hk-wide { gap: 22px; }
+  .hk-wide .hk-title { width: min(1080px, 100%); display: flex; align-items: center; gap: 14px; text-align: start; }
+  .hk-wide .hk-title .hk-note { text-align: start; }
+  .hk-lobby.hk-wide .hk-title h1 span { display: inline; font-size: 0.8em; }
+  .hk-wide .hk-fan { flex-shrink: 0; width: 214px; margin: 0; }
+  .hk-wide .hk-fan-card { left: 68px; }
+  .hk-columns { max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+  .hk-column { max-width: none; gap: 20px; }
+  .hk-column .hk-card { padding: 24px; }
+  .hk-go { grid-template-columns: 1fr 1fr; }
+  .hk-wide .hk-more { max-width: 1080px; flex-flow: row wrap; align-items: flex-start; gap: 4px 34px; padding-top: 6px; border-top: 1px solid var(--hk-line); }
+  .hk-wide .hk-how { width: auto; max-width: none; }
+  .hk-wide .hk-how[open] { order: 1; flex-basis: 100%; max-width: 70ch; }
+  .hk-wide .hk-how summary { justify-content: flex-start; }
+}
+
 .hk-rooms { display: flex; flex-direction: column; gap: 8px; list-style: none; }
 .hk-rooms li { display: flex; align-items: center; gap: 10px; padding-block: 8px; padding-inline: 14px 8px; border-radius: 14px; background: rgb(var(--hk-deep) / 0.55); }
 .hk-rooms span { flex: 1; min-width: 0; }

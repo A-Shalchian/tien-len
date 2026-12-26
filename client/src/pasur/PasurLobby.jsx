@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { getMe } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
-import SiteFooter from '../components/SiteFooter.jsx';
 import SuitIcon from '../hokm/SuitIcon.jsx';
 import { unlockSound } from '../hokm/sound.js';
 import { savedDeck } from '../hokm/prefs.js';
 import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
+import LobbyLayout from '../table/LobbyLayout.jsx';
 import Switch from '../table/Switch.jsx';
 import { TARGETS } from './rules.js';
 
@@ -180,7 +180,7 @@ export default function PasurLobby({ socket, online, invite, waiting, error, onL
     );
   } else {
     panel = (
-      <div className="hk-panel">
+      <section className="hk-card hk-play">
         {nameField}
         <fieldset className="hk-field hk-targets">
           <legend className="hk-label">{t('Players')}</legend>
@@ -196,8 +196,10 @@ export default function PasurLobby({ socket, online, invite, waiting, error, onL
         </fieldset>
         <Switch on={surLimit} title={t('No surs from 50 points')} note={t('A side with 50 or more gets no points for a sur')} onToggle={() => setSurLimit(!surLimit)} />
         <Switch on={isPublic} title={t('Open table')} note={t('Anyone can join from the list')} onToggle={() => setIsPublic(!isPublic)} />
-        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{players > 2 ? t('Play with friends') : t('Play a friend')}</button>
-        <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{players > 2 ? t('Play with {n} bots', { n: players - 1 }) : t('Play the bot')}</button>
+        <div className="hk-go">
+          <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{players > 2 ? t('Play with friends') : t('Play a friend')}</button>
+          <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{players > 2 ? t('Play with {n} bots', { n: players - 1 }) : t('Play the bot')}</button>
+        </div>
         <form
           className="hk-join"
           onSubmit={(e) => {
@@ -216,42 +218,40 @@ export default function PasurLobby({ socket, online, invite, waiting, error, onL
           />
           <button type="submit" className="hk-btn" disabled={!online || code.trim().length < 4}>{t('Join')}</button>
         </form>
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="hk-lobby ps-lobby">
-      <header className="hk-title">
-        <Fan />
-        <h1>{t('Pasur')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">پاسور</span></>}</h1>
-        <p className="hk-note">{t('The Persian game of making 11, for 2, 3 or 4 players. Also called Chahar Barg or Haft Khaj.')}</p>
-      </header>
-      {error && <p className="hk-error" role="alert">{error}</p>}
-      {!online && <p className="hk-note" role="status">{t('Connecting...')}</p>}
-      {panel}
-      {!waiting && !invite && (
-        <section className="hk-panel hk-open">
-          <h2>{t('Open tables')}</h2>
-          <OpenTables
-            tables={openTables}
-            online={online}
-            detailsOf={(table) => [
-              t('{players}/{max} players', { players: table.players, max: table.size }),
-              table.size === 4 && t('2 vs 2'),
-              t('First to {n}', { n: table.target }),
-            ]}
-            onJoin={(tableCode) => send('join', { code: tableCode })}
-          />
-        </section>
+    <LobbyLayout
+      className="ps-lobby"
+      fan={<Fan />}
+      title={<>{t('Pasur')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">پاسور</span></>}</>}
+      text={t('The Persian game of making 11, for 2, 3 or 4 players. Also called Chahar Barg or Haft Khaj.')}
+      error={error}
+      online={online}
+      open={!waiting && !invite}
+      game="pasur"
+      play={panel}
+      tables={(
+        <OpenTables
+          tables={openTables}
+          online={online}
+          detailsOf={(table) => [
+            t('{players}/{max} players', { players: table.players, max: table.size }),
+            table.size === 4 && t('2 vs 2'),
+            t('First to {n}', { n: table.target }),
+          ]}
+          onJoin={(tableCode) => send('join', { code: tableCode })}
+        />
       )}
-      <details className="hk-how">
-        <summary>{t('How to play')}</summary>
-        <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
-      </details>
-      {!waiting && <a className="hk-rules-link" href={href('/pasur/rules')}>{t('Full Pasur rules')}</a>}
-      {!waiting && <a className="hk-rules-link" href={href('/tv')}>{t('Watch on a TV')}</a>}
-      {!waiting && <SiteFooter />}
-    </div>
+      how={(
+        <details className="hk-how">
+          <summary>{t('How to play')}</summary>
+          <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+        </details>
+      )}
+      links={[[href('/pasur/rules'), t('Full Pasur rules')], [href('/tv'), t('Watch on a TV')]]}
+    />
   );
 }

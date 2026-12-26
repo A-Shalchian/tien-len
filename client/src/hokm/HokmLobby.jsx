@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { getMe } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
-import SiteFooter from '../components/SiteFooter.jsx';
 import SuitIcon from './SuitIcon.jsx';
 import { unlockSound } from './sound.js';
 import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
 import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
+import LobbyLayout from '../table/LobbyLayout.jsx';
 import Switch from '../table/Switch.jsx';
 import { savedDeck, savedChaos, saveChaos, savedTeams, saveTeams } from './prefs.js';
 
@@ -191,7 +191,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
     );
   } else {
     panel = (
-      <div className="hk-panel">
+      <section className="hk-card hk-play">
         {nameField}
         <fieldset className="hk-field hk-targets">
           <legend className="hk-label">{t('Players')}</legend>
@@ -208,8 +208,10 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
           <Switch on={chaos} title={t('Chaos mode')} note={t('Pick 2 modifiers before every hand')} onToggle={toggleChaos} />
         )}
         <Switch on={isPublic} title={t('Open table')} note={t('Anyone can join from the list')} onToggle={() => setIsPublic(!isPublic)} />
-        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{teams ? t('Play with friends') : t('Play a friend')}</button>
-        <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{teams ? t('Play with 3 bots') : t('Play the bot')}</button>
+        <div className="hk-go">
+          <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{teams ? t('Play with friends') : t('Play a friend')}</button>
+          <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{teams ? t('Play with 3 bots') : t('Play the bot')}</button>
+        </div>
         <form
           className="hk-join"
           onSubmit={(e) => {
@@ -228,52 +230,49 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
           />
           <button type="submit" className="hk-btn" disabled={!online || code.trim().length < 4}>{t('Join')}</button>
         </form>
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="hk-lobby">
-      <header className="hk-title">
-        <Fan />
-        <h1>{t('Hokm')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">حکم</span></>}</h1>
-        <p className="hk-note">{t('The Persian trump card game, 1 vs 1 or 2 vs 2. Also called Court Piece or Rang.')}</p>
-      </header>
-      {error && <p className="hk-error" role="alert">{error}</p>}
-      {!online && <p className="hk-note" role="status">{t('Connecting...')}</p>}
-      {panel}
-      {!waiting && !invite && (
-        <section className="hk-panel hk-open">
-          <h2>{t('Open tables')}</h2>
-          <OpenTables
-            tables={openTables}
-            online={online}
-            detailsOf={(table) => [
-              t('{players}/{max} players', { players: table.players, max: table.size }),
-              table.size === 4 ? t('2 vs 2') : t('1 vs 1'),
-              t('First to {n}', { n: table.target }),
-              table.chaos && t('Chaos mode'),
-            ]}
-            onJoin={(tableCode) => send('join', { code: tableCode })}
-          />
-        </section>
+    <LobbyLayout
+      fan={<Fan />}
+      title={<>{t('Hokm')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">حکم</span></>}</>}
+      text={t('The Persian trump card game, 1 vs 1 or 2 vs 2. Also called Court Piece or Rang.')}
+      error={error}
+      online={online}
+      open={!waiting && !invite}
+      game={teams ? 'hokm4' : 'hokm'}
+      play={panel}
+      tables={(
+        <OpenTables
+          tables={openTables}
+          online={online}
+          detailsOf={(table) => [
+            t('{players}/{max} players', { players: table.players, max: table.size }),
+            table.size === 4 ? t('2 vs 2') : t('1 vs 1'),
+            t('First to {n}', { n: table.target }),
+            table.chaos && t('Chaos mode'),
+          ]}
+          onJoin={(tableCode) => send('join', { code: tableCode })}
+        />
       )}
-      <details className="hk-how">
-        <summary>{t('How to play')}</summary>
-        <h2>{t('1 vs 1')}</h2>
-        <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
-        <h2>{t('2 vs 2')}</h2>
-        <ol>{TEAM_HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
-        <p>{t('Chaos mode: before hokm is named, you get 4 random modifiers and pick 2. Use each one once, on your turn, before you move.')}</p>
-        <ul>
-          {Object.keys(ABILITY_NAMES).map((id) => (
-            <li key={id}><AbilityIcon id={id} /><span><b>{t(ABILITY_NAMES[id])}.</b> {t(ABILITY_NOTES[id])}</span></li>
-          ))}
-        </ul>
-      </details>
-      {!waiting && <a className="hk-rules-link" href={href('/hokm/rules')}>{t('Full Hokm rules')}</a>}
-      {!waiting && <a className="hk-rules-link" href={href('/tv')}>{t('Watch on a TV')}</a>}
-      {!waiting && <SiteFooter />}
-    </div>
+      how={(
+        <details className="hk-how">
+          <summary>{t('How to play')}</summary>
+          <h2>{t('1 vs 1')}</h2>
+          <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+          <h2>{t('2 vs 2')}</h2>
+          <ol>{TEAM_HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+          <p>{t('Chaos mode: before hokm is named, you get 4 random modifiers and pick 2. Use each one once, on your turn, before you move.')}</p>
+          <ul>
+            {Object.keys(ABILITY_NAMES).map((id) => (
+              <li key={id}><AbilityIcon id={id} /><span><b>{t(ABILITY_NAMES[id])}.</b> {t(ABILITY_NOTES[id])}</span></li>
+            ))}
+          </ul>
+        </details>
+      )}
+      links={[[href('/hokm/rules'), t('Full Hokm rules')], [href('/tv'), t('Watch on a TV')]]}
+    />
   );
 }

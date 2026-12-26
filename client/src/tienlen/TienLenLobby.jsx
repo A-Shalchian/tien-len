@@ -3,10 +3,10 @@ import { getMe, signIn } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
 import ConsentGate from '../pages/ConsentGate.jsx';
 import Leaders from './Leaders.jsx';
-import SiteFooter from '../components/SiteFooter.jsx';
 import SuitIcon from '../hokm/SuitIcon.jsx';
 import { unlockSound } from '../hokm/sound.js';
 import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
+import LobbyLayout from '../table/LobbyLayout.jsx';
 import Switch from '../table/Switch.jsx';
 import { saveName, savePlayers, savedCloth, savedDeck, savedName, savedPlayers } from './prefs.js';
 
@@ -115,7 +115,7 @@ function Searching({ queue, stake, players, onCancel }) {
   const here = queue?.position ?? 0;
   return (
     <div className="hk-panel hk-waiting">
-      <h2 className="tl-heading">{t('Finding Match')}</h2>
+      <h2 className="hk-heading">{t('Finding Match')}</h2>
       <div className="tl-seeking" role="img" aria-label={t('{position} / {needed} players', { position: here, needed })}>
         {Array.from({ length: needed }, (_, i) => <i key={i} className={i < here ? 'tl-found' : ''} style={{ '--at': i }} />)}
       </div>
@@ -270,13 +270,15 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
     );
   } else {
     body = (
-      <div className="tl-panels">
-        <section className="hk-panel tl-card">
+      <>
+        <section className="hk-card hk-play">
           {nameField}
           <Choice legend={t('Players')} options={[2, 3, 4]} value={players} onPick={pickPlayers} />
           <Choice legend={t('Practice chips per point')} options={ROOM_STAKES} value={stake} onPick={setStake} />
-          <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{t('Play with friends')}</button>
-          <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{t('Play with bots')}</button>
+          <div className="hk-go">
+            <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{t('Play with friends')}</button>
+            <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{t('Play with bots')}</button>
+          </div>
           <Switch on={isPublic} title={t('Open table')} note={t('Anyone can join from the list')} onToggle={() => setIsPublic(!isPublic)} />
           <form
             className="hk-join"
@@ -297,28 +299,18 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
             <button type="submit" className="hk-btn" disabled={!online || code.trim().length < 4}>{t('Join')}</button>
           </form>
         </section>
-        <div className="hk-panel tl-side">
-          <section className="tl-card">
-            <h2 className="tl-heading">{t('Quick Match')}</h2>
-            {quickMatch()}
-          </section>
-          <section className="tl-card">
-            <h2 className="tl-heading">{t('Open tables')}</h2>
-            <OpenTables
-              tables={openRooms}
-              online={online}
-              detailsOf={(r) => [t('{players}/{max} players', { players: r.players, max: r.maxPlayers }), t('{stake} per point', { stake: r.stake })]}
-              onJoin={join}
-            />
-          </section>
-        </div>
-      </div>
+        <section className="hk-card">
+          <h2 className="hk-heading">{t('Quick Match')}</h2>
+          {quickMatch()}
+        </section>
+      </>
     );
   }
 
   return (
-    <div className="hk-lobby tl-lobby">
-      <header className="hk-title">
+    <LobbyLayout
+      className="tl-lobby"
+      fan={(
         <div className="hk-fan" aria-hidden="true">
           {FAN.map(([rank, suit]) => (
             <div key={rank} className="hk-fan-card">
@@ -327,25 +319,37 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
             </div>
           ))}
         </div>
-        <h1>{t('Tiến Lên')}</h1>
-        <p className="hk-note">{t('The Vietnamese card game, for 2 to 4 players. Also called Thirteen.')}</p>
-      </header>
-      {error && <p className="hk-error" role="alert">{error}</p>}
-      {!online && <p className="hk-note" role="status">{t('Connecting...')}</p>}
-      {body}
-      <details className="hk-how">
-        <summary>{t('How to play')}</summary>
-        <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
-      </details>
-      <details className="hk-how">
-        <summary>{t('How chips work')}</summary>
-        <dl className="tl-rules">{CHIP_RULES.map(([label, text]) => <div key={label}><dt>{t(label)}</dt><dd>{t(text)}</dd></div>)}</dl>
-        <p>{t('With friends or bots, everyone starts with 1,000 practice chips. At 0 you buy back in. Your account chips never change.')}</p>
-      </details>
-      {browsing && <Leaders />}
-      {browsing && <a className="hk-rules-link" href={href('/rules')}>{t('Full Tiến Lên rules')}</a>}
-      {browsing && <a className="hk-rules-link" href={href('/tv')}>{t('Watch on a TV')}</a>}
-      {browsing && <SiteFooter />}
-    </div>
+      )}
+      title={t('Tiến Lên')}
+      text={t('The Vietnamese card game, for 2 to 4 players. Also called Thirteen.')}
+      error={error}
+      online={online}
+      open={browsing}
+      game="tienlen"
+      play={body}
+      tables={(
+        <OpenTables
+          tables={openRooms}
+          online={online}
+          detailsOf={(r) => [t('{players}/{max} players', { players: r.players, max: r.maxPlayers }), t('{stake} per point', { stake: r.stake })]}
+          onJoin={join}
+        />
+      )}
+      how={(
+        <>
+          <details className="hk-how">
+            <summary>{t('How to play')}</summary>
+            <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+          </details>
+          <details className="hk-how">
+            <summary>{t('How chips work')}</summary>
+            <dl className="tl-rules">{CHIP_RULES.map(([label, text]) => <div key={label}><dt>{t(label)}</dt><dd>{t(text)}</dd></div>)}</dl>
+            <p>{t('With friends or bots, everyone starts with 1,000 practice chips. At 0 you buy back in. Your account chips never change.')}</p>
+          </details>
+          {browsing && <Leaders />}
+        </>
+      )}
+      links={[[href('/rules'), t('Full Tiến Lên rules')], [href('/tv'), t('Watch on a TV')]]}
+    />
   );
 }

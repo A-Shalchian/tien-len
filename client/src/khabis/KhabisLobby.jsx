@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { getMe } from '../utils/api.js';
 import { useLang } from '../i18n/index.jsx';
-import SiteFooter from '../components/SiteFooter.jsx';
 import SuitIcon from '../hokm/SuitIcon.jsx';
 import { unlockSound } from '../hokm/sound.js';
 import { savedDeck } from '../hokm/prefs.js';
 import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
+import LobbyLayout from '../table/LobbyLayout.jsx';
 import Switch from '../table/Switch.jsx';
 import { CHOICES, DEFAULTS, SEAT_CHOICES, cleanOptions } from './options.js';
 import { CARD_TEXTS, OPTION_TEXTS, PLUS_TEXT, cardText, endText, howTo, isPlus, nameText } from './texts.js';
@@ -162,7 +162,7 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
     );
   } else {
     panel = (
-      <div className="hk-panel">
+      <section className="hk-card hk-play">
         {nameField}
         <fieldset className="hk-field hk-targets kb-seats">
           <legend className="hk-label">{t('Players')}</legend>
@@ -175,8 +175,10 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
           {HOUSE.map((option) => <Choice key={option} name={option} options={options} onPick={pickOptions} />)}
         </details>
         <Switch on={isPublic} title={t('Open table')} note={t('Anyone can join from the list')} onToggle={() => setIsPublic(!isPublic)} />
-        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{t('Play with friends')}</button>
-        <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{size === 2 ? t('Play the bot') : t('Play with {n} bots', { n: size - 1 })}</button>
+        <div className="hk-go">
+          <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{t('Play with friends')}</button>
+          <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{size === 2 ? t('Play the bot') : t('Play with {n} bots', { n: size - 1 })}</button>
+        </div>
         <form
           className="hk-join"
           onSubmit={(e) => {
@@ -195,41 +197,39 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
           />
           <button type="submit" className="hk-btn" disabled={!online || code.trim().length < 4}>{t('Join')}</button>
         </form>
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="hk-lobby kb-lobby">
-      <header className="hk-title">
-        <Fan />
-        <h1>{t('7 Khabis')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">هفت خبیث</span></>}</h1>
-        <p className="hk-note">{t('The Persian card game for groups. Match the suit or the number, and watch out for the 7s. 2 to 6 players.')}</p>
-      </header>
-      {error && <p className="hk-error" role="alert">{error}</p>}
-      {!online && <p className="hk-note" role="status">{t('Connecting...')}</p>}
-      {panel}
-      {!waiting && !invite && (
-        <section className="hk-panel hk-open">
-          <h2>{t('Open tables')}</h2>
-          <OpenTables
-            tables={openTables}
-            online={online}
-            tagOf={(table) => nameText(t, table.options)}
-            detailsOf={(table) => [t('{players}/{max} players', { players: table.players, max: table.size }), endText(t, table.options), ...changedTexts(t, table.options)]}
-            onJoin={(tableCode) => send('join', { code: tableCode })}
-          />
-        </section>
+    <LobbyLayout
+      className="kb-lobby"
+      fan={<Fan />}
+      title={<>{t('7 Khabis')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">هفت خبیث</span></>}</>}
+      text={t('The Persian card game for groups. Match the suit or the number, and watch out for the 7s. 2 to 6 players.')}
+      error={error}
+      online={online}
+      open={!waiting && !invite}
+      game="khabis"
+      play={panel}
+      tables={(
+        <OpenTables
+          tables={openTables}
+          online={online}
+          tagOf={(table) => nameText(t, table.options)}
+          detailsOf={(table) => [t('{players}/{max} players', { players: table.players, max: table.size }), endText(t, table.options), ...changedTexts(t, table.options)]}
+          onJoin={(tableCode) => send('join', { code: tableCode })}
+        />
       )}
-      <details className="hk-how">
-        <summary>{t('How to play')}</summary>
-        <ol>{howTo(waiting?.options ?? options).map((line) => <li key={line}>{t(line)}</li>)}</ol>
-        <h2>{t('Special cards')}</h2>
-        <ul className="kb-cards">{CARD_TEXTS.map(([rank]) => <li key={rank}><b>{rank}</b><span>{t(cardText(rank, waiting?.options ?? options))}</span></li>)}</ul>
-      </details>
-      {!waiting && <a className="hk-rules-link" href={href('/khabis/rules')}>{t('Full 7 Khabis rules')}</a>}
-      {!waiting && <a className="hk-rules-link" href={href('/tv')}>{t('Watch on a TV')}</a>}
-      {!waiting && <SiteFooter />}
-    </div>
+      how={(
+        <details className="hk-how">
+          <summary>{t('How to play')}</summary>
+          <ol>{howTo(waiting?.options ?? options).map((line) => <li key={line}>{t(line)}</li>)}</ol>
+          <h2>{t('Special cards')}</h2>
+          <ul className="kb-cards">{CARD_TEXTS.map(([rank]) => <li key={rank}><b>{rank}</b><span>{t(cardText(rank, waiting?.options ?? options))}</span></li>)}</ul>
+        </details>
+      )}
+      links={[[href('/khabis/rules'), t('Full 7 Khabis rules')], [href('/tv'), t('Watch on a TV')]]}
+    />
   );
 }

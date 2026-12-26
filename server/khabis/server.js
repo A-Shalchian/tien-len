@@ -5,13 +5,13 @@ import { clientIp, SLOW_DOWN } from '../security.js';
 import { count } from '../stats.js';
 import { CHAT_TOO_FAST, createAnnouncer, NO_PAUSES_LEFT, OPEN_PAUSES, OPEN_PAUSE_MS, pickListed } from '../open-tables.js';
 import { createScreens } from '../screens.js';
-import { animationMs, CALL_GRACE_MS, MISSES_ALLOWED, NEXT_HAND_MS, RESET_VOTE_MS, RESUME_MS, TURN_MS } from '../../client/src/khabis/timing.js';
+import { animationMs, CALL_SAFE_MS, CATCH_MS, MISSES_ALLOWED, NEXT_HAND_MS, RESET_VOTE_MS, RESUME_MS, TURN_MS } from '../../client/src/khabis/timing.js';
 import { cleanOptions, isSeats } from '../../client/src/khabis/options.js';
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
 import { EMOJIS } from '../../client/src/hokm/emojis.js';
 import { CHAT_KEPT, cleanChat } from '../../client/src/hokm/chat.js';
 import { CORE_EMOTE_IDS } from '../../client/src/utils/emotes.js';
-import { act, call, catchOut, createMatch, eventFor, restoreMatch, startHand, startMatch, viewFor, WATCHER } from './engine.js';
+import { act, call, catchOut, createMatch, eventFor, letGo, restoreMatch, startHand, startMatch, viewFor, WATCHER } from './engine.js';
 import { botAction } from './bot.js';
 
 const MAX_ROOMS = 300;
@@ -23,6 +23,8 @@ const SHOWN_TO_WATCHERS = ['seats', 'paused', 'resumed', 'agreed', 'deck', 'emot
 const EMOTE_COOLDOWN_MS = 800;
 const DECK_COOLDOWN_MS = 1000;
 const ASK_AGAIN_MS = 30000;
+const BACK_MS = 600;
+const HELD_MS = 3600000;
 const PAUSED = 'The game is paused';
 const ASKED_TOO_SOON = 'Wait a little before you ask again.';
 const NOBODY_TO_ASK = 'The others are away.';
@@ -54,12 +56,13 @@ export function createKhabisServer(io, deps = {}) {
   const resetVoteMs = deps.resetVoteMs ?? RESET_VOTE_MS;
   const askAgainMs = deps.askAgainMs ?? ASK_AGAIN_MS;
   const openPauseMs = deps.openPauseMs ?? OPEN_PAUSE_MS;
-  const callGraceMs = deps.callGraceMs ?? CALL_GRACE_MS;
+  const callSafeMs = deps.callSafeMs ?? CALL_SAFE_MS;
+  const catchMs = deps.catchMs ?? CATCH_MS;
   const botThinkMs = deps.botThinkMs ?? (() => 700 + Math.random() * 900);
-  const botCallMs = deps.botCallMs ?? (() => 500 + Math.random() * 1300);
-  const botCatchMs = deps.botCatchMs ?? (() => 1500 + Math.random() * 4500);
-  const botCallChance = deps.botCallChance ?? 0.88;
-  const botCatchChance = deps.botCatchChance ?? 0.6;
+  const botCallMs = deps.botCallMs ?? (() => 400 + Math.random() * 1300);
+  const botCatchMs = deps.botCatchMs ?? (() => 600 + Math.random() * 2000);
+  const botCallChance = deps.botCallChance ?? 0.85;
+  const botCatchChance = deps.botCatchChance ?? 0.55;
   const botTakeoverMs = deps.botTakeoverMs ?? 30000;
   const emptyRoomMs = deps.emptyRoomMs ?? 120000;
   const pausedRoomMs = deps.pausedRoomMs ?? 1800000;
@@ -140,8 +143,8 @@ export function createKhabisServer(io, deps = {}) {
     holding: false,
     chat: [],
     tvOff: false,
-    catchable: new Map(),
-    callTimers: new Set(),
+    calls: new Map(),
+    callTimer: null,
   });
 
   const seatInfo = (room) => room.seats.map((s) => ({ name: s.name, isBot: s.isBot, away: !s.isBot && !isHere(s), idle: s.idle, ready: s.ready }));
@@ -153,7 +156,11 @@ export function createKhabisServer(io, deps = {}) {
   }
 
   const clock = (room) => ({ msLeft: room.deadline ? Math.max(0, room.deadline - Date.now()) : null, budget: room.budget });
-  const catchTimes = (room) => room.match.silent.map((p) => ({ p, msLeft: Math.max(0, (room.catchable.get(p) ?? 0) - Date.now()) }));
+  const nowAt = (room) => room.frozen?.at ?? Date.now();
+  const callTimes = (room) => room.match.silent.map((p) => {
+    const { safe, held } = room.calls.get(p);
+    return { p, msLeft: held ? HELD_MS : Math.max(0, safe - nowAt(room)) };
+  });
 
   function payload(room, p, events) {
     return {
@@ -163,7 +170,7 @@ export function createKhabisServer(io, deps = {}) {
       events: events.map((e) => eventFor(e, p)),
       deck: room.deck,
       paused: pauseInfo(room),
-      calls: catchTimes(room),
+      calls: callTimes(room),
       ...clock(room),
       tv: screens.info(room),
     };
@@ -188,14 +195,8 @@ export function createKhabisServer(io, deps = {}) {
   const tellSeats = (room) => broadcast(room, 'seats', { seats: seatInfo(room) });
   const tellTv = (room) => broadcast(room, 'tv', screens.info(room));
 
-  function clearCalls(room) {
-    room.callTimers.forEach(clearTimeout);
-    room.callTimers.clear();
-  }
-
   function closeRoom(room, reason) {
-    for (const timer of [room.timer, room.emptyTimer, room.holdTimer, room.pauseTimer]) clearTimeout(timer);
-    clearCalls(room);
+    for (const timer of [room.timer, room.emptyTimer, room.holdTimer, room.pauseTimer, room.callTimer]) clearTimeout(timer);
     for (const seat of room.seats) {
       clearTimeout(seat.awayTimer);
       if (reason) emitTo(seat, 'closed', { reason });
@@ -211,44 +212,91 @@ export function createKhabisServer(io, deps = {}) {
     screens.send(room, 'watch', () => watchPayload(room, events));
   }
 
-  function callLater(room, p, ms, fn) {
-    const timer = later('last card', () => {
-      room.callTimers.delete(timer);
-      if (!rooms.has(room.code) || !room.match.silent.includes(p)) return;
-      if (room.paused || room.holding) callLater(room, p, 1000, fn);
-      else fn();
-    }, ms);
-    room.callTimers.add(timer);
+  const callers = (room, p) => room.seats.filter((s, q) => q !== p && !s.isBot && !s.left && !s.autoplay && !room.match.out.includes(q));
+  const nobodyToCatch = (room, p) => callers(room, p).length > 0 && !callers(room, p).some(isHere);
+
+  function openCall(room, p, delayMs) {
+    const seat = room.seats[p];
+    const opens = nowAt(room) + delayMs;
+    const safe = opens + callSafeMs;
+    const botCalls = plays(seat) && Math.random() < botCallChance;
+    room.calls.set(p, {
+      opens,
+      safe,
+      until: safe + catchMs,
+      moved: false,
+      held: !plays(seat) && !isHere(seat),
+      rejoined: false,
+      alone: nobodyToCatch(room, p),
+      botCall: botCalls ? opens + botCallMs() : null,
+      botCatch: !botCalls && Math.random() < botCatchChance ? safe + botCatchMs() : null,
+    });
+  }
+
+  function reopenCall(room, p) {
+    const { moved } = room.calls.get(p);
+    openCall(room, p, BACK_MS);
+    Object.assign(room.calls.get(p), { moved, held: false, rejoined: true });
+    armCalls(room);
+    broadcast(room, 'calls', { calls: callTimes(room) });
+  }
+
+  const canClose = (room, p, call) => call.moved && !nobodyToCatch(room, p);
+
+  function armCalls(room) {
+    clearTimeout(room.callTimer);
+    if (room.frozen) return;
+    const due = [...room.calls].filter(([, c]) => !c.held)
+      .flatMap(([p, c]) => [c.botCall, c.botCatch, canClose(room, p, c) ? c.until : null]).filter((at) => at !== null);
+    if (due.length > 0) room.callTimer = later('last card', () => runCalls(room), Math.max(1, Math.min(...due) - Date.now()));
+  }
+
+  function runCalls(room) {
+    if (!rooms.has(room.code) || room.frozen) return;
+    const now = Date.now();
+    for (const [p, c] of [...room.calls]) {
+      if (c.held || !room.match.silent.includes(p)) continue;
+      if (c.botCall !== null && c.botCall <= now) {
+        c.botCall = null;
+        aside(room, call(room.match, p));
+      } else if (c.botCatch !== null && c.botCatch <= now) {
+        c.botCatch = null;
+        const bots = [...room.seats.keys()].filter((q) => q !== p && room.seats[q].isBot && !room.match.out.includes(q));
+        if (bots.length > 0) aside(room, catchOut(room.match, pick(bots), p));
+      } else if (canClose(room, p, c) && c.until <= now) aside(room, letGo(room.match, p));
+    }
+    armCalls(room);
+  }
+
+  function afterMove(room) {
+    const events = [];
+    for (const [p, c] of room.calls) {
+      if (!room.match.silent.includes(p)) continue;
+      c.moved = true;
+      if (!c.held && canClose(room, p, c) && c.until <= Date.now()) events.push(...letGo(room.match, p).events);
+    }
+    return events;
   }
 
   function watchCalls(room, delayMs) {
     const { silent } = room.match;
-    for (const p of room.catchable.keys()) if (!silent.includes(p)) room.catchable.delete(p);
-    for (const p of silent) {
-      if (room.catchable.has(p)) continue;
-      room.catchable.set(p, Date.now() + delayMs + callGraceMs);
-      if (plays(room.seats[p]) && Math.random() < botCallChance) {
-        callLater(room, p, delayMs + botCallMs(), () => aside(room, call(room.match, p)));
-      } else if (Math.random() < botCatchChance) {
-        callLater(room, p, delayMs + callGraceMs + botCatchMs(), () => {
-          const bots = [...room.seats.keys()].filter((q) => q !== p && room.seats[q].isBot && !room.match.out.includes(q));
-          if (bots.length > 0) aside(room, catchOut(room.match, pick(bots), p));
-        });
-      }
-    }
+    for (const p of room.calls.keys()) if (!silent.includes(p)) room.calls.delete(p);
+    for (const p of silent) if (!room.calls.has(p)) openCall(room, p, delayMs);
+    armCalls(room);
   }
 
   function push(room, events) {
     const delayMs = animation(events);
     if (events.some((e) => e.t === 'hand' && e.matchOver)) count(`khabis:${room.size}`);
     schedule(room, delayMs);
-    if (events[0]?.t === 'shuffle') {
-      clearCalls(room);
-      room.catchable.clear();
-    }
+    if (events[0]?.t === 'shuffle') room.calls.clear();
     watchCalls(room, delayMs);
     send(room, events);
     botReact(room, events, delayMs);
+  }
+
+  function shiftCall(c, ms) {
+    for (const name of ['opens', 'safe', 'until', 'botCall', 'botCatch']) if (c[name] !== null) c[name] += ms;
   }
 
   function aside(room, { events, error }) {
@@ -256,6 +304,7 @@ export function createKhabisServer(io, deps = {}) {
     const delayMs = animation(events);
     if (room.deadline) room.deadline += delayMs;
     if (room.pending) arm(room, room.pending.task, Math.max(0, room.pending.at - Date.now()) + delayMs);
+    for (const c of room.calls.values()) if (c.opens > Date.now()) shiftCall(c, delayMs);
     watchCalls(room, delayMs);
     send(room, events);
     return null;
@@ -279,8 +328,10 @@ export function createKhabisServer(io, deps = {}) {
 
   function freeze(room) {
     clearTimeout(room.timer);
+    clearTimeout(room.callTimer);
     const now = Date.now();
     room.frozen = {
+      at: nowAt(room),
       pending: room.pending && { task: room.pending.task, left: Math.max(0, room.pending.at - now) },
       deadline: room.deadline && Math.max(0, room.deadline - now),
     };
@@ -289,14 +340,16 @@ export function createKhabisServer(io, deps = {}) {
   }
 
   function unpause(room) {
-    const { pending, deadline } = room.frozen;
+    const { at, pending, deadline } = room.frozen;
     clearTimeout(room.pauseTimer);
     clearTimeout(room.holdTimer);
     if (room.paused?.vote) room.seats[room.paused.by].askAgainAt = Date.now() + askAgainMs;
     Object.assign(room, { paused: null, holding: false, frozen: null });
     if (deadline !== null) room.deadline = Date.now() + deadline + resumeMs;
     if (pending) arm(room, pending.task, pending.left + resumeMs);
-    broadcast(room, 'resumed', { waitMs: resumeMs, ...clock(room) });
+    for (const c of room.calls.values()) shiftCall(c, Date.now() - at + resumeMs);
+    armCalls(room);
+    broadcast(room, 'resumed', { waitMs: resumeMs, ...clock(room), calls: callTimes(room) });
   }
 
   function schedule(room, delayMs) {
@@ -350,6 +403,7 @@ export function createKhabisServer(io, deps = {}) {
     const { events, error } = act(room.match, p, action);
     if (error) return error;
     if (auto) events[0].auto = true;
+    events.push(...afterMove(room));
     push(room, events);
     return null;
   }
@@ -450,6 +504,7 @@ export function createKhabisServer(io, deps = {}) {
       return;
     }
     if (room.paused?.vote) unpause(room);
+    if (!left) loseCaller(room, room.seats.indexOf(seat));
     if (left) {
       takeOver(room, seat);
       release(room);
@@ -458,9 +513,30 @@ export function createKhabisServer(io, deps = {}) {
     expireEmpty(room);
   }
 
+  function loseCaller(room, p) {
+    const own = room.calls.get(p);
+    if (own && !own.rejoined && nowAt(room) < own.safe) own.held = true;
+    for (const [q, c] of room.calls) if (q !== p && nobodyToCatch(room, q)) c.alone = true;
+    armCalls(room);
+  }
+
+  function regainCaller(room, p) {
+    for (const [q, c] of room.calls) {
+      if (q === p || !c.alone) continue;
+      c.alone = false;
+      c.until = Math.max(c.until, nowAt(room) + BACK_MS + catchMs);
+    }
+    if (room.calls.get(p)?.held) reopenCall(room, p);
+    else armCalls(room);
+  }
+
   function takeOver(room, seat) {
     const p = room.seats.indexOf(seat);
     seat.autoplay = true;
+    const own = room.calls.get(p);
+    if (own?.held) reopenCall(room, p);
+    else if (own) own.botCall ??= nowAt(room) + botCallMs();
+    armCalls(room);
     if (!handLive(room)) markReady(room, p);
     else if (room.match.turn === p) schedule(room, 0);
   }
@@ -530,6 +606,7 @@ export function createKhabisServer(io, deps = {}) {
       return;
     }
     const p = room.seats.indexOf(seat);
+    regainCaller(room, p);
     if (wasAuto && handLive(room) && room.match.turn === p) schedule(room, 0);
     emitTo(seat, 'update', { ...payload(room, p, []), chat: room.chat });
     tellSeats(room);
@@ -538,15 +615,17 @@ export function createKhabisServer(io, deps = {}) {
 
   function pack(room) {
     if (room.match && !room.frozen) freeze(room);
-    const { code, createdAt, size, options, isPublic, deck, match, budget, paused, frozen, chat, tvOff, openedFrom: from } = room;
+    const { code, createdAt, size, options, isPublic, deck, match, budget, paused, frozen, calls, chat, tvOff, openedFrom: from } = room;
+    const callsLeft = [...calls].map(([p, c]) => ({ p, opens: c.opens - frozen.at, safe: c.safe - frozen.at, until: c.until - frozen.at, moved: c.moved }));
     const seats = room.seats.map(({ name, key, tab, userId, isBot, left, autoplay, idle, missed, ready, pauses }) => ({ name, key, tab, userId, isBot, left, autoplay, idle, missed, ready, pauses }));
-    return { code, createdAt, size, options, isPublic, deck, match, budget, paused: paused?.until ? null : paused, frozen, chat, tvOff, openedFrom: from, seats };
+    return { code, createdAt, size, options, isPublic, deck, match, budget, paused: paused?.until ? null : paused, frozen, callsLeft, chat, tvOff, openedFrom: from, seats };
   }
 
-  function unpack(saved) {
+  function unpack({ callsLeft = [], ...saved }) {
     const room = {
       ...newRoom(),
       ...saved,
+      frozen: saved.frozen && { ...saved.frozen, at: Date.now() },
       code: screens.isTaken(saved.code) ? newCode() : saved.code,
       options: cleanOptions(saved.options),
       deck: isDeck(saved.deck) ? saved.deck : DEFAULT_DECK,
@@ -559,7 +638,13 @@ export function createKhabisServer(io, deps = {}) {
       expireWaiting(room);
       return;
     }
-    watchCalls(room, resumeMs);
+    watchCalls(room, 0);
+    for (const { p, opens, safe, until, moved } of callsLeft) {
+      const c = room.calls.get(p);
+      if (!c) continue;
+      const { at } = room.frozen;
+      Object.assign(c, { opens: at + opens, safe: at + safe, until: at + until, moved, held: c.held && safe > 0 });
+    }
     for (const seat of room.seats) if (!seat.isBot && !seat.left) expectBack(room, seat);
     expireEmpty(room);
   }
@@ -692,7 +777,7 @@ export function createKhabisServer(io, deps = {}) {
 
     catch: atTable((socket, { p: other }, room, p) => {
       if (room.paused || room.holding) return;
-      const early = room.match.silent.includes(other) && Date.now() < (room.catchable.get(other) ?? 0);
+      const early = room.match.silent.includes(other) && (room.calls.get(other).held || Date.now() < room.calls.get(other).safe);
       const error = early ? TOO_SOON : aside(room, catchOut(room.match, p, other));
       if (error) reject(socket, room, p, error);
     }),
@@ -867,7 +952,7 @@ export function createKhabisServer(io, deps = {}) {
     const open = [...rooms.values()];
     for (const room of open) {
       for (const timer of [room.emptyTimer, room.holdTimer, room.pauseTimer]) clearTimeout(timer);
-      clearCalls(room);
+      clearTimeout(room.callTimer);
       for (const seat of room.seats) clearTimeout(seat.awayTimer);
     }
     try {

@@ -17,7 +17,7 @@ function playAlong(socket) {
     }
   };
   socket.on('update', (data) => {
-    if (!['call', 'caught'].includes(data.events.at(-1)?.t)) move(data);
+    if (data.events.length === 0 || data.events.some((e) => !['call', 'caught', 'safe'].includes(e.t))) move(data);
   });
   socket.on('rejected', (data) => {
     if (data.error === 'You have a card you can play') move(data);
@@ -151,7 +151,7 @@ test('missing two turns puts a bot in the seat until the player is back', async 
 });
 
 test('a last card nobody named can be caught, but not right away', async () => {
-  const { url } = await listen({ callGraceMs: 150, botCallChance: 0, botCatchChance: 0 });
+  const { url } = await listen({ callSafeMs: 150, botCallChance: 0, botCatchChance: 0 });
   let caught = false;
   for (let round = 0; round < 10 && !caught; round++) {
     const people = await table(url, ['Ana', 'Ben']);
@@ -173,18 +173,18 @@ test('a last card nobody named can be caught, but not right away', async () => {
     other.emit('catch', { p });
     assert.equal((await until(other, 'rejected')).error, 'Give them a moment to say it.');
     await wait(170);
-    const seen = until(people[p], 'update', ({ events }) => events[0]?.t === 'caught');
+    const seen = until(people[p], 'update', ({ events }) => events.at(-1)?.t === 'caught');
     other.emit('catch', { p });
     const { view: after, events } = await seen;
     assert.equal(after.hand.length, 2);
-    assert.equal(events[0].cards.length, 1);
+    assert.equal(events.at(-1).cards.length, 1);
     caught = true;
   }
   assert.ok(caught);
 });
 
 test('saying last card in time ends the danger', async () => {
-  const { url } = await listen({ callGraceMs: 5000, botCallChance: 1 });
+  const { url } = await listen({ callSafeMs: 5000, botCallChance: 1 });
   const me = await client(url);
   playAlong(me);
   me.on('update', ({ view }) => { if (view.silent.includes(view.you)) me.emit('call'); });

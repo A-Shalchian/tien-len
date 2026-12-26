@@ -237,7 +237,7 @@ const PUBLIC_PAGES = {
     en: {
       name: '7 Khabis rules',
       title: '7 Khabis rules (هفت خبیث) | What every card does',
-      description: '7 Khabis (Haft Khabis) rules: what the 7, 2, 8, 10, ace and jack do, when to say "last card", how points are counted, and the house rules you can change.',
+      description: '7 Khabis (Haft Khabis) rules: what the 7, 2, 8, 10, ace and jack do, when to say "tak barg" (last card), how points are counted, and the house rules you can change.',
     },
     vi: {
       name: 'Luật 7 Khabis',
@@ -247,7 +247,7 @@ const PUBLIC_PAGES = {
     fa: {
       name: 'قوانین هفت خبیث',
       title: 'قوانین هفت خبیث | آموزش بازی و کار هر کارت',
-      description: 'آموزش بازی هفت خبیث: کارت ۷، ۲، ۸، ۱۰، آس و سرباز چه کار می‌کنند، کی باید تک کارت بگویی، امتیازها چطور حساب می‌شود و کدام قانون‌ها را می‌شود عوض کرد.',
+      description: 'آموزش بازی هفت خبیث: کارت ۷، ۲، ۸، ۱۰، آس و سرباز چه کار می‌کنند، کی باید تک برگ بگویی، امتیازها چطور حساب می‌شود و کدام قانون‌ها را می‌شود عوض کرد.',
     },
   },
   '/solitaire': {
@@ -758,7 +758,7 @@ function llmsTxt(origin) {
     link('Play Pasur', '/pasur', 'the Persian card game of making 11, for 2, 3 or 4 players, with friends or bots'),
     link('Pasur rules', '/pasur/rules', 'rules for 2, 3 and 4 players, how surs work and how points are counted'),
     link('Play 7 Khabis', '/khabis', 'the Persian card game for groups of 2 to 6, with friends or bots'),
-    link('7 Khabis rules', '/khabis/rules', 'what every card does, the last card call, points and house rules'),
+    link('7 Khabis rules', '/khabis/rules', 'what every card does, tak barg (the last card call), points and house rules'),
     link('Solitaire', '/solitaire', 'pick Klondike or FreeCell'),
     link('Play Klondike', '/solitaire/klondike', 'the classic solitaire with hidden cards, the same deal for everyone each day, with a leaderboard by time'),
     link('Klondike rules', '/solitaire/klondike/rules', 'how to move cards, how the deck works, and how the daily deal works'),

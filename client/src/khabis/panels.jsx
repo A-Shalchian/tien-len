@@ -1,11 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
 import SuitIcon from '../hokm/SuitIcon.jsx';
 import { SUITS, SUIT_NAMES } from '../hokm/cardArt.js';
-import { playSound } from '../hokm/sound.js';
+import { buzz, playSound } from '../hokm/sound.js';
 import { Timer, useSecondsLeft } from '../table/Timer.jsx';
 import { seatAt } from './stage.js';
 import { CARD_TEXTS, PLAIN_RANKS, cardText } from './texts.js';
+import { CALL_SAFE_MS } from './timing.js';
 import { othersIn, suitCounts } from './views.js';
 
 export function Plate({ p, seat, view, spot, clock, target, onPick }) {
@@ -70,6 +71,47 @@ export function CardList({ options, playing }) {
       </ul>
       <p className="hk-note"><span dir="ltr">{PLAIN_RANKS.join(' ')}</span>: {t('Nothing special.')}</p>
     </div>
+  );
+}
+
+export function TakBarg({ safeAt, onCall }) {
+  const { t } = useLang();
+  const [late, setLate] = useState(() => Date.now() >= safeAt);
+  const [gone] = useState(() => Math.max(0, CALL_SAFE_MS - Math.max(0, safeAt - Date.now())));
+
+  useEffect(() => {
+    playSound('kb_hurry');
+    buzz([90, 50, 90]);
+  }, []);
+
+  useEffect(() => {
+    const left = safeAt - Date.now();
+    setLate(left <= 0);
+    if (left <= 0) return undefined;
+    const timer = setTimeout(() => setLate(true), left);
+    return () => clearTimeout(timer);
+  }, [safeAt]);
+
+  return (
+    <button type="button" className={`kb-tak ${late ? 'kb-tak-late' : ''}`} onClick={onCall}>
+      <strong>{t('Tak barg!')}</strong>
+      <span>{late ? t('Quick, they can catch you now') : t('This is your last card. Tap now')}</span>
+      {!late && <i aria-hidden="true" style={{ '--gone': `${-gone}ms`, '--time': `${CALL_SAFE_MS}ms` }} />}
+    </button>
+  );
+}
+
+export function CatchButton({ name, onCatch }) {
+  const { t } = useLang();
+  useEffect(() => {
+    playSound('kb_chance');
+    buzz(70);
+  }, []);
+  return (
+    <button type="button" className="kb-tak kb-tak-catch" onClick={onCatch}>
+      <strong>{t('Catch {name}!', { name })}</strong>
+      <span>{t('Did not say "tak barg" on the last card')}</span>
+    </button>
   );
 }
 

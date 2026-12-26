@@ -30,6 +30,11 @@ addSounds(({ swish, tone, chord }) => ({
     chord(at, [784, 988, 1319], 0.08, { gain: 0.12, length: 0.35, type: 'triangle' });
     chord(at + 0.32, [1319, 1319], 0.12, { gain: 0.1, length: 0.16, type: 'triangle' });
   },
+  kb_hurry: (at) => {
+    chord(at, [988, 988, 1319], 0.09, { gain: 0.16, length: 0.14, type: 'square' });
+    for (const beat of [0.4, 0.75, 1.05, 1.3]) tone(at + beat, { freq: 1100, to: 900, length: 0.05, gain: 0.12 });
+  },
+  kb_chance: (at) => chord(at, [440, 554, 740], 0.07, { gain: 0.13, length: 0.24, type: 'sawtooth' }),
   kb_caught: (at) => {
     tone(at, { freq: 880, to: 220, length: 0.3, gain: 0.14, type: 'sawtooth' });
     tone(at + 0.3, { freq: 160, to: 55, length: 0.25, gain: 0.34 });

@@ -68,11 +68,13 @@ export default function KhabisRules() {
           ]} />
         </Section>
 
-        <Section title={t('What is the last card call?')}>
+        <Section title={t('What is tak barg?')}>
           <List items={[
-            'With 1 card left you have to say "tak kart". Here you tap "Last card!".',
-            'If someone catches you first, you take 1 card.',
-            'If you play your last card before anyone notices, nothing happens.',
+            '"Tak barg" means "one card". You say it when you have 1 card left.',
+            'A big "Tak barg!" button comes up. For 1.5 seconds nobody can catch you.',
+            'After that everyone else gets a button to catch you. The first one to tap it makes you take 1 card. You can still save yourself by tapping first.',
+            'The chance to catch you ends with the next move, but it is always open for at least 2 seconds.',
+            'If you play your last card before anyone catches you, nothing happens.',
           ]} />
         </Section>
 
@@ -92,7 +94,7 @@ export default function KhabisRules() {
             '5 cards at the start instead of 7.',
             'A 2 gives a card from your own hand, without the other player choosing it.',
             'You can finish on an 8.',
-            'No last card call.',
+            'No tak barg.',
           ]} />
         </Section>
       </article>

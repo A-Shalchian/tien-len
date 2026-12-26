@@ -27,6 +27,9 @@ export const suitCounts = (hand, without) => Object.fromEntries(SUITS.map((suit)
 
 const added = (counts, p, n) => counts.map((count, q) => (q === p ? count + n : count));
 
+const ASIDES = ['call', 'caught', 'safe'];
+export const isAside = (events) => events.length > 0 && events.every((e) => ASIDES.includes(e.t));
+
 const CHANGES = {
   shuffle: (v) => ({ phase: 'intro', turn: null, due: 0, dir: 1, suit: null, again: false, silent: [], out: [], result: null, legal: [], canDraw: false, counts: v.counts.map(() => 0) }),
   deal: (v, { hands }) => ({ counts: hands.map((hand) => hand.length ?? hand) }),
@@ -40,6 +43,7 @@ const CHANGES = {
   turn: (v, { dir }) => ({ dir }),
   out: (v, { p }) => ({ out: v.out.includes(p) ? v.out : [...v.out, p] }),
   call: (v, { p }) => ({ silent: v.silent.filter((q) => q !== p) }),
+  safe: (v, { p }) => ({ silent: v.silent.filter((q) => q !== p) }),
   caught: (v, { p, n }) => ({ silent: v.silent.filter((q) => q !== p), counts: added(v.counts, p, n) }),
   hand: () => ({ phase: 'ending', turn: null, due: 0, silent: [] }),
 };

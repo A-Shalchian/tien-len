@@ -21,7 +21,8 @@ export async function listen(deps = {}) {
     botThinkMs: () => 1,
     botCallMs: () => 1,
     botCatchMs: () => 1,
-    callGraceMs: 0,
+    callSafeMs: 0,
+    catchMs: 0,
     turnMs: 60000,
     timeoutSlackMs: 0,
     nextHandMs: 5,
@@ -72,4 +73,30 @@ export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export function closeAll() {
   for (const socket of sockets) socket.disconnect();
   for (const close of servers) close();
+}
+
+const toCard = (id) => ({ id, rank: id.slice(0, -1), suit: id.at(-1) });
+const cardsOf = (ids) => ids.split(' ').filter(Boolean).map(toCard);
+
+export async function deal(hands, { pile = '5S', stock = '3C 4C 6C 9C QC KC 3D 4D 6D 9D', turn = 0, bots = [], match = {}, room = {}, ...deps } = {}) {
+  const store = memoryStore();
+  const top = cardsOf(pile);
+  await store.save([{
+    code: 'TEST', createdAt: Date.now(), size: hands.length, options: {}, isPublic: false, budget: 60000, paused: null, chat: [], tvOff: false, openedFrom: 'x',
+    frozen: { pending: null, deadline: 60000 },
+    match: { players: hands.length, options: {}, phase: 'play', turn, starter: 0, hands: hands.map(cardsOf), stock: cardsOf(stock), pile: top, suit: top.at(-1).suit, due: 0, again: false, ...match },
+    seats: hands.map((_, p) => ({ name: `P${p}`, key: `dealt-player-${p}`, tab: null, userId: null, isBot: bots.includes(p), left: false, autoplay: false, idle: false, missed: 0, ready: false, pauses: 0 })),
+    ...room,
+  }]);
+  const table = await listen({ store, ...deps });
+  const people = await Promise.all(hands.map(async (_, p) => {
+    if (bots.includes(p)) return null;
+    const socket = await client(table.url, `dealt-player-${p}`);
+    const back = until(socket, 'resumed');
+    socket.emit('rejoin', { playing: true });
+    return { socket, back };
+  }));
+  await Promise.all(people.filter(Boolean).map(({ back }) => back));
+  await wait(20);
+  return { ...table, store, people: people.map((one) => one?.socket) };
 }

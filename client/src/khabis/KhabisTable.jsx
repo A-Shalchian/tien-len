@@ -10,13 +10,14 @@ import { saveDeck } from '../hokm/prefs.js';
 import { useNews } from '../table/useNews.js';
 import { Ask } from '../tienlen/panels.jsx';
 import { TURN_BUZZ, useTurnTitle } from '../utils/turnAlert.js';
+import { CALL_SAFE_MS } from './timing.js';
 import { KhabisScene } from './scene.js';
 import { stageFor, seatAt } from './stage.js';
-import { applyEvent, endsHand, inPlay, litCards, othersIn, sortHand, whyNot } from './views.js';
+import { applyEvent, endsHand, inPlay, litCards, isAside, othersIn, sortHand, whyNot } from './views.js';
 import { SUIT_KEYS } from './keys.js';
 import { PLUS_TEXT, cardText, endText, isPlus, nameText } from './texts.js';
 import Moment, { MOMENT_MS, momentOf } from './Moment.jsx';
-import { CardList, Centre, Paused, Plate, ResetVote, Result, SuitPicker, TargetPicker } from './panels.jsx';
+import { CardList, CatchButton, Centre, Paused, Plate, ResetVote, Result, SuitPicker, TakBarg, TargetPicker } from './panels.jsx';
 import './sounds.js';
 
 const POP_MS = 3400;
@@ -112,7 +113,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
     sceneRef.current?.setPicked(null);
   }, []);
 
-  latest.current = { view, myTurn, t, seats, paused, choice, focus, play, drawCard };
+  latest.current = { view, myTurn, t, seats, paused, choice, focus, play, drawCard, shout: latest.current.shout };
 
   useLayoutEffect(() => {
     const measure = () => setSize({ w: rootRef.current.clientWidth, h: rootRef.current.clientHeight });
@@ -130,10 +131,9 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
 
   useEffect(() => {
     const now = Date.now();
-    const next = Math.min(...Object.values(catches).filter((at) => at > now));
-    if (!Number.isFinite(next)) return undefined;
-    const timer = setTimeout(() => tick((n) => n + 1), next - now + 20);
-    return () => clearTimeout(timer);
+    const timers = Object.values(catches).flatMap((at) => [at - CALL_SAFE_MS, at]).filter((at) => at > now)
+      .map((at) => setTimeout(() => tick((n) => n + 1), at - now + 20));
+    return () => timers.forEach(clearTimeout);
   }, [catches]);
 
   useEffect(() => {
@@ -194,7 +194,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
     };
 
     const show = async ({ view: next, events, clock: nextClock }) => {
-      const aside = events.length > 0 && next.turn === next.you && events.every((e) => e.t === 'call' || (e.t === 'caught' && e.p !== next.you));
+      const aside = next.turn === next.you && isAside(events) && !events.some((e) => e.t === 'caught' && e.p === next.you);
       if (!aside) setBusy(true);
       setClock(nextClock());
       if (events.length > 0 && !aside) {
@@ -239,20 +239,30 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
       running = false;
     };
 
+    const takeCalls = (calls, at = Date.now()) => setCatches(Object.fromEntries(calls.map(({ p, msLeft }) => [p, at + msLeft])));
+
+    const tellSafe = (events) => {
+      const free = events.find((e) => e.t === 'safe');
+      if (!free) return;
+      if (free.p === known.you) tell('Nobody noticed. You are safe.');
+      else tell('Too late. {name} is safe.', { name: latest.current.seats[free.p].name });
+    };
+
     const take = (data, at = Date.now()) => {
       const before = known;
       known = data.view;
       setNewest(known);
       setSeats(data.seats);
-      setCatches(Object.fromEntries(data.calls.map(({ p, msLeft }) => [p, at + msLeft])));
+      takeCalls(data.calls, at);
       takeTv(data.tv);
       halted = Boolean(data.paused);
       setPaused((now) => (data.paused ? withEnd(data.paused) : now?.until ? now : null));
       const mine = known.phase === 'play' && known.turn === known.you;
-      if (mine && data.events.length > 0 && !(before.turn === known.you && data.events.every((e) => ['call', 'caught'].includes(e.t)))) alertDue = true;
+      if (mine && data.events.length > 0 && !(before.turn === known.you && isAside(data.events))) alertDue = true;
       if (!mine) alertDue = false;
       alertHidden();
       changeDeck(data.deck);
+      tellSafe(data.events);
       const step = { view: known, events: data.events, stamp: clockOf(data, at), clock: () => (halted ? null : step.stamp) };
       queue.push(step);
       run();
@@ -286,7 +296,9 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
         setSheet((now) => (now === 'chat' ? now : null));
         playSound('pop');
       },
-      resumed: ({ waitMs, msLeft, budget }) => {
+      calls: ({ calls }) => takeCalls(calls),
+      resumed: ({ waitMs, msLeft, budget, calls }) => {
+        if (calls) takeCalls(calls);
         const stamp = clockOf({ msLeft, budget }, Date.now());
         const last = queue.at(-1);
         halted = false;
@@ -363,7 +375,8 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
       if (e.target.closest?.('input, textarea, button, a') || e.ctrlKey || e.metaKey || e.altKey) return;
       const now = latest.current;
       const suit = SUIT_KEYS[e.key.toLowerCase()];
-      if (now.choice?.kind === 'suit' && suit) send({ type: 'play', id: now.choice.card.id, suit });
+      if (e.key.toLowerCase() === 't' && now.shout) now.shout();
+      else if (now.choice?.kind === 'suit' && suit) send({ type: 'play', id: now.choice.card.id, suit });
       else if (e.key === 'ArrowRight') step(1);
       else if (e.key === 'ArrowLeft') step(-1);
       else if (e.key === 'Enter' || e.key === ' ') {
@@ -393,9 +406,13 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
   };
   const openSheet = (name) => setSheet((now) => (now === name ? null : name));
 
-  const mustSay = newest.phase === 'play' && newest.silent.includes(you) && !paused;
-  const caught = newest.phase === 'play' && !paused ? newest.silent.filter((p) => p !== you && view.counts[p] === 1 && (catches[p] ?? 0) <= Date.now()) : [];
+  const calling = newest.phase === 'play' && !paused;
+  const mustSay = calling && newest.silent.includes(you) && (catches[you] ?? 0) - CALL_SAFE_MS <= Date.now();
+  const caught = calling ? newest.silent.filter((p) => p !== you && view.counts[p] === 1 && (catches[p] ?? 0) <= Date.now()) : [];
   const canCatch = !view.out.includes(you) ? caught : [];
+  const sayIt = () => socket.emit('call');
+  const catchOne = (p) => socket.emit('catch', { p });
+  latest.current.shout = mustSay ? sayIt : canCatch.length > 0 ? () => catchOne(canCatch[0]) : null;
   const choosing = choice && myTurn;
   const aimed = choosing ? null : hand.find((c) => c.id === (looked?.id ?? focus));
   const tip = aimed && cardText(aimed.rank, options, inPlay(view).length);
@@ -474,6 +491,12 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
 
       {['play', 'intro'].includes(view.phase) && (
         <div className="kb-actions" style={{ bottom: stage.shape === 'short' ? undefined : stage.actions.bottom }}>
+          {(mustSay || canCatch.length > 0) && (
+            <div className="kb-shouts">
+              {mustSay && <TakBarg safeAt={catches[you] ?? 0} onCall={sayIt} />}
+              {canCatch.map((p) => <CatchButton key={p} name={seats[p].name} onCatch={() => catchOne(p)} />)}
+            </div>
+          )}
           <div className="kb-lines">
             {prompt && <p className={`kb-prompt ${hot ? 'kb-prompt-mine' : ''}`} role="status">{prompt}</p>}
             {tip && <p className="kb-tip" key={aimed.id}><b>{aimed.rank}</b><span>{t(tip)}</span></p>}
@@ -484,10 +507,6 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
                 {view.due > 0 ? t('Take {n}', { n: view.due }) : isPlus(options) ? t('Take until one fits') : t('Take a card')}
               </button>
             )}
-            {canCatch.map((p) => (
-              <button key={p} type="button" className="hk-btn kb-catch" onClick={() => socket.emit('catch', { p })}>{t('Catch {name}!', { name: seats[p].name })}</button>
-            ))}
-            {mustSay && <button type="button" className="hk-btn kb-say" onClick={() => socket.emit('call')}>{t('Last card!')}</button>}
           </div>
         </div>
       )}

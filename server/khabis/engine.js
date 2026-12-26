@@ -288,6 +288,11 @@ export function catchOut(match, by, p) {
   return { events };
 }
 
+export function letGo(match, p) {
+  speak(match, p);
+  return { events: [{ t: 'safe', p }] };
+}
+
 const TAKES = ['draw', 'pay', 'give', 'caught'];
 
 function maySee(event, viewer) {

@@ -2,7 +2,8 @@ export const TURN_MS = 20000;
 export const NEXT_HAND_MS = 20000;
 export const RESUME_MS = 3000;
 export const RESET_VOTE_MS = 20000;
-export const CALL_GRACE_MS = 2500;
+export const CALL_SAFE_MS = 1500;
+export const CATCH_MS = 2000;
 export const MISSES_ALLOWED = 2;
 
 export const SHUFFLE_MS = 2300;
@@ -32,7 +33,7 @@ const DURATIONS = {
   again: () => 380,
   refill: () => 1100,
   out: () => 1100,
-  call: () => 950,
+  call: () => 1100,
   caught: () => 1400,
   hand: () => 1700,
 };

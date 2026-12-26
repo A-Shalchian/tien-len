@@ -142,8 +142,15 @@
 .kb-buttons:empty { display: none; }
 .kb-buttons .hk-btn { min-height: 48px; min-width: 132px; padding: 0 20px; pointer-events: auto; animation: kb-ready 0.22s ease-out; }
 .kb-buttons .kb-take { background: #d3281b; color: #fff; }
-.kb-buttons .kb-say { background: var(--hk-gold); color: #2a1503; font-size: 1.2rem; font-weight: 800; animation: kb-ready 0.22s ease-out, kb-call 0.5s 0.22s ease-in-out infinite alternate; }
-.kb-buttons .kb-catch { border-color: #fff; background: #b8268f; color: #fff; }
+.kb-shouts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 100%; }
+.kb-tak { position: relative; min-width: min(300px, 84vw); min-height: 92px; display: grid; align-content: center; justify-items: center; gap: 2px; padding: 10px 24px 16px; overflow: hidden; border: 3px solid #fff; border-radius: 24px; background: var(--hk-gold); color: #2a1503; font: 600 0.95rem/1.25 'Be Vietnam Pro', system-ui, sans-serif; box-shadow: 0 0 0 6px rgba(255, 185, 80, 0.35), 0 0 60px rgba(255, 185, 80, 0.85), 0 14px 40px rgba(0, 0, 0, 0.55); cursor: pointer; pointer-events: auto; touch-action: manipulation; animation: kb-shout 0.3s cubic-bezier(0.2, 1.7, 0.4, 1), kb-call 0.36s 0.3s ease-in-out infinite alternate; }
+.kb-tak strong { font: 800 2.3rem/1.1 'Bricolage Grotesque', system-ui, sans-serif; }
+.kb-tak:active { filter: brightness(1.15); }
+.kb-tak i { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; background: #d3281b; transform-origin: left; animation: kb-count var(--time) var(--gone) linear both; }
+.kb-tak-late { background: #d3281b; color: #fff; box-shadow: 0 0 0 6px rgba(255, 74, 46, 0.35), 0 0 60px rgba(255, 74, 46, 0.9), 0 14px 40px rgba(0, 0, 0, 0.55); }
+.kb-tak-catch { background: #b8268f; color: #fff; box-shadow: 0 0 0 6px rgba(232, 92, 196, 0.35), 0 0 60px rgba(232, 92, 196, 0.8), 0 14px 40px rgba(0, 0, 0, 0.55); }
+.kb-tak-catch strong { max-width: min(380px, 78vw); overflow: hidden; font-size: 1.9rem; text-overflow: ellipsis; white-space: nowrap; }
+.kb-tak + .kb-tak { min-width: 0; }
 
 .kb-shade { position: absolute; inset: 0; z-index: 2; border: 0; background: rgba(12, 3, 18, 0.45); }
 .kb-picker {
@@ -185,7 +192,8 @@
 .kb-moment-seven > strong { background: #d3281b; color: #fff; }
 .kb-moment-pay { --stay: 1.3s; }
 .kb-moment-pay > strong { background: #7d1420; color: #fff; }
-.kb-moment-last { --stay: 1.2s; }
+.kb-moment-last { --stay: 1.5s; }
+.kb-moment-last > strong { font-size: 2.6rem; }
 .kb-one { width: 92px; height: 128px; display: grid; place-items: center; border-radius: 14px; background: var(--hk-paper); color: #cf1f33; font: 800 5rem/1 'Bricolage Grotesque', system-ui, sans-serif; box-shadow: 0 0 60px rgba(255, 185, 80, 0.8); }
 .kb-moment-caught > strong { background: #b8268f; color: #fff; }
 .kb-moment-suit, .kb-moment-turn { --stay: 1s; }
@@ -220,6 +228,8 @@
 @keyframes kb-throb { to { transform: translate(-50%, -50%) scale(1.09); } }
 @keyframes kb-ready { from { transform: translateY(8px); opacity: 0; } }
 @keyframes kb-call { to { transform: scale(1.07); } }
+@keyframes kb-shout { from { transform: scale(0.4); opacity: 0; } }
+@keyframes kb-count { to { transform: scaleX(0); } }
 @keyframes kb-rank { from { transform: translateX(-16px); opacity: 0; } }
 @keyframes kb-blast { from { transform: scale(0.2); } to { transform: scale(5); opacity: 0; } }
 @keyframes kb-hit {
@@ -246,6 +256,7 @@
 .kb-short .kb-plate { min-height: 38px; padding: 2px 10px; }
 .kb-short .kb-actions { left: auto; right: 8px; bottom: 60px; width: 136px; padding: 0; }
 .kb-short .kb-buttons { flex-direction: column; }
+.kb-short .kb-shouts { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); }
 .kb-short .kb-lines { min-width: 0; justify-items: end; }
 .kb-short .kb-tip { left: auto; right: 0; max-width: 210px; transform: none; }
 .kb-short .kb-moment { padding-bottom: 6vh; }
@@ -258,7 +269,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .kb-blast { display: none; }
-  .kb-news, .kb-moment > *, .kb-due, .kb-suit, .kb-tag, .kb-alone .kb-count, .kb-buttons .hk-btn, .kb-buttons .kb-say, .kb-ranks li, .kb-picker { animation: none; }
+  .kb-news, .kb-moment > *, .kb-due, .kb-suit, .kb-tag, .kb-alone .kb-count, .kb-buttons .hk-btn, .kb-tak, .kb-ranks li, .kb-picker { animation: none; }
+  .kb-tak i { animation-timing-function: steps(3); }
 }
 
 .kb-tall .kb-at-left.kb-active .kb-points,
@@ -275,11 +287,12 @@
 .kb-tv .kb-moment { padding-bottom: 14vh; }
 .kb-tv .kb-moment > strong { font-size: 2.2rem; }
 .kb-tv .kb-line { font-size: 1.25rem; }
+.kb-tv .kb-moment-last > strong { font-size: 3.4rem; }
 .kb-tv-goal { margin: 0; }
 .kb-tv-goal span { max-width: none; }
 .kb-tv .kb-tv-result { width: min(430px, calc(100% - 40px)); max-height: calc(100% - 24px); }
 .kb-tv-notes { position: absolute; left: 0; right: 0; top: 50%; z-index: 3; transform: translateY(-50%); }
 .kb-tv-notes .hk-tv-note { font-size: 1.5rem; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); }
 
-:root[dir='rtl'] .kb-table :is(.kb-goal, .kb-sheet-cards, .kb-who, .kb-tag, .kb-prompt, .kb-tip, .kb-news, .kb-buttons, .kb-picker, .kb-moment > strong, .kb-line, .kb-ranks, .kb-tv-goal) { direction: rtl; }
+:root[dir='rtl'] .kb-table :is(.kb-goal, .kb-sheet-cards, .kb-who, .kb-tag, .kb-prompt, .kb-tip, .kb-news, .kb-tak, .kb-buttons, .kb-picker, .kb-moment > strong, .kb-line, .kb-ranks, .kb-tv-goal) { direction: rtl; }
 :root[dir='rtl'] .kb-table .kb-name { unicode-bidi: plaintext; }

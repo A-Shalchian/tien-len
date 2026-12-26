@@ -5,7 +5,7 @@ export const OPTION_TEXTS = {
   cards: { title: 'Cards at the start', labels: { 7: '7 cards', 5: '5 cards' } },
   two: { title: 'A 2 gives a card from', labels: { deck: 'The deck', hand: 'Your hand' } },
   eight: { title: 'Last card is an 8', labels: { more: 'Play on', win: 'You win' } },
-  call: { title: 'Say "last card"', labels: { on: 'Yes', off: 'No' } },
+  call: { title: 'Say "tak barg" on your last card', labels: { on: 'Yes', off: 'No' } },
 };
 
 export const isPlus = (options) => options.plus === 'on';
@@ -38,7 +38,7 @@ export const cardText = (rank, options, playing) => (playing === 2 && DUEL_TEXTS
 const HOW_TO = [
   'Everyone gets 7 cards. Play a card with the same suit or the same number as the top card.',
   'Nothing fits? Take a card. If it fits, play it. If not, the next player goes.',
-  'Down to 1 card? Tap "Last card!" before someone catches you, or take 1 more.',
+  'Down to 1 card? Tap "Tak barg!" within 1.5 seconds. After that the others can catch you, and you take 1 more.',
   'First to play every card wins the hand. The others count the points left in their hand.',
   'When someone reaches 100 points the game ends. The lowest score wins.',
 ];

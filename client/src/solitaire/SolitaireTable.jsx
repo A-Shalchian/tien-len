@@ -66,6 +66,7 @@ export default function SolitaireTable({ game, path, signedIn, onLeave, onNew })
     setStates(now.states);
     setPicked(null);
     setToast(null);
+    playSound(move.to === HOME ? `sol_home_${rankOf(cardsAt(from, move.from, 1))}` : 'sol_place');
     table.current.show(next, { order: auto.map((step) => step.card).join(''), gap: AUTO_GAP, wait: 0.16 });
     if (isWon(next)) finish(auto.length * AUTO_GAP * 1000 + 650);
     else {

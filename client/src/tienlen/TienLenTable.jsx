@@ -219,7 +219,7 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
         if (winner === next.you && events.length > 0) {
           playSound('win');
           for (const side of [-1, 0, 1]) scene.burst(scene.tableAt(scene.w * (0.5 + side * 0.3), scene.h * 0.35).setZ(1), PARTY, 60, 4);
-        }
+        } else if (events.length > 0 && (next.result.data.instantWin || next.result.data.order.at(-1) === next.you)) playSound('lose');
       }
     };
 

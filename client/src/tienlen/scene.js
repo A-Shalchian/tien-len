@@ -512,11 +512,10 @@ export class TienLenScene extends CardScene {
     else {
       this.bury(beaten, { ms: 300 });
       lists.pile = taken;
-      const big = taken.length > 1;
       await Promise.all(taken.map((card, i) => this.move(card, this.poseOf('pile', i, card), {
         ms: 330, delay: i * Math.min(38, 260 / taken.length), arc: 0.85, peak: 1.5, twist: (FROM[list]?.[0] || 0.5) * 1.1, by: ease.slam, curl: -0.4, sound: 'flick',
       })));
-      playSound(big ? 'slam' : 'fall');
+      playSound('slam');
       this.jolt(Math.min(0.05, 0.012 + taken.length * 0.006));
     }
     if (e.place && !this.disposed) await this.finish(e, list);

@@ -5,10 +5,6 @@ addSounds(({ swish, tone, chord }) => ({
     tone(at, { freq: 190, to: 120, length: 0.07, gain: 0.2 });
     tone(at + 0.11, { freq: 180, to: 110, length: 0.07, gain: 0.16 });
   },
-  fall: (at) => {
-    tone(at, { freq: 170, to: 62, length: 0.13, gain: 0.24 });
-    swish(at, { freq: 1500, length: 0.06, gain: 0.2 });
-  },
   whoosh: (at) => swish(at, { freq: 900, length: 0.42, gain: 0.2, q: 0.6 }),
   chop: (at) => {
     swish(at, { freq: 5200, length: 0.16, gain: 0.3, q: 5 });
@@ -34,10 +30,6 @@ addSounds(({ swish, tone, chord }) => ({
     for (let i = 0; i < 9; i++) tone(at + i * 0.045, { freq: 2100 + ((i * 7) % 5) * 310, length: 0.18, gain: 0.045 });
     swish(at, { freq: 6200, length: 0.5, gain: 0.1, q: 2 });
     tone(at + 0.3, { freq: 220, to: 92, length: 0.6, gain: 0.12, type: 'triangle' });
-  },
-  coin: (at) => {
-    tone(at, { freq: 2350 + Math.random() * 500, length: 0.08, gain: 0.05, type: 'triangle' });
-    tone(at + 0.03, { freq: 3300 + Math.random() * 400, length: 0.1, gain: 0.03 });
   },
   stuck: (at) => chord(at, [311, 294, 277, 208], 0.17, { gain: 0.11, length: 0.34, type: 'sawtooth' }),
 }));

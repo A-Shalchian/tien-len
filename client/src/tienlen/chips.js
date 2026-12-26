@@ -40,6 +40,6 @@ export function flyChips(layer, spot, chips, calm) {
       ).finished.then(() => coin.remove(), () => coin.remove());
     }
   }
-  for (let i = 0; i < 6; i++) setTimeout(() => playSound('coin'), 420 + i * 80);
+  setTimeout(() => playSound('coins'), 420);
   return done;
 }

@@ -13,6 +13,7 @@ export default {
   'Usual': 'Như thường lệ',
   '{n} changed': 'Đã đổi {n}',
   'The Persian card game for groups. Match the suit or the number, and watch out for the 7s. 2 to 6 players.': 'Game bài Ba Tư cho cả nhóm. Đánh cùng chất hoặc cùng số, và coi chừng lá 7. 2 đến 6 người.',
+  'What the cards do': 'Các lá bài làm gì',
   'Special cards': 'Lá đặc biệt',
   'Full 7 Khabis rules': 'Luật 7 Khabis đầy đủ',
   'You finished. {name} plays on.': 'Bạn đã hết bài. {name} chơi tiếp.',

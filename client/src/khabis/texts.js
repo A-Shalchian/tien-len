@@ -19,6 +19,8 @@ export const CARD_TEXTS = [
   ['J', 'Goes on any card except a waiting 7. You name the suit.'],
 ];
 
+export const PLAIN_RANKS = ['3', '4', '5', '6', '9', 'Q', 'K'];
+
 const HOUSE_TEXTS = {
   2: ({ two }) => two === 'hand' && 'Pick a player. They get 1 card from your hand.',
   8: ({ eight }) => eight === 'win' && 'You play again. You can finish on an 8.',

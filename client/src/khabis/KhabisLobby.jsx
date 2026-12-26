@@ -8,7 +8,7 @@ import { savedDeck } from '../hokm/prefs.js';
 import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
 import Switch from '../table/Switch.jsx';
 import { CHOICES, DEFAULTS, SEAT_CHOICES, cleanOptions } from './options.js';
-import { CARD_TEXTS, HOW_TO, OPTION_TEXTS, goalText } from './texts.js';
+import { CARD_TEXTS, HOW_TO, cardText, OPTION_TEXTS, goalText } from './texts.js';
 import { savedName, savedOptions, savedSize, saveName, saveOptions, saveSize } from './prefs.js';
 
 const HOUSE = ['cards', 'two', 'eight', 'call'];
@@ -222,7 +222,7 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
         <summary>{t('How to play')}</summary>
         <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
         <h2>{t('Special cards')}</h2>
-        <ul className="kb-cards">{CARD_TEXTS.map(([rank, line]) => <li key={rank}><b>{rank}</b><span>{t(line)}</span></li>)}</ul>
+        <ul className="kb-cards">{CARD_TEXTS.map(([rank]) => <li key={rank}><b>{rank}</b><span>{t(cardText(rank, waiting?.options ?? options))}</span></li>)}</ul>
       </details>
       {!waiting && <a className="hk-rules-link" href={href('/khabis/rules')}>{t('Full 7 Khabis rules')}</a>}
       {!waiting && <a className="hk-rules-link" href={href('/tv')}>{t('Watch on a TV')}</a>}

@@ -1,11 +1,9 @@
 import { useLang } from '../i18n/index.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
-import { CARD_TEXTS } from '../khabis/texts.js';
+import { CARD_TEXTS, PLAIN_RANKS } from '../khabis/texts.js';
 import { Section, List } from './Rules.jsx';
 import './landing.css';
 import './rules.css';
-
-const PLAIN = ['3', '4', '5', '6', '9', 'Q', 'K'];
 
 export default function KhabisRules() {
   const { t, href, lang } = useLang();
@@ -29,7 +27,7 @@ export default function KhabisRules() {
               </div>
             ))}
             <div>
-              <dt className="rl-cards-many">{PLAIN.join(' ')}</dt>
+              <dt className="rl-cards-many">{PLAIN_RANKS.join(' ')}</dt>
               <dd>{t('Nothing special.')}</dd>
             </div>
           </dl>

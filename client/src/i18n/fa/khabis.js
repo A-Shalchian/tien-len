@@ -13,6 +13,7 @@ export default {
   'Usual': 'معمولی',
   '{n} changed': '{n} تغییر',
   'The Persian card game for groups. Match the suit or the number, and watch out for the 7s. 2 to 6 players.': 'بازی ورق ایرانی برای جمع. هم‌خال یا هم‌عدد بازی کن و مراقب هفت‌ها باش. ۲ تا ۶ نفر.',
+  'What the cards do': 'کارت‌ها چه کار می‌کنند',
   'Special cards': 'کارت‌های ویژه',
   'Full 7 Khabis rules': 'قوانین کامل هفت خبیث',
   'You finished. {name} plays on.': 'تو تمام کردی. {name} ادامه می‌دهد.',

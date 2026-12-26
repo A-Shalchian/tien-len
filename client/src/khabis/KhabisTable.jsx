@@ -16,7 +16,7 @@ import { applyEvent, endsHand, inPlay, litCards, othersIn, sortHand, whyNot } fr
 import { SUIT_KEYS } from './keys.js';
 import { cardText, goalText } from './texts.js';
 import Moment, { MOMENT_MS, momentOf } from './Moment.jsx';
-import { Centre, Paused, Plate, ResetVote, Result, SuitPicker, TargetPicker } from './panels.jsx';
+import { CardList, Centre, Paused, Plate, ResetVote, Result, SuitPicker, TargetPicker } from './panels.jsx';
 import './sounds.js';
 
 const POP_MS = 3400;
@@ -467,6 +467,10 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
         </button>
       </div>
 
+      <button type="button" className="hk-icon kb-help" aria-expanded={sheet === 'cards'} onClick={() => openSheet('cards')} aria-label={t('What the cards do')}>
+        <Icon><path d="M9 9.2a3 3 0 1 1 4.4 2.7c-.9.5-1.4 1.1-1.4 2.1v.4m0 3.1v.1" /></Icon>
+      </button>
+
       {['play', 'intro'].includes(view.phase) && (
         <div className="kb-actions" style={{ bottom: stage.shape === 'short' ? undefined : stage.actions.bottom }}>
           <div className="kb-lines">
@@ -506,10 +510,11 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
       })}
       {friend && bubble && <ChatBubble key={bubble.id} message={bubble} name={seats[bubble.p].name} named={players > 2} onOpen={() => setSheet('chat')} />}
       {friend && sheet === 'chat' && <ChatPanel chat={chat} seats={seats} you={you} group={players > 2} tableRef={rootRef} onClose={() => setSheet(null)} />}
-      {['deck', 'emotes', 'tv'].includes(sheet) && (
+      {['deck', 'emotes', 'tv', 'cards'].includes(sheet) && (
         <>
           <button type="button" className="hk-shade" onClick={() => setSheet(null)} aria-label={t('Close')} />
-          <div className="hk-sheet">
+          <div className={`hk-sheet ${sheet === 'cards' ? 'kb-sheet-cards' : ''}`}>
+            {sheet === 'cards' && <CardList options={options} playing={inPlay(view).length} />}
             {sheet === 'emotes' && <EmoteSheet onSend={(id) => { setSheet(null); socket.emit('emote', { id }); }} />}
             {sheet === 'deck' && <DeckPicker deck={deck} onPick={pickDeck} />}
             {sheet === 'tv' && <TvPanel code={first.code} tv={tv} onSwitch={(off) => socket.emit('tv', { off })} />}

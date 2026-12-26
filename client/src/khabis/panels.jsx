@@ -5,6 +5,7 @@ import { SUITS, SUIT_NAMES } from '../hokm/cardArt.js';
 import { playSound } from '../hokm/sound.js';
 import { Timer, useSecondsLeft } from '../table/Timer.jsx';
 import { seatAt } from './stage.js';
+import { CARD_TEXTS, PLAIN_RANKS, cardText } from './texts.js';
 import { othersIn, suitCounts } from './views.js';
 
 export function Plate({ p, seat, view, spot, clock, target, onPick }) {
@@ -56,6 +57,19 @@ export function Centre({ view, place }) {
         <span className="kb-due" key={`due${view.due}`} style={{ left: middle, top: pile.y + card * 0.82, '--heat': Math.min(1, view.due / 14) }} role="status" aria-label={t('{n} cards to take', { n: view.due })}>{num(`+${view.due}`)}</span>
       )}
     </>
+  );
+}
+
+export function CardList({ options, playing }) {
+  const { t } = useLang();
+  return (
+    <div className="hk-how">
+      <h2>{t('What the cards do')}</h2>
+      <ul className="kb-cards">
+        {CARD_TEXTS.map(([rank]) => <li key={rank}><b>{rank}</b><span>{t(cardText(rank, options, playing))}</span></li>)}
+      </ul>
+      <p className="hk-note"><span dir="ltr">{PLAIN_RANKS.join(' ')}</span>: {t('Nothing special.')}</p>
+    </div>
   );
 }
 

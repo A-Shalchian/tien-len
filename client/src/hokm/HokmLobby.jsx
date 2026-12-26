@@ -4,10 +4,12 @@ import { useLang } from '../i18n/index.jsx';
 import SuitIcon from './SuitIcon.jsx';
 import { unlockSound } from './sound.js';
 import AbilityIcon, { ABILITY_NAMES, ABILITY_NOTES } from './AbilityIcon.jsx';
-import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
+import { useOpenTables } from '../table/OpenTables.jsx';
+import RoomList from '../table/RoomList.jsx';
 import LobbyLayout from '../table/LobbyLayout.jsx';
-import Switch from '../table/Switch.jsx';
 import { isMyTable } from '../table/myTables.js';
+import CardLobby, { NameField, Pick, WhoCanJoin } from '../table/CardLobby.jsx';
+import Switch from '../table/Switch.jsx';
 import { savedDeck, savedChaos, saveChaos, savedTeams, saveTeams } from './prefs.js';
 
 const NAME_KEY = 'hokm-name';
@@ -110,7 +112,7 @@ function Waiting({ waiting, socket, onLeave }) {
     <div className="hk-panel hk-waiting">
       <p className="hk-label">{t('Table code')}</p>
       <p className="hk-code">{waiting.code}</p>
-      {waiting.isPublic && <p className="hk-note">{t('Open table')}. {t('Anyone can join from the list')}.</p>}
+      {waiting.isPublic && <p className="hk-note">{t('Shown in Rooms')}. {t('Anyone can join')}.</p>}
       <button type="button" className={`hk-btn ${teams ? '' : 'hk-btn-main'}`} onClick={share}>{copied ? t('Link copied') : t('Send the link')}</button>
       {teams ? (
         <>
@@ -129,14 +131,14 @@ function Waiting({ waiting, socket, onLeave }) {
 }
 
 export default function HokmLobby({ socket, online, invite, waiting, error, onLeave, onError }) {
-  const { t, href, lang } = useLang();
+  const { t, num, href, lang } = useLang();
   const [name, setName] = useState('');
   const [account, setAccount] = useState(null);
   const [target, setTarget] = useState(7);
   const [chaos, setChaos] = useState(false);
   const [teams, setTeams] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
-  const [code, setCode] = useState('');
+  const [mode, setMode] = useState('friends');
   const openTables = useOpenTables(socket, !waiting && !invite);
 
   useEffect(() => {
@@ -179,101 +181,93 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
     </label>
   );
 
-  let panel;
-  if (waiting) panel = <Waiting waiting={waiting} socket={socket} onLeave={onLeave} />;
-  else if (invite) {
-    panel = (
-      <div className="hk-panel">
-        <p className="hk-invite">{isMyTable(invite) ? t('You have a seat at table {code}', { code: invite }) : t("You're invited to table {code}", { code: invite })}</p>
-        {!isMyTable(invite) && nameField}
-        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => send('join', { code: invite, mine: isMyTable(invite) })}>{isMyTable(invite) ? t('Rejoin') : t('Sit down')}</button>
-        <a className="hk-btn hk-btn-quiet" href={href('/hokm')}>{t('Start my own table')}</a>
-      </div>
-    );
-  } else {
-    panel = (
-      <section className="hk-card hk-play">
-        {nameField}
-        <fieldset className="hk-field hk-targets">
-          <legend className="hk-label">{t('Players')}</legend>
-          <button type="button" aria-pressed={!teams} onClick={() => pickMode(false)}>{t('1 vs 1')}</button>
-          <button type="button" aria-pressed={teams} onClick={() => pickMode(true)}>{t('2 vs 2')}</button>
-        </fieldset>
-        <fieldset className="hk-field hk-targets">
-          <legend className="hk-label">{t('First to')}</legend>
-          {TARGETS.map((n) => (
-            <button key={n} type="button" aria-pressed={target === n} onClick={() => setTarget(n)}>{t('{n} points', { n })}</button>
+  const join = (code) => send('join', { code, mine: isMyTable(code) });
+
+  const title = <>{t('Hokm')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">حکم</span></>}</>;
+  const text = t('The Persian trump card game, 1 vs 1 or 2 vs 2. Also called Court Piece or Rang.');
+  const how = (
+    <details className="hk-how">
+        <summary>{t('How to play')}</summary>
+        <h2>{t('1 vs 1')}</h2>
+        <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+        <h2>{t('2 vs 2')}</h2>
+        <ol>{TEAM_HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+        <p>{t('Chaos mode: before hokm is named, you get 4 random modifiers and pick 2. Use each one once, on your turn, before you move.')}</p>
+        <ul>
+          {Object.keys(ABILITY_NAMES).map((id) => (
+            <li key={id}><AbilityIcon id={id} /><span><b>{t(ABILITY_NAMES[id])}.</b> {t(ABILITY_NOTES[id])}</span></li>
           ))}
-        </fieldset>
-        {!teams && (
-          <Switch on={chaos} title={t('Chaos mode')} note={t('Pick 2 modifiers before every hand')} onToggle={toggleChaos} />
+        </ul>
+    </details>
+  );
+  const links = [[href('/hokm/rules'), t('Full Hokm rules')], [href('/tv'), t('Watch on a TV')]];
+
+  if (waiting || invite) {
+    return (
+      <LobbyLayout
+        fan={<Fan />}
+        title={title}
+        text={text}
+        error={error}
+        online={online}
+        how={how}
+        links={links}
+        play={waiting ? <Waiting waiting={waiting} socket={socket} onLeave={onLeave} /> : (
+          <div className="hk-panel">
+            <p className="hk-invite">{isMyTable(invite) ? t('You have a seat at table {code}', { code: invite }) : t("You're invited to table {code}", { code: invite })}</p>
+            {!isMyTable(invite) && nameField}
+            <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => join(invite)}>{isMyTable(invite) ? t('Rejoin') : t('Sit down')}</button>
+            <a className="hk-btn hk-btn-quiet" href={href('/hokm')}>{t('Start my own table')}</a>
+          </div>
         )}
-        <Switch on={isPublic} title={t('Open table')} note={t('Anyone can join from the list')} onToggle={() => setIsPublic(!isPublic)} />
-        <div className="hk-go">
-          <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{teams ? t('Play with friends') : t('Play a friend')}</button>
-          <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{teams ? t('Play with 3 bots') : t('Play the bot')}</button>
-        </div>
-        <form
-          className="hk-join"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (code.trim()) send('join', { code: code.trim() });
-          }}
-        >
-          <input
-            aria-label={t('Table code')}
-            placeholder={t('Table code')}
-            value={code}
-            maxLength={4}
-            autoCapitalize="characters"
-            autoComplete="off"
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-          />
-          <button type="submit" className="hk-btn" disabled={!online || code.trim().length < 4}>{t('Join')}</button>
-        </form>
-      </section>
+      />
     );
   }
 
+  const openRoom = () => {
+    setIsPublic(true);
+    setMode('friends');
+  };
+
+  const actions = {
+    friends: { label: isPublic ? t('Open my room') : t('Play with friends'), run: () => create(false) },
+    bots: { label: t('Start game'), run: () => create(true) },
+  };
+
   return (
-    <LobbyLayout
-      fan={<Fan />}
-      title={<>{t('Hokm')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">حکم</span></>}</>}
-      text={t('The Persian trump card game, 1 vs 1 or 2 vs 2. Also called Court Piece or Rang.')}
+    <CardLobby
+      title={title}
+      text={text}
+      rules={href('/hokm/rules')}
       error={error}
       online={online}
-      open={!waiting && !invite}
       game={teams ? 'hokm4' : 'hokm'}
-      play={panel}
-      tables={(
-        <OpenTables
-          tables={openTables}
+      mode={mode}
+      onMode={setMode}
+      count={openTables.length}
+      name={!account && <NameField value={name} onChange={setName} max={16} />}
+      settings={(
+        <>
+          <Pick label={t('Players')} options={[[false, t('1 vs 1')], [true, t('2 vs 2')]]} value={teams} onPick={pickMode} />
+          <Pick label={t('First to')} options={TARGETS.map((n) => [n, num(n)])} value={target} onPick={setTarget} />
+          {!teams && <Switch on={chaos} title={t('Chaos mode')} note={t('Pick 2 modifiers before every hand')} onToggle={toggleChaos} />}
+          {mode === 'friends' && <WhoCanJoin open={isPublic} onPick={setIsPublic} />}
+        </>
+      )}
+      rooms={(
+        <RoomList
+          rooms={openTables}
           online={online}
-          detailsOf={(table) => [
-            t('{players}/{max} players', { players: table.players, max: table.size }),
-            table.size === 4 ? t('2 vs 2') : t('1 vs 1'),
-            t('First to {n}', { n: table.target }),
-            table.chaos && t('Chaos mode'),
-          ]}
-          onJoin={(tableCode) => send('join', { code: tableCode })}
+          seatsOf={(room) => [room.players, room.size]}
+          tagsOf={(room) => [room.size === 4 ? t('2 vs 2') : t('1 vs 1'), t('First to {n}', { n: room.target }), room.chaos && t('Chaos mode')]}
+          onJoin={join}
+          onOpen={openRoom}
         />
       )}
-      how={(
-        <details className="hk-how">
-          <summary>{t('How to play')}</summary>
-          <h2>{t('1 vs 1')}</h2>
-          <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
-          <h2>{t('2 vs 2')}</h2>
-          <ol>{TEAM_HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
-          <p>{t('Chaos mode: before hokm is named, you get 4 random modifiers and pick 2. Use each one once, on your turn, before you move.')}</p>
-          <ul>
-            {Object.keys(ABILITY_NAMES).map((id) => (
-              <li key={id}><AbilityIcon id={id} /><span><b>{t(ABILITY_NAMES[id])}.</b> {t(ABILITY_NOTES[id])}</span></li>
-            ))}
-          </ul>
-        </details>
-      )}
-      links={[[href('/hokm/rules'), t('Full Hokm rules')], [href('/tv'), t('Watch on a TV')]]}
+      action={actions[mode]}
+      onJoin={join}
+      how={how}
+      links={links}
     />
   );
 }

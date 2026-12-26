@@ -183,7 +183,7 @@
   gap: 4vmin 9vw;
   padding: 4vmin;
   overflow-y: auto;
-  background: radial-gradient(120% 70% at 50% 0%, var(--hk-glow), var(--hk-lapis) 38%, var(--hk-night) 100%);
+  background: var(--hk-lapis);
   font-size: max(1rem, 2.6vmin);
 }
 .hk-tv-seats { display: grid; gap: 0.7em; text-align: center; }

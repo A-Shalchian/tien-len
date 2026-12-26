@@ -23,9 +23,7 @@
   height: 100%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  background:
-    radial-gradient(ellipse 70% 45% at 75% 0%, rgba(122, 28, 22, 0.9) 0%, rgba(74, 16, 12, 0.6) 45%, transparent 75%),
-    var(--st-lacquer-deep);
+  background: #5c1411;
   color: var(--st-cream);
   font-family: var(--st-body);
 }

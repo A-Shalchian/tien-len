@@ -14,7 +14,6 @@
   --hk-button: rgba(66, 100, 48, 0.95);
   --hk-button-off: rgba(38, 54, 30, 0.95);
   --hk-hint: #a3b492;
-  --hk-glow: #55793f;
 }
 
 .hk-lobby.sol-lobby .hk-title h1 { margin-top: 10px; }

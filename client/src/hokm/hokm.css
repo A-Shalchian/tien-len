@@ -14,7 +14,6 @@
   --hk-button: rgba(18, 53, 107, 0.88);
   --hk-button-off: rgba(18, 40, 78, 0.92);
   --hk-hint: #8fa3c4;
-  --hk-glow: #1d5b86;
   --hk-said: #17706d;
   color: var(--hk-paper);
   font-family: 'Be Vietnam Pro', system-ui, sans-serif;
@@ -28,7 +27,7 @@
   align-items: center;
   gap: 18px;
   padding: 20px 20px max(28px, env(safe-area-inset-bottom));
-  background: radial-gradient(120% 70% at 50% 0%, var(--hk-glow), var(--hk-lapis) 38%, var(--hk-night) 100%);
+  background: var(--hk-lapis);
 }
 
 .hk-title {

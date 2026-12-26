@@ -14,7 +14,7 @@
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
-  background: var(--lacquer-deep);
+  background: var(--lacquer);
   color: var(--egg);
   font-family: var(--body);
 }
@@ -239,6 +239,7 @@
 }
 
 .lp-lapis {
+  --lacquer: #12356b;
   --lacquer-deep: #071631;
   --gold: #e9b44c;
   --gold-dim: #2f5a96;
@@ -246,6 +247,7 @@
 }
 
 .lp-pasur {
+  --lacquer: #0d4f45;
   --lacquer-deep: #04231f;
   --gold: #f0b86a;
   --gold-dim: #2a7a69;
@@ -253,6 +255,7 @@
 }
 
 .lp-plum {
+  --lacquer: #4a1d5c;
   --lacquer-deep: #1f0a28;
   --gold: #f2a03d;
   --gold-dim: #6d3a80;
@@ -260,6 +263,7 @@
 }
 
 .lp-moss {
+  --lacquer: #37552a;
   --lacquer-deep: #15220f;
   --gold: #f0cd74;
   --gold-dim: #5a7a45;
@@ -340,12 +344,12 @@
 }
 
 .lp::-webkit-scrollbar-track {
-  background: var(--lacquer-deep);
+  background: var(--lacquer);
 }
 
 .lp::-webkit-scrollbar-thumb {
   background: var(--gold-dim);
-  border: 3px solid var(--lacquer-deep);
+  border: 3px solid var(--lacquer);
   border-radius: 999px;
 }
 
@@ -354,13 +358,13 @@
 }
 
 .lp::-webkit-scrollbar-corner {
-  background: var(--lacquer-deep);
+  background: var(--lacquer);
 }
 
 @supports not selector(::-webkit-scrollbar) {
   .lp {
     scrollbar-width: thin;
-    scrollbar-color: var(--gold-dim) var(--lacquer-deep);
+    scrollbar-color: var(--gold-dim) var(--lacquer);
   }
 }
 

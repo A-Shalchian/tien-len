@@ -1,7 +1,7 @@
 .tl-lobby,
 .tl-table {
   --hk-night: #220707;
-  --hk-lapis: #7c1a16;
+  --hk-lapis: #5c1411;
   --hk-line: rgba(226, 173, 82, 0.4);
   --hk-gold: #f3c65a;
   --hk-turquoise: #43c08d;
@@ -14,7 +14,6 @@
   --hk-button: rgba(134, 30, 24, 0.94);
   --hk-button-off: rgba(72, 24, 21, 0.94);
   --hk-hint: #cfa491;
-  --hk-glow: #a92a20;
   --hk-said: #94301f;
 }
 

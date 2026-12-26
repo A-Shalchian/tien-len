@@ -3,11 +3,17 @@ import { worthOf } from '../../client/src/khabis/options.js';
 import { SUITS, inPlay, legalCards, nextSeat, targetsOf } from './engine.js';
 
 const CLOSE = 2;
+const FEW_LEFT = 8;
 
 function bestSuit(hand, fallback) {
   const count = (suit) => hand.filter((card) => card.suit === suit && card.rank !== 'J').length;
   const best = SUITS.reduce((a, b) => (count(b) > count(a) ? b : a));
   return count(best) > 0 ? best : fallback;
+}
+
+function pickSuit(match, p, card) {
+  if (match.stock.length + match.pile.length < FEW_LEFT) return SUITS[randomInt(SUITS.length)];
+  return bestSuit(match.hands[p].filter((c) => c !== card), card.suit);
 }
 
 function victim(match, p) {
@@ -36,7 +42,7 @@ export function botAction(match) {
   if (legal.length === 0) return { type: 'draw' };
   const card = legal.map((c) => [rate(match, p, c), c]).sort((a, b) => b[0] - a[0])[0][1];
   const action = { type: 'play', id: card.id };
-  if (card.rank === 'J') action.suit = bestSuit(match.hands[p].filter((c) => c !== card), card.suit);
+  if (card.rank === 'J') action.suit = pickSuit(match, p, card);
   if (card.rank === '2') action.target = victim(match, p);
   return action;
 }

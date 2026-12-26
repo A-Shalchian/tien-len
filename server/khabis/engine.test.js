@@ -335,6 +335,21 @@ test('2000 bot games of every kind end, with every card accounted for', () => {
 
 const PLUS = { plus: 'on' };
 
+test('+: bots do not pass the jacks around forever when the deck runs out', () => {
+  const hands = [
+    'KS 4C 2D QC 4D 9C 2C KC 6C 5C QS 2S AD 3D 9D 7C AC 3C 10C 8C',
+    'KD 3H QH 2H 3S 4S 6S 10D KH 5D 8D 9H 5S 6H 6D 7H 4H 7S 8S 7D QD 9S 8H 5H AS AH 10H 10S JC',
+  ];
+  const match = table(hands, { top: 'JS JD JH', stock: '', options: PLUS, turn: 1 });
+  match.suit = 'C';
+  let turns = 0;
+  while (match.phase === 'play' && turns < 20000) {
+    assert.equal(act(match, match.turn, botAction(match)).error, undefined);
+    turns += 1;
+  }
+  assert.notEqual(match.phase, 'play');
+});
+
 test('+: you take cards until one fits, and have to play that one', () => {
   const match = table(['3H 4H', '6C 9C'], { stock: '3C 4D 6D 9S KC', options: PLUS });
   const [event] = draw(match);

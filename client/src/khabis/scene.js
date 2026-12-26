@@ -1,5 +1,5 @@
-import { CanvasTexture, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, DoubleSide, Plane, PlaneGeometry, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
-import { CardScene, FACE_DOWN, UP, ease, jitter } from '../table/CardScene.js';
+import { CanvasTexture, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, DoubleSide, Plane, PlaneGeometry, Raycaster, SRGBColorSpace, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
+import { CARD_H, CORNER, CardScene, FACE_DOWN, UP, ease, jitter } from '../table/CardScene.js';
 import { playSound, buzz } from '../hokm/sound.js';
 import { zoomFor } from '../hokm/stage.js';
 import { DECKS } from '../hokm/decks.js';
@@ -17,7 +17,27 @@ const RING_HOT = new Color('#ff4a2e');
 const PILE_SEEN = 9;
 const DRAG_STARTS = 12;
 const PLAY_DRAG = 60;
+const HALO = 0.055;
+const HALO_COLOR = '#ffd23f';
+const LEGAL_UP = 0.2;
 const FROM = { bottom: [0, -1], left: [-1, 0], topLeft: [-0.7, 0.7], top: [0, 1], topRight: [0.7, 0.7], right: [1, 0] };
+
+function haloShape() {
+  const w = 0.5 + HALO;
+  const h = CARD_H / 2 + HALO;
+  const r = CORNER + HALO;
+  const shape = new Shape();
+  shape.moveTo(-w + r, -h);
+  shape.lineTo(w - r, -h);
+  shape.absarc(w - r, -h + r, r, -Math.PI / 2, 0);
+  shape.lineTo(w, h - r);
+  shape.absarc(w - r, h - r, r, 0, Math.PI / 2);
+  shape.lineTo(-w + r, h);
+  shape.absarc(-w + r, h - r, r, Math.PI / 2, Math.PI);
+  shape.lineTo(-w, -h + r);
+  shape.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5);
+  return shape;
+}
 
 export class KhabisScene extends CardScene {
   constructor(canvas, handlers, { deck, players, base = 0, watching = false }) {
@@ -62,6 +82,13 @@ export class KhabisScene extends CardScene {
     map.anisotropy = 4;
     this.ring = new Mesh(new PlaneGeometry(3.2, 3.2), new MeshBasicMaterial({ map, color: RING_CALM, transparent: true, opacity: 0.55, depthWrite: false, side: DoubleSide }));
     this.scene.add(floor, this.ring);
+    const outline = new ShapeGeometry(haloShape(), 6);
+    const gold = new MeshBasicMaterial({ color: HALO_COLOR, side: DoubleSide });
+    for (const card of this.cards) {
+      card.halo = new Mesh(outline, gold);
+      card.halo.visible = false;
+      card.mesh.add(card.halo);
+    }
     this.placeRing();
     this.wake();
   }
@@ -242,7 +269,7 @@ export class KhabisScene extends CardScene {
     const { card: width } = this.stage.hand;
     const { x, y, off, row, at } = handSpot(this.stage, i, n);
     const held = this.drag?.card === card;
-    const up = this.picked && this.picked === card.face?.id ? 0.34 : this.hovered === card ? 0.24 : this.legal?.has(card.face?.id) ? 0.1 : 0;
+    const up = this.picked && this.picked === card.face?.id ? 0.42 : this.hovered === card ? 0.32 : this.legal?.has(card.face?.id) ? LEGAL_UP : 0;
     return this.onScreen(x + (held ? this.drag.dx : 0), y - up * width + (held ? this.drag.dy : 0), width, {
       lift: 0.1 + row * 0.4 + at * 0.025 + (held ? 0.8 : 0), turn: -off * 0.02, bendX: 0.16, flip: card.face ? 0 : FACE_DOWN,
     });
@@ -258,12 +285,24 @@ export class KhabisScene extends CardScene {
     return Boolean(card.face);
   }
 
-  setLegal(ids) {
+  setLegal(ids, canDraw = false) {
     const next = ids ? new Set(ids) : null;
     const same = next && this.legal ? next.size === this.legal.size && [...next].every((id) => this.legal.has(id)) : next === this.legal;
     this.legal = next;
     if (!this.cards) return;
-    for (const card of this.lists.mine) this.fade(card, 'uDim', next && !next.has(card.face?.id) ? 0.72 : 0);
+    for (const card of this.cards) card.halo.visible = false;
+    for (const card of this.lists.mine) {
+      const fits = Boolean(next?.has(card.face?.id));
+      card.halo.visible = fits;
+      card.halo.position.z = -0.008;
+      this.fade(card, 'uDim', next && !fits ? 0.85 : 0);
+    }
+    const top = canDraw && this.lists.stock.at(-1);
+    if (top) {
+      top.halo.visible = true;
+      top.halo.position.z = 0.003;
+    }
+    this.wake();
     if (!same) this.layoutHand(200);
   }
 

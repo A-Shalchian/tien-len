@@ -15,6 +15,8 @@ export const endsHand = (view, card) => view.hand.length === 1
   && (card.rank !== '8' || view.options.eight === 'win')
   && (view.options.end !== 'last' || inPlay(view).length === 2);
 
+export const litCards = (view, myTurn) => (myTurn ? [view.legal, view.canDraw] : [null, false]);
+
 export function whyNot(view, card) {
   if (view.legal.includes(card.id)) return null;
   if (view.due > 0) return 'Play a 7 or take the cards';

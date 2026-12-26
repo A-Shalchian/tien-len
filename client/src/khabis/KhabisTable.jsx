@@ -12,7 +12,7 @@ import { Ask } from '../tienlen/panels.jsx';
 import { TURN_BUZZ, useTurnTitle } from '../utils/turnAlert.js';
 import { KhabisScene } from './scene.js';
 import { stageFor, seatAt } from './stage.js';
-import { applyEvent, endsHand, othersIn, sortHand, whyNot } from './views.js';
+import { applyEvent, endsHand, litCards, othersIn, sortHand, whyNot } from './views.js';
 import { SUIT_KEYS } from './keys.js';
 import { goalText } from './texts.js';
 import Moment, { MOMENT_MS, momentOf } from './Moment.jsx';
@@ -351,7 +351,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
   }, [socket]);
 
   useEffect(() => {
-    sceneRef.current?.setLegal(myTurn && !view.canDraw ? view.legal : null);
+    sceneRef.current?.setLegal(...litCards(view, myTurn));
   }, [myTurn, view]);
 
   const hand = useMemo(() => sortHand(view.hand), [view.hand]);
@@ -493,7 +493,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
       {view.phase === 'play' && hand.length > 0 && (
         <div className="hk-hidden" role="group" aria-label={t('Your cards')}>
           {hand.map((card) => (
-            <button key={card.id} type="button" onClick={() => play(card)}>{t('{rank} of {suit}', { rank: card.rank, suit: t(SUIT_NAMES[card.suit]) })}</button>
+            <button key={card.id} type="button" aria-disabled={myTurn && !view.legal.includes(card.id)} onClick={() => play(card)}>{t('{rank} of {suit}', { rank: card.rank, suit: t(SUIT_NAMES[card.suit]) })}</button>
           ))}
         </div>
       )}

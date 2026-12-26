@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createMatch, act, viewFor } from './engine.js';
+import { litCards } from '../../client/src/khabis/views.js';
+
+const card = (id) => ({ id, rank: id.replace(/[SHCD]\d?$/, ''), suit: id.match(/[SHCD]/)[0] });
+const cards = (text) => text.split(' ').map(card);
+
+function table(hands, { top = '5S', stock = '3C 4C 6C', due = 0 } = {}) {
+  const match = createMatch(hands.length);
+  Object.assign(match, { phase: 'play', turn: 0, starter: 0, hands: hands.map(cards), stock: cards(stock), pile: cards(top), suit: card(top).suit, due });
+  return match;
+}
+
+test('on your turn the cards that fit are lit, and the deck when you may draw', () => {
+  const match = table(['5H 9S KD', '3H 4H']);
+  assert.deepEqual(litCards(viewFor(match, 0), true), [['5H', '9S'], false]);
+  assert.deepEqual(litCards(viewFor(match, 1), false), [null, false]);
+  assert.deepEqual(litCards(viewFor(table(['9H KD', '3H']), 0), true), [[], true]);
+});
+
+test('a 7 that can answer a waiting 7 is lit next to the deck', () => {
+  const match = table(['7H 9S JD', '3H 4H'], { top: '7S', due: 2 });
+  assert.deepEqual(litCards(viewFor(match, 0), true), [['7H'], true]);
+});
+
+test('only the card you just drew is lit, and after an 8 what goes on it', () => {
+  const drew = table(['9H KD', '3H 4H'], { stock: '9S 4C' });
+  act(drew, 0, { type: 'draw' });
+  assert.deepEqual(litCards(viewFor(drew, 0), true), [['9S'], false]);
+  const again = table(['8S 9H 8D 4S', '3H 4H']);
+  act(again, 0, { type: 'play', id: '8S' });
+  assert.deepEqual(litCards(viewFor(again, 0), true), [['8D', '4S'], false]);
+});

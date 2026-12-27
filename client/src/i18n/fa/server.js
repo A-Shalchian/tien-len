@@ -1,4 +1,10 @@
 export default {
+  'Everyone at that table is away right now. Try again when someone is back.': 'الان هیچ‌کس سر آن میز نیست. وقتی کسی برگشت دوباره امتحان کن.',
+  'That seat is not free anymore.': 'آن صندلی دیگر خالی نیست.',
+  'The table said no.': 'میز قبول نکرد.',
+  'Nobody at the table answered. Try again.': 'کسی سر میز جواب نداد. دوباره امتحان کن.',
+  'Someone else is asking for a seat. Try again in a minute.': 'یک نفر دیگر دارد اجازه می‌گیرد. یک دقیقه دیگر دوباره امتحان کن.',
+  'You are already playing at that table.': 'همین حالا سر آن میز بازی می‌کنی.',
   'Everyone else is away.': 'هیچ‌کس دیگری سر میز نیست.',
   'The others are away.': 'بقیه نیستند.',
   'Give them a moment to say it.': 'کمی صبر کن تا خودش بگوید.',

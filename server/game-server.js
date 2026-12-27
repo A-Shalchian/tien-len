@@ -3,7 +3,7 @@ import {
   avoidCodes, createRoom, joinRoom, startManually, redealHand, activeHumans, graceMs, getRoomBySocket, seatOf,
   getNicknames, getBotFlags, getAway, isAutoPlayed,
   packRoom, unpackRoom, everyoneBack,
-  leaveSeat, rejoinSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,
+  leaveSeat, rejoinSeat, giveSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,
   joinMatchmaking, leaveMatchmaking, drainMatchmaking, rooms,
   listOpenRooms, busyReason, closeRoom, liveSnapshot, NO_ROOM, STILL_FINISHING, roomsHostedBy, roomsOpenedFrom,
 } from './rooms.js';
@@ -13,6 +13,7 @@ import { minBalance } from './game/payout.js';
 import { dealEvents, overEvents, turnEvents, viewForWatchers } from './game/watch.js';
 import { createScreens } from './screens.js';
 import { ELSEWHERE } from './seats.js';
+import { createSeatAsks } from './seat-asks.js';
 import { renamePlayers } from '../client/src/utils/scoring.js';
 import { CORE_EMOTE_IDS } from '../client/src/utils/emotes.js';
 import { CHAT_KEPT, cleanChat } from '../client/src/hokm/chat.js';
@@ -45,7 +46,7 @@ export const DEFAULT_LIMITS = {
   chats: 20,
   chatWindowMs: 10000,
 };
-const ROOM_EVENTS = { 'create-room': 'join-error', 'join-room': 'join-error', 'find-match': 'match-error' };
+const ROOM_EVENTS = { 'create-room': 'join-error', 'join-room': 'join-error', 'find-match': 'match-error', 'ask-seat': 'join-error' };
 const EMOTE_COOLDOWN_MS = 800;
 const LOOK_COOLDOWN_MS = 1000;
 const ASK_AGAIN_MS = 30000;
@@ -565,6 +566,19 @@ export function createGameServer(io, deps) {
     handleResult(room, result);
   }
 
+  const asks = createSeatAsks({
+    emit: (socketId, event, data) => io.to(socketId).emit(event, data),
+    later,
+    find: (code) => rooms.get(code),
+    seatsOf: (room) => room.players.filter((p) => !p.isBot).map(({ id, nickname, key, userId, away, socketId }) => ({ id, name: nickname, key, userId, socketId: away ? null : socketId })),
+    whoIs: (socket) => connOf(socket),
+    letIn(room, id, socket) {
+      if (getRoomBySocket(socket.id)) handleLeave(socket, true);
+      sitBack(socket, giveSeat(room, id, connOf(socket)));
+    },
+    waitMs: deps.seatAskMs,
+  });
+
   function handleLeave(socket, left) {
     leaveMatchmaking(socket.id);
     const current = getRoomBySocket(socket.id);
@@ -583,6 +597,7 @@ export function createGameServer(io, deps) {
       screens.drop(room);
       return;
     }
+    asks.check(room);
     if (room.paused?.vote) unpause(room);
 
     if (out.away) {
@@ -702,7 +717,11 @@ export function createGameServer(io, deps) {
   function returnToSeat(socket, code = socket.data.table, onlyThere = false) {
     const found = rejoinSeat(socket.id, { userId: socket.data.player?.userId, key: socket.data.key, tab: socket.data.tab, returning: socket.data.returning }, code, onlyThere);
     if (!found) return false;
-    const { room, seat, replaced } = found;
+    sitBack(socket, found);
+    return true;
+  }
+
+  function sitBack(socket, { room, seat, replaced }) {
     if (replaced) {
       io.sockets.sockets.get(replaced)?.leave(room.code);
       io.to(replaced).emit('room-closed', { reason: ELSEWHERE });
@@ -710,9 +729,10 @@ export function createGameServer(io, deps) {
     leaveMatchmaking(socket.id);
     socket.join(room.code);
     socket.emit('chat-log', { roomCode: room.code, messages: room.chat ?? [] });
+    asks.check(room);
     if (!room.game) {
       tellWaitingRoom(room);
-      return true;
+      return;
     }
     socket.emit('rejoined', {
       roomCode: room.code,
@@ -725,14 +745,14 @@ export function createGameServer(io, deps) {
     for (const p of humans(room)) {
       if (p.id !== seat.id) io.to(p.socketId).emit('player-back', { playerId: seat.id, nickname: seat.nickname });
     }
+    asks.show(room, socket.id);
     tellSeats(room);
     if (room.holding) {
       if (everyoneBack(room)) release(room);
-      return true;
+      return;
     }
     scheduleNextTurn(room);
     if (!room.game.handOver) broadcastState(room, {});
-    return true;
   }
 
   function release(room) {
@@ -933,7 +953,8 @@ export function createGameServer(io, deps) {
 
       if (result.error) {
         if (result.error === NO_ROOM) allowAddress(address, 'wrongCodes', limits.wrongCodes, limits.wrongCodeWindowMs);
-        socket.emit('join-error', { error: result.error });
+        const error = result.error === NO_ROOM ? NO_ROOM : asks.offer(socket, rooms.get(code), result.error);
+        if (error) socket.emit('join-error', { error });
         return;
       }
 
@@ -948,6 +969,10 @@ export function createGameServer(io, deps) {
 
       broadcastGameStart(result.room, result.dealResult);
     });
+
+    on(socket, 'ask-seat', (data) => asks.ask(socket, data));
+    on(socket, 'answer-seat', (data) => asks.answer(socket, data));
+    on(socket, 'cancel-seat', () => asks.cancel(socket));
 
     on(socket, 'start-game', ({ bots }) => {
       const result = startManually(socket.id, bots === true);
@@ -1173,6 +1198,7 @@ export function createGameServer(io, deps) {
     });
 
     on(socket, 'disconnect', () => {
+      asks.cancel(socket);
       seeking.delete(socket);
       handleLeave(socket, false);
     });

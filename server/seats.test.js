@@ -213,6 +213,28 @@ for (const [name, game] of Object.entries(GAMES)) {
     const reloaded = await open(game, { key });
     assert.equal(game.codeOf(await ask(reloaded, 'rejoin', { playing: true, code }, game.back)), code);
   });
+
+  test(`${name}: the table can let a player in from another browser`, async () => {
+    const host = await open(game);
+    const code = game.codeOf(await ask(host, game.create, game.duel, game.waiting));
+    const guest = await open(game, { key: fresh('key') });
+    const start = await sitDown(guest, code, game.begun);
+    guest.disconnect();
+    const phone = await open(game, { key: fresh('key') });
+    await new Promise((resolve) => { setTimeout(resolve, 100); });
+    const { seats } = await sitDown(phone, code, 'seats-away');
+    assert.equal(seats.length, 1);
+    assert.deepEqual(Object.keys(seats[0]).sort(), ['id', 'name']);
+    const heard = next(host, 'seat-ask');
+    await ask(phone, 'ask-seat', { seat: seats[0].id }, 'seat-asked');
+    const back = next(phone, game.back);
+    host.emit('answer-seat', { id: (await heard).id, yes: true });
+    assert.deepEqual(game.handOf(await back), game.handOf(start));
+    phone.disconnect();
+    await new Promise((resolve) => { setTimeout(resolve, 100); });
+    const again = await open(game, { key: phone.auth.key });
+    assert.equal(game.codeOf(await ask(again, 'rejoin', { playing: true, code }, game.back)), code);
+  });
 }
 
 test('no handler threw', () => assert.deepEqual(errors, []));

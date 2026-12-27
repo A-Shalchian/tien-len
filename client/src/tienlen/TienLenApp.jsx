@@ -5,6 +5,7 @@ import { connectTienLen, createFeed } from './socket.js';
 import { useChat } from './useChat.js';
 import { resultMs } from './timing.js';
 import TienLenLobby from './TienLenLobby.jsx';
+import SeatAsk from '../table/SeatAsk.jsx';
 import { forgetTable, isMyTable, rememberTable } from '../table/myTables.js';
 import '../hokm/hokm.css';
 import './tienlen.css';
@@ -150,17 +151,27 @@ export default function TienLenApp() {
     now.current.searching = searching;
   }, []);
 
-  if (first) return <Table key={first.data.roomCode} socket={socket} feed={link.feed} first={first} chat={chat} online={online} onLeave={leave} />;
+  if (first) {
+    return (
+      <>
+        <Table key={first.data.roomCode} socket={socket} feed={link.feed} first={first} chat={chat} online={online} onLeave={leave} />
+        <SeatAsk className="tl-ask" socket={socket} />
+      </>
+    );
+  }
   return (
-    <TienLenLobby
-      socket={socket}
-      online={online}
-      invite={invite}
-      waiting={waiting}
-      error={error && t(error)}
-      onLeave={leave}
-      onError={setError}
-      onSearching={onSearching}
-    />
+    <>
+      <TienLenLobby
+        socket={socket}
+        online={online}
+        invite={invite}
+        waiting={waiting}
+        error={error && t(error)}
+        onLeave={leave}
+        onError={setError}
+        onSearching={onSearching}
+      />
+      <SeatAsk className="tl-ask" socket={socket} />
+    </>
   );
 }

@@ -3,6 +3,7 @@ import { useLang } from '../i18n/index.jsx';
 import { connectHokm, reloadOnce } from './socket.js';
 import { useChat } from './useChat.js';
 import HokmLobby from './HokmLobby.jsx';
+import SeatAsk from '../table/SeatAsk.jsx';
 import { forgetTable, isMyTable, rememberTable } from '../table/myTables.js';
 import './hokm.css';
 
@@ -114,16 +115,26 @@ export default function HokmApp() {
     showCode(null);
   }, [socket, reset, showCode]);
 
-  if (first) return <Table key={first.code} socket={socket} first={first} chat={chat} online={online} onLeave={leave} />;
+  if (first) {
+    return (
+      <>
+        <Table key={first.code} socket={socket} first={first} chat={chat} online={online} onLeave={leave} />
+        <SeatAsk className="hk-ask" socket={socket} />
+      </>
+    );
+  }
   return (
-    <HokmLobby
-      socket={socket}
-      online={online}
-      invite={invite}
-      waiting={waiting}
-      error={error && t(error)}
-      onLeave={leave}
-      onError={setError}
-    />
+    <>
+      <HokmLobby
+        socket={socket}
+        online={online}
+        invite={invite}
+        waiting={waiting}
+        error={error && t(error)}
+        onLeave={leave}
+        onError={setError}
+      />
+      <SeatAsk className="hk-ask" socket={socket} />
+    </>
   );
 }

@@ -1,4 +1,10 @@
 export default {
+  'Everyone at that table is away right now. Try again when someone is back.': 'Lúc này cả bàn đều đang vắng. Thử lại khi có người quay lại.',
+  'That seat is not free anymore.': 'Ghế đó không còn trống nữa.',
+  'The table said no.': 'Cả bàn không đồng ý.',
+  'Nobody at the table answered. Try again.': 'Không ai trong bàn trả lời. Thử lại nhé.',
+  'Someone else is asking for a seat. Try again in a minute.': 'Có người khác đang xin vào. Thử lại sau một phút.',
+  'You are already playing at that table.': 'Bạn đang chơi ở bàn đó rồi.',
   'Everyone else is away.': 'Mọi người khác đang vắng mặt.',
   'The others are away.': 'Những người khác đang vắng mặt.',
   'Give them a moment to say it.': 'Chờ họ một chút để họ kịp hô.',

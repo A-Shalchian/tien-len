@@ -4,6 +4,7 @@ import { reloadOnce } from '../hokm/socket.js';
 import { useChat } from '../hokm/useChat.js';
 import { connectPasur } from './socket.js';
 import PasurLobby from './PasurLobby.jsx';
+import SeatAsk from '../table/SeatAsk.jsx';
 import { forgetTable, isMyTable, rememberTable } from '../table/myTables.js';
 import '../hokm/hokm.css';
 import './pasur.css';
@@ -116,16 +117,26 @@ export default function PasurApp() {
     showCode(null);
   }, [socket, reset, showCode]);
 
-  if (first) return <Table key={first.code} socket={socket} first={first} chat={chat} online={online} onLeave={leave} />;
+  if (first) {
+    return (
+      <>
+        <Table key={first.code} socket={socket} first={first} chat={chat} online={online} onLeave={leave} />
+        <SeatAsk className="ps-ask" socket={socket} />
+      </>
+    );
+  }
   return (
-    <PasurLobby
-      socket={socket}
-      online={online}
-      invite={invite}
-      waiting={waiting}
-      error={error && t(error)}
-      onLeave={leave}
-      onError={setError}
-    />
+    <>
+      <PasurLobby
+        socket={socket}
+        online={online}
+        invite={invite}
+        waiting={waiting}
+        error={error && t(error)}
+        onLeave={leave}
+        onError={setError}
+      />
+      <SeatAsk className="ps-ask" socket={socket} />
+    </>
   );
 }

@@ -4,6 +4,7 @@ import { reloadOnce } from '../hokm/socket.js';
 import { useChat } from '../hokm/useChat.js';
 import { connectKhabis } from './socket.js';
 import KhabisLobby from './KhabisLobby.jsx';
+import SeatAsk from '../table/SeatAsk.jsx';
 import { forgetTable, isMyTable, rememberTable } from '../table/myTables.js';
 import '../hokm/hokm.css';
 import '../hokm/watch.css';
@@ -117,16 +118,26 @@ export default function KhabisApp() {
     showCode(null);
   }, [socket, reset, showCode]);
 
-  if (first) return <Table key={first.code} socket={socket} first={first} chat={chat} online={online} onLeave={leave} />;
+  if (first) {
+    return (
+      <>
+        <Table key={first.code} socket={socket} first={first} chat={chat} online={online} onLeave={leave} />
+        <SeatAsk className="kb-ask" socket={socket} />
+      </>
+    );
+  }
   return (
-    <KhabisLobby
-      socket={socket}
-      online={online}
-      invite={invite}
-      waiting={waiting}
-      error={error && t(error)}
-      onLeave={leave}
-      onError={setError}
-    />
+    <>
+      <KhabisLobby
+        socket={socket}
+        online={online}
+        invite={invite}
+        waiting={waiting}
+        error={error && t(error)}
+        onLeave={leave}
+        onError={setError}
+      />
+      <SeatAsk className="kb-ask" socket={socket} />
+    </>
   );
 }

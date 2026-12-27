@@ -16,13 +16,14 @@ import { botAction, botPower } from './bot.js';
 import { eventsForWatchers, viewForWatchers } from './watch.js';
 import { createScreens } from '../screens.js';
 import { ELSEWHERE, ownSeat } from '../seats.js';
+import { createSeatAsks } from '../seat-asks.js';
 import { newRecord, recordEvents, recordText } from './recorder.js';
 
 const MAX_ROOMS = 300;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const BOT_NAMES = ['Rostam', 'Shirin', 'Cyrus', 'Laleh', 'Babak', 'Yalda'];
 const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, addressRooms: 30, roomWindowMs: 10000, wrongCodes: 10, wrongCodeWindowMs: 60000, connections: 30, connectionWindowMs: 60000, openRooms: 25, chats: 20, chatWindowMs: 10000 };
-const ROOM_EVENTS = ['create', 'join', 'watch'];
+const ROOM_EVENTS = ['create', 'join', 'watch', 'ask-seat'];
 const SHOWN_TO_WATCHERS = ['seats', 'paused', 'resumed', 'agreed', 'emote'];
 const EMOTE_COOLDOWN_MS = 800;
 const DECK_COOLDOWN_MS = 1000;
@@ -181,6 +182,19 @@ export function createHokmServer(io, deps = {}) {
 
   const opened = (room, socket) => Boolean(room.opener) && room.opener === socket.data.key;
 
+  const asks = createSeatAsks({
+    emit: (socketId, event, data) => nsp.to(socketId).emit(event, data),
+    later,
+    find: (code) => rooms.get(code),
+    seatsOf: (room) => room.seats.map((s, id) => ({ ...s, id })).filter((s) => !s.isBot),
+    whoIs: (socket) => socket.data,
+    letIn(room, p, socket) {
+      leaveCurrent(socket);
+      resume(room, room.seats[p], socket);
+    },
+    waitMs: deps.seatAskMs,
+  });
+
   function broadcast(room, event, data) {
     for (const seat of room.seats) emitTo(seat, event, data);
     if (SHOWN_TO_WATCHERS.includes(event)) screens.send(room, event, data);
@@ -196,6 +210,7 @@ export function createHokmServer(io, deps = {}) {
       if (reason) emitTo(seat, 'closed', { reason });
       if (seat.socketId) roomOfSocket.delete(seat.socketId);
     }
+    asks.close(room);
     screens.drop(room, reason);
     rooms.delete(room.code);
     if (room.isPublic) tellOpenTables();
@@ -491,6 +506,7 @@ export function createHokmServer(io, deps = {}) {
       closeRoom(room);
       return;
     }
+    asks.check(room);
     if (room.paused?.vote) unpause(room);
     tellSeats(room);
     if (left) {
@@ -562,6 +578,8 @@ export function createHokmServer(io, deps = {}) {
     const chooseAgain = picking(room) && !hasPicked(room.match, p) && (room.deadline ?? room.frozen?.deadline ?? null) === null;
     if (wasAuto && (room.match.turn === p || chooseAgain)) schedule(room, 0);
     emitTo(seat, 'update', { ...payload(room, p, []), chat: room.chat });
+    asks.check(room);
+    asks.show(room, socket.id);
     tellSeats(room);
     release(room);
   }
@@ -716,7 +734,10 @@ export function createHokmServer(io, deps = {}) {
       if (roomOfSocket.get(socket.id) === room) return undefined;
       const mine = ownSeat(room, socket.data, true, true);
       if (!mine && draining) return socket.emit('problem', { error: UPDATING });
-      if (!mine && room.seats.length >= room.size) return socket.emit('problem', { error: 'Room is full' });
+      if (!mine && room.seats.length >= room.size) {
+        const error = asks.offer(socket, room, 'Room is full');
+        return error && socket.emit('problem', { error });
+      }
       leaveCurrent(socket);
       if (mine) return resume(room, mine, socket);
       room.seats.push(newSeat(socket, nickname));
@@ -754,6 +775,10 @@ export function createHokmServer(io, deps = {}) {
       if (!room.seats.every(isHere)) return socket.emit('problem', { error: SOMEONE_AWAY });
       return startTeams(room);
     },
+
+    'ask-seat': (socket, data) => asks.ask(socket, data),
+    'answer-seat': (socket, data) => asks.answer(socket, data),
+    'cancel-seat': (socket) => asks.cancel(socket),
 
     rejoin(socket, { playing, code, mine: returning }) {
       if (roomOfSocket.has(socket.id)) return undefined;
@@ -949,6 +974,7 @@ export function createHokmServer(io, deps = {}) {
       seeking.delete(socket);
       screens.unwatch(socket);
       if (!handedOff) vacate(socket, false);
+      asks.cancel(socket);
     }));
   });
 

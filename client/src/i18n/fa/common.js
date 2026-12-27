@@ -1,4 +1,13 @@
 export default {
+  'Asking the table': 'داریم از میز می‌پرسیم',
+  'Is one of these you?': 'یکی از این‌ها تویی؟',
+  'Waiting for someone to let you in as {name}.': 'منتظریم یکی تو را به اسم {name} راه بدهد.',
+  'This game already started. Pick your name and the table can let you back in.': 'این بازی شروع شده. اسمت را انتخاب کن تا میز دوباره راهت بدهد.',
+  'Stop asking': 'بی‌خیال',
+  'None of these': 'هیچ‌کدام',
+  '{name} wants to come back': '{name} می‌خواهد برگردد',
+  'They are on another phone or browser. Only say yes if you know it is them, because they will see those cards.': 'با گوشی یا مرورگر دیگری آمده. فقط اگر مطمئنی خودش است قبول کن، چون آن کارت‌ها را می‌بیند.',
+  'Let them in': 'راهش بده',
   ', ': '، ',
   Hokm: 'حکم',
   'Tiến Lên': 'تین لن',

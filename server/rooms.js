@@ -247,6 +247,14 @@ function rejoinSeat(socketId, { userId, key, tab, returning }, code = null, only
   return { ...found, replaced };
 }
 
+function giveSeat(room, id, conn) {
+  const seat = room.players.find((p) => p.id === id);
+  const userId = conn.userId || seat.userId;
+  Object.assign(seat, { socketId: conn.socketId, key: conn.key || null, tab: conn.tab || null, userId, owner: ownerKey({ ...conn, userId }), away: false, left: false, awaySince: null });
+  socketToRoom.set(conn.socketId, room.code);
+  return { room, seat, replaced: null };
+}
+
 function packRoom(room) {
   const { code, host, players, game, stake, maxPlayers, fillWithBots, isPublic, ranked, readyForNext, lastResult, createdAt, moves, handId, openingHand, deck, cloth, paused, tvOff } = room;
   return {
@@ -508,7 +516,7 @@ export {
   rooms, avoidCodes, createRoom, joinRoom, startManually, redealHand, activeHumans, graceMs,
   getRoomBySocket, seatOf, getNicknames, getBotFlags, getAway, isAutoPlayed,
   packRoom, unpackRoom, everyoneBack,
-  leaveSeat, rejoinSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,
+  leaveSeat, rejoinSeat, giveSeat, dropAwayPlayers, closeIfAbandoned, requestNewHand, forceNextHand,
   joinMatchmaking, leaveMatchmaking, drainMatchmaking,
   listOpenRooms, busyReason, closeRoom, liveSnapshot, STILL_FINISHING, roomsHostedBy, roomsOpenedFrom,
 };

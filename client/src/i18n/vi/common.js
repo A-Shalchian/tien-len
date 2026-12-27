@@ -1,4 +1,13 @@
 export default {
+  'Asking the table': 'Đang hỏi cả bàn',
+  'Is one of these you?': 'Bạn là ai trong số này?',
+  'Waiting for someone to let you in as {name}.': 'Đang chờ ai đó cho bạn vào với tên {name}.',
+  'This game already started. Pick your name and the table can let you back in.': 'Ván này đã bắt đầu. Chọn tên của bạn để cả bàn cho bạn vào lại.',
+  'Stop asking': 'Thôi không hỏi nữa',
+  'None of these': 'Không phải ai cả',
+  '{name} wants to come back': '{name} muốn quay lại',
+  'They are on another phone or browser. Only say yes if you know it is them, because they will see those cards.': 'Họ đang dùng điện thoại hoặc trình duyệt khác. Chỉ đồng ý nếu bạn chắc đúng là họ, vì họ sẽ thấy bài của ghế đó.',
+  'Let them in': 'Cho vào',
   ', ': ', ',
   Hokm: 'Hokm',
   'Tiến Lên': 'Tiến Lên',

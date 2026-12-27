@@ -389,10 +389,10 @@ test('a reset needs every person at the table, and one no is enough to stop it',
   assert.equal((await dealt).events[0].reset, true);
 });
 
-test('chat, emotes, the deck and the pause reach all four, and chat stays with bots at the table', async () => {
+test('chat, emotes and the pause reach all four, and chat stays with bots at the table', async () => {
   const { url } = await listen({ resumeMs: 0 });
   const { players, states } = await begin(url);
-  for (const [event, data] of [['chat', { text: 'hi' }], ['emote', { id: '😂' }], ['deck', { deck: 'neon' }]]) {
+  for (const [event, data] of [['chat', { text: 'hi' }], ['emote', { id: '😂' }]]) {
     const heard = players.map((s) => until(s, event));
     players[2].emit(event, data);
     await Promise.all(heard);

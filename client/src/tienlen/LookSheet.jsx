@@ -18,7 +18,7 @@ export default function LookSheet({ deck, cloth, onDeck, onCloth }) {
   const { t } = useLang();
   return (
     <>
-      <p className="hk-note">{t('Changes the table for everyone here.')}</p>
+      <p className="hk-note">{t('Only you see this change.')}</p>
       <div className="hk-decks" role="group" aria-label={t('Cards')}>
         {DECK_IDS.map((id) => (
           <button key={id} type="button" aria-pressed={id === deck} onClick={() => onDeck(id)}>

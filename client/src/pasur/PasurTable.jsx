@@ -5,7 +5,7 @@ import { EmoteSheet, EmotePop } from '../hokm/EmoteSheet.jsx';
 import DeckPicker from '../hokm/DeckPicker.jsx';
 import { ChatPanel, ChatBubble } from '../hokm/ChatPanel.jsx';
 import TvPanel, { TvIcon } from '../hokm/TvPanel.jsx';
-import { saveDeck } from '../hokm/prefs.js';
+import { saveDeck, savedDeck } from '../hokm/prefs.js';
 import { Ask, Paused } from '../tienlen/panels.jsx';
 import { useNews } from '../table/useNews.js';
 import { TURN_BUZZ, useTurnTitle } from '../utils/turnAlert.js';
@@ -49,7 +49,7 @@ export default function PasurTable({ socket, first, chat, online, onLeave }) {
   const [quiet, setQuiet] = useState(isMuted);
   const [leaving, setLeaving] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [deck, setDeck] = useState(first.deck);
+  const [deck, setDeck] = useState(savedDeck);
   const [paused, setPaused] = useState(() => withEnd(first.paused));
   const [sheet, setSheet] = useState(null);
   const [pops, setPops] = useState([]);
@@ -173,17 +173,8 @@ export default function PasurTable({ socket, first, chat, online, onLeave }) {
         setMoment({ ...next, key: Math.random() });
         momentTimer = setTimeout(() => setMoment(null), MOMENT_STAYS[next.t]);
       },
-    }, first.deck);
+    }, savedDeck());
     sceneRef.current = scene;
-
-    let shownDeck = first.deck;
-    const changeDeck = (id) => {
-      if (id === shownDeck) return false;
-      shownDeck = id;
-      setDeck(id);
-      scene.setDeck(id);
-      return true;
-    };
 
     const run = async () => {
       if (running) return;
@@ -207,7 +198,6 @@ export default function PasurTable({ socket, first, chat, online, onLeave }) {
         } else setView((v) => ({ ...next, turn: next.phase === 'play' ? next.turn : null, phase: 'moving', scores: v.scores, surs: v.surs, round: v.round || next.round, result: null }));
         setDeadline(update.deadline);
         setBudget(update.budget);
-        changeDeck(update.deck);
         await scene.play(events, next);
         if (!alive) return;
         scene.setSelected([]);
@@ -298,9 +288,6 @@ export default function PasurTable({ socket, first, chat, online, onLeave }) {
       paused: onPaused,
       resumed: onResumed,
       agreed: ({ agreed }) => setPaused((now) => (now?.vote ? { ...now, agreed } : now)),
-      deck: ({ deck: id, by }) => {
-        if (changeDeck(id) && by !== newest.you) say('{name} changed the cards', { name: latest.current.seats[by].name });
-      },
       emote: onEmote,
       chat: ({ p }) => {
         if (p !== newest.you) playSound('pop');
@@ -353,6 +340,12 @@ export default function PasurTable({ socket, first, chat, online, onLeave }) {
     setMuted(!quiet);
     setQuiet(!quiet);
     unlockSound();
+  };
+  const pickDeck = (id) => {
+    saveDeck(id);
+    setDeck(id);
+    if (id !== deck) sceneRef.current?.setDeck(id);
+    emit('deck', { deck: id });
   };
   const openSheet = (name) => setSheet((now) => (now === name ? null : name));
   const emit = (event, data) => {
@@ -464,8 +457,8 @@ export default function PasurTable({ socket, first, chat, online, onLeave }) {
             {sheet === 'emotes' && <EmoteSheet onSend={(id) => emit('emote', { id })} />}
             {sheet === 'deck' && (
               <>
-                <p className="hk-note">{t('Changes the cards for everyone here.')}</p>
-                <DeckPicker deck={deck} onPick={(id) => { saveDeck(id); emit('deck', { deck: id }); }} />
+                <p className="hk-note">{t('Only you see this change.')}</p>
+                <DeckPicker deck={deck} onPick={pickDeck} />
               </>
             )}
           </div>

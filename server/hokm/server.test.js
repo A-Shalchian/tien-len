@@ -208,18 +208,20 @@ test('a player who drops during a pause comes back to a paused table', async () 
   await resumed;
 });
 
-test('a new deck or emote reaches both players and bad ones are ignored', async () => {
+test('an emote reaches both players, a new deck reaches nobody else, and bad ones are ignored', async () => {
   const { a, b, forA } = await table(url, { deck: 'neon' });
   assert.equal(forA.deck, 'neon');
-  const decks = [until(a, 'deck'), until(b, 'deck')];
+  const looks = [];
+  for (const s of [a, b]) s.on('deck', (data) => looks.push(data));
   b.emit('deck', { deck: 'nope' });
   b.emit('deck', { deck: 'carpet' });
-  assert.deepEqual(await Promise.all(decks), [{ deck: 'carpet', by: 1 }, { deck: 'carpet', by: 1 }]);
+  a.emit('deck', { deck: 'carpet' });
   const emotes = [until(a, 'emote'), until(b, 'emote')];
   a.emit('emote', { id: '<b>hi</b>' });
   a.emit('emote', { id: '🔥' });
   a.emit('emote', { id: '😂' });
   assert.deepEqual(await Promise.all(emotes), [{ p: 0, id: '🔥' }, { p: 0, id: '🔥' }]);
+  assert.deepEqual(looks, []);
 });
 
 test('hurry up cuts the next moves to 3 seconds and spends the modifier', async () => {

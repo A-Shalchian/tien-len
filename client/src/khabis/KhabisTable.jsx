@@ -6,7 +6,7 @@ import { EmoteSheet, EmotePop } from '../hokm/EmoteSheet.jsx';
 import { ChatPanel, ChatBubble } from '../hokm/ChatPanel.jsx';
 import DeckPicker from '../hokm/DeckPicker.jsx';
 import TvPanel, { TvIcon } from '../hokm/TvPanel.jsx';
-import { saveDeck } from '../hokm/prefs.js';
+import { saveDeck, savedDeck } from '../hokm/prefs.js';
 import { useNews } from '../table/useNews.js';
 import { Ask } from '../tienlen/panels.jsx';
 import { TURN_BUZZ, useTurnTitle } from '../utils/turnAlert.js';
@@ -45,7 +45,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
   const [sent, setSent] = useState(false);
   const [choice, setChoice] = useState(null);
   const [focus, setFocus] = useState(null);
-  const [deck, setDeck] = useState(first.deck);
+  const [deck, setDeck] = useState(savedDeck);
   const [moment, setMoment] = useState(null);
   const [looked, setLooked] = useState(null);
   const [tv, setTv] = useState(first.tv);
@@ -142,7 +142,6 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
     let halted = Boolean(first.paused);
     let alertDue = false;
     let known = first.view;
-    let look = first.deck;
     let watched = first.tv;
     let pauseTimer;
     let momentTimer;
@@ -182,16 +181,8 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
         setMoment({ ...next, key: Math.random() });
         momentTimer = setTimeout(() => setMoment(null), MOMENT_MS[next.t]);
       },
-    }, { deck: first.deck, players: first.view.players, options: first.view.options, base: first.view.you });
+    }, { deck: savedDeck(), players: first.view.players, options: first.view.options, base: first.view.you });
     sceneRef.current = scene;
-
-    const changeDeck = (id) => {
-      if (id === look) return false;
-      look = id;
-      setDeck(id);
-      scene.setDeck(id);
-      return true;
-    };
 
     const show = async ({ view: next, events, clock: nextClock }) => {
       const aside = next.turn === next.you && isAside(events) && !events.some((e) => e.t === 'caught' && e.p === next.you);
@@ -261,7 +252,6 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
       if (mine && data.events.length > 0 && !(before.turn === known.you && isAside(data.events))) alertDue = true;
       if (!mine) alertDue = false;
       alertHidden();
-      changeDeck(data.deck);
       tellSafe(data.events);
       const step = { view: known, events: data.events, stamp: clockOf(data, at), clock: () => (halted ? null : step.stamp) };
       queue.push(step);
@@ -316,9 +306,6 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
       },
       agreed: ({ agreed }) => setPaused((now) => (now?.vote ? { ...now, agreed } : now)),
       notice: ({ text }) => tell(text, undefined, 4000),
-      deck: ({ deck: id, by }) => {
-        if (changeDeck(id) && by !== known.you) tell('{name} changed the cards', { name: latest.current.seats[by].name });
-      },
       emote: ({ p, id }) => {
         const key = Math.random();
         setPops((list) => [...list.filter((x) => x.p !== p), { key, p, id }]);
@@ -401,6 +388,8 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
   };
   const pickDeck = (id) => {
     saveDeck(id);
+    setDeck(id);
+    if (id !== deck) sceneRef.current?.setDeck(id);
     setSheet(null);
     socket.emit('deck', { deck: id });
   };
@@ -536,7 +525,12 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
           <div className={`hk-sheet ${sheet === 'cards' ? 'kb-sheet-cards' : ''}`}>
             {sheet === 'cards' && <CardList options={options} playing={inPlay(view).length} />}
             {sheet === 'emotes' && <EmoteSheet onSend={(id) => { setSheet(null); socket.emit('emote', { id }); }} />}
-            {sheet === 'deck' && <DeckPicker deck={deck} onPick={pickDeck} />}
+            {sheet === 'deck' && (
+              <>
+                <p className="hk-note">{t('Only you see this change.')}</p>
+                <DeckPicker deck={deck} onPick={pickDeck} />
+              </>
+            )}
             {sheet === 'tv' && <TvPanel code={first.code} tv={tv} onSwitch={(off) => socket.emit('tv', { off })} />}
           </div>
         </>

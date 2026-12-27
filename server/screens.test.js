@@ -202,6 +202,9 @@ test('a screen sees pauses, resets, emotes, the look and who is away, but no cha
   assert.ok((await resumed).msLeft > 0);
   const [emote, deck, cloth] = [until(tv, 'emote'), until(tv, 'deck'), until(tv, 'cloth')];
   host.emit('emote', { emoteId: '😂' });
+  guest.emit('deck', { deck: 'tet' });
+  guest.emit('cloth', { cloth: 'night' });
+  await wait(40);
   host.emit('deck', { deck: rooms.get(code).deck === 'lotus' ? 'drum' : 'lotus' });
   host.emit('cloth', { cloth: 'jade' });
   assert.deepEqual(await emote, { p: rooms.get(code).players[0].id, id: '😂' });

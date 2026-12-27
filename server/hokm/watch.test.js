@@ -216,3 +216,20 @@ test('a screen finds its table again after a server update, and watching stays o
 });
 
 test('nothing went wrong on the server', () => assert.deepEqual(errors, []));
+
+test('a screen follows the look of whoever opened the table and nobody else', async () => {
+  const { url } = await listen();
+  const host = await client(url);
+  host.emit('create', { nickname: 'Ana', target: 3 });
+  const { code } = await until(host, 'waiting');
+  const guest = await client(url);
+  const started = until(host, 'update');
+  guest.emit('join', { code, nickname: 'Ben' });
+  await started;
+  const { tv } = await watch(url, code);
+  guest.emit('deck', { deck: 'neon' });
+  await wait(60);
+  const changed = until(tv, 'deck');
+  host.emit('deck', { deck: 'classic' });
+  assert.deepEqual(await changed, { deck: 'classic' });
+});

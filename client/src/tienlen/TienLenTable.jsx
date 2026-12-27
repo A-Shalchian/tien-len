@@ -12,7 +12,7 @@ import { alertsMe, placesOf, readMessage } from './views.js';
 import { placeName } from '../i18n/describe.js';
 import { flyChips } from './chips.js';
 import { NOTICE_MS } from './timing.js';
-import { savedSort, saveCloth, saveDeck, saveSort } from './prefs.js';
+import { saveCloth, saveDeck, savedCloth, savedDeck, savedSort, saveSort } from './prefs.js';
 import Moment, { MOMENT_STAYS } from './Moment.jsx';
 import TvPanel, { TvIcon } from '../hokm/TvPanel.jsx';
 import LookSheet from './LookSheet.jsx';
@@ -57,8 +57,8 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
   const [sent, setSent] = useState(false);
   const [picked, setPicked] = useState([]);
   const [sort, setSort] = useState(savedSort);
-  const [deck, setDeck] = useState(view.deck);
-  const [cloth, setCloth] = useState(view.cloth);
+  const [deck, setDeck] = useState(savedDeck);
+  const [cloth, setCloth] = useState(savedCloth);
   const [moment, setMoment] = useState(null);
   const [gains, setGains] = useState(null);
   const [tv, setTv] = useState(first.data.tv ?? { count: 0, off: false });
@@ -167,22 +167,8 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
         }, 480);
         await flying;
       },
-    }, { deck: view.deck, cloth: view.cloth, sort: savedSort() });
+    }, { deck: savedDeck(), cloth: savedCloth(), sort: savedSort() });
     sceneRef.current = scene;
-
-    const look = { deck: view.deck, cloth: view.cloth };
-    const changeLook = (name, id) => {
-      if (!id || look[name] === id) return false;
-      look[name] = id;
-      if (name === 'deck') {
-        setDeck(id);
-        scene.setDeck(id);
-      } else {
-        setCloth(id);
-        scene.setCloth(id);
-      }
-      return true;
-    };
 
     const show = async (step, events) => {
       const { view: next } = step;
@@ -248,8 +234,6 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
       if (alertsMe(before, known, step.events)) alertDue = true;
       else if (known.turn !== known.you) alertDue = false;
       alertHidden();
-      changeLook('deck', known.deck);
-      changeLook('cloth', known.cloth);
       queue.push({
         ...step,
         deadline: timer?.turnMsLeft != null ? at + timer.turnMsLeft : null,
@@ -299,12 +283,6 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
       },
       agreed: ({ agreed }) => setPaused((now) => (now?.vote ? { ...now, agreed } : now)),
       notice: ({ text }) => tell(text),
-      deck: ({ deck: id, by, name }) => {
-        if (changeLook('deck', id) && by !== known?.you) tell('{name} changed the cards', { name });
-      },
-      cloth: ({ cloth: id, by, name }) => {
-        if (changeLook('cloth', id) && by !== known?.you) tell('{name} changed the table cloth', { name });
-      },
       emote: ({ from, emoteId }) => {
         const key = Math.random();
         setPops((list) => [...list.filter((x) => x.p !== from), { key, p: from, id: emoteId }]);
@@ -428,7 +406,15 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
   };
 
   const pickLook = (name, id) => {
-    (name === 'deck' ? saveDeck : saveCloth)(id);
+    if (name === 'deck') {
+      saveDeck(id);
+      setDeck(id);
+      if (id !== deck) sceneRef.current?.setDeck(id);
+    } else {
+      saveCloth(id);
+      setCloth(id);
+      sceneRef.current?.setCloth(id);
+    }
     setSheet(null);
     socket.emit(name, { [name]: id });
   };

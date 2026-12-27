@@ -20,7 +20,7 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const BOT_NAMES = ['Rostam', 'Shirin', 'Cyrus', 'Laleh', 'Babak', 'Yalda', 'Kaveh', 'Mina'];
 const LIMITS = { events: 40, eventWindowMs: 5000, rooms: 6, addressRooms: 30, roomWindowMs: 10000, wrongCodes: 10, wrongCodeWindowMs: 60000, connections: 30, connectionWindowMs: 60000, openRooms: 25, chats: 20, chatWindowMs: 10000 };
 const ROOM_EVENTS = ['create', 'join'];
-const SHOWN_TO_WATCHERS = ['seats', 'paused', 'resumed', 'agreed', 'deck', 'emote'];
+const SHOWN_TO_WATCHERS = ['seats', 'paused', 'resumed', 'agreed', 'emote'];
 const EMOTE_COOLDOWN_MS = 800;
 const DECK_COOLDOWN_MS = 1000;
 const ASK_AGAIN_MS = 30000;
@@ -188,6 +188,8 @@ export function createKhabisServer(io, deps = {}) {
   function emitTo(seat, event, data) {
     if (isHere(seat)) nsp.to(seat.socketId).emit(event, data);
   }
+
+  const opened = (room, socket) => Boolean(room.opener) && room.opener === socket.data.key;
 
   function broadcast(room, event, data) {
     for (const seat of room.seats) emitTo(seat, event, data);
@@ -624,10 +626,10 @@ export function createKhabisServer(io, deps = {}) {
 
   function pack(room) {
     if (room.match && !room.frozen) freeze(room);
-    const { code, createdAt, size, options, isPublic, deck, match, budget, paused, frozen, calls, chat, tvOff, openedFrom: from } = room;
+    const { code, createdAt, size, options, isPublic, deck, opener, match, budget, paused, frozen, calls, chat, tvOff, openedFrom: from } = room;
     const callsLeft = [...calls].map(([p, c]) => ({ p, opens: c.opens - frozen.at, safe: c.safe - frozen.at, until: c.until - frozen.at, moved: c.moved }));
     const seats = room.seats.map(({ name, key, tab, userId, isBot, left, autoplay, idle, missed, ready, pauses }) => ({ name, key, tab, userId, isBot, left, autoplay, idle, missed, ready, pauses }));
-    return { code, createdAt, size, options, isPublic, deck, match, budget, paused: paused?.until ? null : paused, frozen, callsLeft, chat, tvOff, openedFrom: from, seats };
+    return { code, createdAt, size, options, isPublic, deck, opener, match, budget, paused: paused?.until ? null : paused, frozen, callsLeft, chat, tvOff, openedFrom: from, seats };
   }
 
   function unpack({ callsLeft = [], ...saved }) {
@@ -718,6 +720,7 @@ export function createKhabisServer(io, deps = {}) {
         isPublic: open,
         tvOff: open,
         deck: isDeck(deck) ? deck : DEFAULT_DECK,
+        opener: socket.data.key,
         openedFrom: socket.data.ip,
       };
       rooms.set(room.code, room);
@@ -847,9 +850,9 @@ export function createKhabisServer(io, deps = {}) {
 
     deck(socket, { deck }) {
       const room = roomOfSocket.get(socket.id);
-      if (!room || !isDeck(deck) || deck === room.deck || cooling(socket, 'deckAt', DECK_COOLDOWN_MS)) return;
+      if (!room || !opened(room, socket) || !isDeck(deck) || deck === room.deck || cooling(socket, 'deckAt', DECK_COOLDOWN_MS)) return;
       room.deck = deck;
-      broadcast(room, 'deck', { deck, by: seatOf(room, socket) });
+      screens.send(room, 'deck', { deck });
     },
 
     emote: atTable((socket, { id }, room, p) => {

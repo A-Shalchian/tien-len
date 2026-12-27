@@ -154,19 +154,16 @@ test('starting alone in a waiting room fills the table with bots', async () => {
   assert.equal(start.players.length, 4);
 });
 
-test('cards and cloth change for the whole table, with a wait between changes', async () => {
+test('changing the cards or cloth does not reach the other players', async () => {
   const { url } = await listen();
   const { seats: [ana, ben], starts } = await table(url);
   assert.equal(starts[0].deck, 'drum');
   assert.equal(starts[0].cloth, 'lacquer');
-  ben.emit('deck', { deck: 'nope' });
-  ben.emit('deck', { deck: 'lotus' });
-  ben.emit('deck', { deck: 'tet' });
-  ana.emit('cloth', { cloth: 'night' });
-  assert.deepEqual(await until(ana, 'deck'), { deck: 'lotus', by: starts[1].you, name: 'Ben' });
-  assert.deepEqual(await until(ben, 'cloth'), { cloth: 'night', by: starts[0].you, name: 'Ana' });
-  await wait(50);
-  assert.equal(heard(ana, 'deck').filter((c) => c.deck === 'tet').length, 0);
+  ana.emit('deck', { deck: 'nope' });
+  ana.emit('deck', { deck: 'lotus' });
+  ben.emit('cloth', { cloth: 'night' });
+  await wait(60);
+  for (const seat of [ana, ben]) assert.deepEqual([...heard(seat, 'deck'), ...heard(seat, 'cloth')], []);
 });
 
 test('a pause stops the clock and every play until someone resumes', async () => {

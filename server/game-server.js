@@ -837,9 +837,8 @@ export function createGameServer(io, deps) {
   function changeLook(socket, name, value, isKnown) {
     const room = getRoomBySocket(socket.id);
     const seat = seatOf(room, socket.id);
-    if (!seat || !isKnown(value) || room[name] === value || cooling(socket.data, `${name}At`, LOOK_COOLDOWN_MS)) return;
+    if (!seat || seat.id !== room.host || !isKnown(value) || room[name] === value || cooling(socket.data, `${name}At`, LOOK_COOLDOWN_MS)) return;
     room[name] = value;
-    emitToHumans(room, name, { [name]: value, by: seat.id, name: seat.nickname });
     screens.send(room, name, { [name]: value });
   }
 

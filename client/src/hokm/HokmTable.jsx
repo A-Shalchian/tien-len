@@ -19,7 +19,7 @@ import TvPanel, { TvIcon } from './TvPanel.jsx';
 import { Crown, Pips, drawClass, seatingOf } from './parts.jsx';
 import { orderHand } from './layout.js';
 import { placesIn, slideFrom } from './slide.js';
-import { saveDeck, savedLayout, saveLayout } from './prefs.js';
+import { saveDeck, savedDeck, savedLayout, saveLayout } from './prefs.js';
 import { Timer, useSecondsLeft } from '../table/Timer.jsx';
 import { useNews } from '../table/useNews.js';
 
@@ -191,7 +191,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
   const [quiet, setQuiet] = useState(isMuted);
   const [leaving, setLeaving] = useState(false);
   const [budget, setBudget] = useState(null);
-  const [deck, setDeck] = useState(first.deck);
+  const [deck, setDeck] = useState(savedDeck);
   const [paused, setPaused] = useState(() => withEnd(first.paused));
   const [asking, setAsking] = useState(false);
   const [sheet, setSheet] = useState(null);
@@ -339,17 +339,8 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         platesAt.current = [...tableRef.current.querySelectorAll('.hk-plate')].map((plate) => plate.getBoundingClientRect());
         setSeating(null);
       },
-    }, first.deck, layout.cards);
+    }, savedDeck(), layout.cards);
     sceneRef.current = scene;
-
-    let shownDeck = first.deck;
-    const changeDeck = (id) => {
-      if (id === shownDeck) return false;
-      shownDeck = id;
-      setDeck(id);
-      scene.setDeck(id);
-      return true;
-    };
 
     const run = async () => {
       if (running) return;
@@ -383,7 +374,6 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         else setView((v) => ({ ...v, turn: next.turn, phase: v.phase === next.phase ? v.phase : 'moving' }));
         setDeadline(update.deadline);
         setBudget(update.budget);
-        changeDeck(update.deck);
         await scene.play(backlog ? [] : events, next);
         if (!alive) return;
         setSeating(null);
@@ -457,10 +447,6 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       }, waitMs);
     };
     const onAgreed = ({ agreed }) => setPaused((now) => (now?.vote ? { ...now, agreed } : now));
-    const onDeck = ({ deck: id, by }) => {
-      const { seats: now, view: { you: me }, t: say } = latest.current;
-      if (changeDeck(id) && by !== me) setToast(say('{name} changed the cards', { name: now[by].name }));
-    };
     const onEmote = ({ p, id }) => {
       const key = `${Date.now()}-${Math.random()}`;
       setPops((list) => [...list.filter((x) => x.p !== p), { key, p, id }]);
@@ -484,7 +470,6 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
     socket.on('paused', onPaused);
     socket.on('resumed', onResumed);
     socket.on('agreed', onAgreed);
-    socket.on('deck', onDeck);
     socket.on('emote', onEmote);
     socket.on('chat', onChat);
     document.addEventListener('visibilitychange', alertHidden);
@@ -510,7 +495,6 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
       socket.off('paused', onPaused);
       socket.off('resumed', onResumed);
       socket.off('agreed', onAgreed);
-      socket.off('deck', onDeck);
       socket.off('emote', onEmote);
       socket.off('chat', onChat);
       socket.off('update', onUpdate);
@@ -539,6 +523,8 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
 
   const pickDeck = (id) => {
     saveDeck(id);
+    setDeck(id);
+    if (id !== deck) sceneRef.current?.setDeck(id);
     setSheet(null);
     socket.emit('deck', { deck: id });
   };
@@ -744,7 +730,7 @@ export default function HokmTable({ socket, first, chat, online, onLeave }) {
         <div className="hk-sheet">
           {sheet === 'emotes' ? <EmoteSheet onSend={sendEmote} /> : (
             <>
-              <p className="hk-note">{teams ? t('Changes the cards for everyone here.') : t('Changes the cards for both of you.')}</p>
+              <p className="hk-note">{t('Only you see this change.')}</p>
               <DeckPicker deck={deck} onPick={pickDeck} />
             </>
           )}

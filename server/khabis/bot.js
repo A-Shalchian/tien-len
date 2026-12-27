@@ -36,12 +36,21 @@ function rate(match, p, card) {
   return score;
 }
 
+function mateOf(match, p, card) {
+  const hand = match.hands[p];
+  if (card.rank === 'J' && hand.length > 2) return null;
+  const follows = (mate) => hand.filter((c) => c !== card && c !== mate && c.suit === mate.suit).length;
+  return hand.filter((c) => c !== card && c.rank === card.rank).sort((a, b) => follows(b) - follows(a))[0];
+}
+
 export function botAction(match) {
   const p = match.turn;
   const legal = legalCards(match, p);
   if (legal.length === 0) return { type: 'draw' };
   const card = legal.map((c) => [rate(match, p, c), c]).sort((a, b) => b[0] - a[0])[0][1];
   const action = { type: 'play', id: card.id };
+  const mate = mateOf(match, p, card);
+  if (mate) action.mate = mate.id;
   if (card.rank === 'J') action.suit = pickSuit(match, p, card);
   if (card.rank === '2') action.target = victim(match, p);
   return action;

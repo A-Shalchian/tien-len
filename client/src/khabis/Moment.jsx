@@ -14,7 +14,7 @@ export function momentOf(event, options) {
   if (event.t === 'give') return event.n > 0 ? small(event, '2') : null;
   if (event.t === 'pay') return event.n > 2 ? event : null;
   if (event.t === 'call') return { t: 'last', p: event.p, said: true };
-  if (event.t === 'play') return event.left === 1 && options.call === 'off' ? { t: 'last', p: event.p } : null;
+  if (event.t === 'play') return event.left === 1 && !event.more && options.call === 'off' ? { t: 'last', p: event.p } : null;
   return ['suit', 'caught', 'out', 'turn', 'hand'].includes(event.t) ? event : null;
 }
 
@@ -24,6 +24,7 @@ function news(t, m, you, name) {
   if (m.of === 'draw') return m.p === you ? t('You took {n} cards', { n: m.n }) : t('{name} took {n} cards', { name: name(m.p), n: m.n });
   if (m.of === 'skip') return m.skipped === you ? t('You miss a turn') : t('{name} misses a turn', { name: name(m.skipped) });
   if (m.of === 'again') return m.p === you ? t('You play again') : t('{name} plays again', { name: name(m.p) });
+  if (m.from === 'deck' && m.n > 1) return m.to === you ? t('You take {n} cards', { n: m.n }) : t('{name} takes {n} cards', { name: name(m.to), n: m.n });
   if (m.from === 'deck') return m.to === you ? t('You take 1 card') : t('{name} takes 1 card', { name: name(m.to) });
   if (m.to === you) return t('{name} gives you 1 card', { name: name(m.p) });
   return m.p === you ? t('You give {name} 1 card', { name: name(m.to) }) : t('{name} gives {other} 1 card', { name: name(m.p), other: name(m.to) });
@@ -31,7 +32,7 @@ function news(t, m, you, name) {
 
 function words(t, m, you, name) {
   const mine = m.p === you;
-  if (m.t === 'seven') return [t('Passed on!'), m.to === you ? t('You take {n} cards or play a 7', { n: m.due }) : t('{name} takes {n} cards or plays a 7', { name: name(m.to), n: m.due })];
+  if (m.t === 'seven') return [t(m.double ? 'Two 7s!' : 'Passed on!'), m.to === you ? t('You take {n} cards or play a 7', { n: m.due }) : t('{name} takes {n} cards or plays a 7', { name: name(m.to), n: m.due })];
   if (m.t === 'pay') return [t('+{n} cards', { n: m.n }), mine ? t('You took them all') : t('{name} took them all', { name: name(m.p) })];
   if (m.t === 'last') return [t(m.said ? 'Tak barg!' : 'Last card!'), mine ? t('You have 1 card left') : t('{name} has 1 card left', { name: name(m.p) })];
   if (m.t === 'caught') return [t('Caught!'), mine ? t('You forgot to say "tak barg". Take 1.') : m.by === you ? t('You caught {name}. They take 1 card.', { name: name(m.p) }) : t('{name} forgot to say "tak barg" and takes 1', { name: name(m.p) })];

@@ -13,7 +13,7 @@ import { TURN_BUZZ, useTurnTitle } from '../utils/turnAlert.js';
 import { CALL_SAFE_MS } from './timing.js';
 import { KhabisScene } from './scene.js';
 import { stageFor, seatAt } from './stage.js';
-import { applyEvent, endsHand, inPlay, litCards, isAside, othersIn, sortHand, whyNot } from './views.js';
+import { applyEvent, endsHand, inPlay, litCards, isAside, matesOf, othersIn, sortHand, whyNot } from './views.js';
 import { SUIT_KEYS } from './keys.js';
 import { PLUS_TEXT, cardText, endText, isPlus, nameText } from './texts.js';
 import Moment, { MOMENT_MS, momentOf } from './Moment.jsx';
@@ -80,26 +80,47 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
     socket.emit('act', action);
   }, [socket]);
 
-  const play = useCallback((card) => {
+  const finish = useCallback((card, mate) => {
+    const { view: now } = latest.current;
+    const action = { type: 'play', id: card.id, ...(mate && { mate: mate.id }) };
+    const suit = card.rank === 'J' && !endsHand(now, card, mate ? 2 : 1);
+    const target = card.rank === '2' && othersIn(now).length > 1;
+    if (suit || target) {
+      setChoice({ card, action, kind: suit ? 'suit' : 'target' });
+      sceneRef.current?.setPicked(card.id);
+      playSound('pop');
+      return false;
+    }
+    send(action);
+    return true;
+  }, [send]);
+
+  const play = useCallback((card, alone = false) => {
     const now = latest.current;
     if (!now.myTurn) return false;
+    const first = now.choice?.kind === 'pair' ? now.choice.card : null;
+    if (first && first.id !== card.id && first.rank === card.rank) {
+      const legal = now.view.legal.includes(first.id);
+      if (legal || now.view.legal.includes(card.id)) return legal ? finish(first, card) : finish(card, first);
+    }
+    if (!alone && first?.id !== card.id && matesOf(now.view, card).length > 0) {
+      setChoice({ card, kind: 'pair' });
+      sceneRef.current?.setPicked(card.id);
+      playSound('pop');
+      return false;
+    }
+    if (first) {
+      setChoice(null);
+      sceneRef.current?.setPicked(null);
+    }
     const problem = whyNot(now.view, card);
     if (problem) {
       sceneRef.current?.refuse(card.id);
       say(now.t(problem));
       return false;
     }
-    const suit = card.rank === 'J' && !endsHand(now.view, card);
-    const target = card.rank === '2' && othersIn(now.view).length > 1;
-    if (suit || target) {
-      setChoice({ card, kind: suit ? 'suit' : 'target' });
-      sceneRef.current?.setPicked(card.id);
-      playSound('pop');
-      return false;
-    }
-    send({ type: 'play', id: card.id });
-    return true;
-  }, [say, send]);
+    return finish(card);
+  }, [say, finish]);
 
   const drawCard = useCallback(() => {
     const now = latest.current;
@@ -167,7 +188,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
     };
 
     const scene = new KhabisScene(canvasRef.current, {
-      onPlay: (card) => latest.current.play(card),
+      onPlay: (card, thrown) => latest.current.play(card, thrown),
       onStock: () => latest.current.drawCard(),
       onPlace: setPlace,
       onLook: setLooked,
@@ -344,8 +365,8 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
   }, [socket]);
 
   useEffect(() => {
-    sceneRef.current?.setLegal(...litCards(view, myTurn));
-  }, [myTurn, view]);
+    sceneRef.current?.setLegal(...litCards(view, myTurn, choice?.kind === 'pair' ? choice.card : null));
+  }, [myTurn, view, choice]);
 
   const hand = useMemo(() => sortHand(view.hand), [view.hand]);
 
@@ -363,7 +384,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
       const now = latest.current;
       const suit = SUIT_KEYS[e.key.toLowerCase()];
       if (e.key.toLowerCase() === 't' && now.shout) now.shout();
-      else if (now.choice?.kind === 'suit' && suit) send({ type: 'play', id: now.choice.card.id, suit });
+      else if (now.choice?.kind === 'suit' && suit) send({ ...now.choice.action, suit });
       else if (e.key === 'ArrowRight') step(1);
       else if (e.key === 'ArrowLeft') step(-1);
       else if (e.key === 'Enter' || e.key === ' ') {
@@ -402,8 +423,10 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
   const sayIt = () => socket.emit('call');
   const catchOne = (p) => socket.emit('catch', { p });
   latest.current.shout = mustSay ? sayIt : canCatch.length > 0 ? () => catchOne(canCatch[0]) : null;
-  const choosing = choice && myTurn;
-  const aimed = choosing ? null : hand.find((c) => c.id === (looked?.id ?? focus));
+  const choosing = choice && choice.kind !== 'pair' && myTurn;
+  const pressed = choice?.kind === 'pair' && myTurn ? choice.card : null;
+  const mates = pressed ? matesOf(view, pressed) : [];
+  const aimed = choosing || pressed ? null : hand.find((c) => c.id === (looked?.id ?? focus));
   const tip = aimed && cardText(aimed.rank, options, inPlay(view).length);
 
   let prompt = null;
@@ -413,7 +436,8 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
     else if (view.turn !== you) prompt = t("{name}'s turn", { name: nameOf(view.turn) });
     else if (myTurn && !choosing) {
       hot = true;
-      if (view.due > 0) prompt = view.legal.length > 0 ? t('Pass it on with a 7, or take the cards') : t('No 7. Take the cards');
+      if (pressed) prompt = stage.shape === 'short' && mates.length === 1 ? null : t('Press the other {rank} to play both', { rank: pressed.rank });
+      else if (view.due > 0) prompt = view.legal.length > 0 ? t('Pass it on with a 7, or take the cards') : t('No 7. Take the cards');
       else if (view.drawn) prompt = t('That one fits. Play it');
       else if (view.canDraw) prompt = t('Nothing fits');
       else if (view.again) prompt = t('Play again after the 8');
@@ -454,7 +478,7 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
           spot={stage.seats[seatAt(p, you, players)]}
           clock={clock}
           target={choosing && choice.kind === 'target' && othersIn(view).includes(p)}
-          onPick={(target) => send({ type: 'play', id: choice.card.id, target })}
+          onPick={(target) => send({ ...choice.action, target })}
         />
       ))}
       <Centre view={view} place={place} />
@@ -491,6 +515,8 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
             {tip && <p className="kb-tip" key={aimed.id}><b>{aimed.rank}</b><span>{t(tip)}</span></p>}
           </div>
           <div className="kb-buttons">
+            {mates.length === 1 && <button type="button" className="hk-btn hk-btn-main" onClick={() => play(mates[0])}>{t('Play both')}</button>}
+            {pressed && view.legal.includes(pressed.id) && <button type="button" className="hk-btn" onClick={() => play(pressed)}>{t('Play one')}</button>}
             {myTurn && view.canDraw && !choosing && (
               <button type="button" className={`hk-btn hk-btn-main ${view.due > 0 ? 'kb-take' : ''}`} onClick={drawCard}>
                 {view.due > 0 ? t('Take {n}', { n: view.due }) : isPlus(options) ? t('Take until one fits') : t('Take a card')}
@@ -509,8 +535,8 @@ export default function KhabisTable({ socket, first, chat, online, onLeave }) {
       )}
 
       {moment && <Moment key={moment.key} moment={moment} you={you} name={nameOf} place={place} />}
-      {choosing && choice.kind === 'suit' && <SuitPicker hand={view.hand} without={choice.card.id} onPick={(suit) => send({ type: 'play', id: choice.card.id, suit })} onClose={cancelChoice} />}
-      {choosing && choice.kind === 'target' && <TargetPicker view={view} seats={seats} onPick={(target) => send({ type: 'play', id: choice.card.id, target })} onClose={cancelChoice} />}
+      {choosing && choice.kind === 'suit' && <SuitPicker hand={view.hand} without={choice.card.id} onPick={(suit) => send({ ...choice.action, suit })} onClose={cancelChoice} />}
+      {choosing && choice.kind === 'target' && <TargetPicker view={view} seats={seats} pair={Boolean(choice.action.mate)} onPick={(target) => send({ ...choice.action, target })} onClose={cancelChoice} />}
 
       {pops.map(({ key, p, id }) => {
         const spot = stage.seats[seatAt(p, you, players)];

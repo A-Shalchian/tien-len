@@ -172,10 +172,10 @@ export const targetsOf = (match, p) => inPlay(match).filter((q) => q !== p);
 
 export const endsHand = (match, card, left) => left === 0 && (card.rank !== '8' || match.options.eight === 'win') && (match.options.end !== 'last' || inPlay(match).length === 2);
 
-function give(match, p, to, events) {
+function give(match, p, to, n, events) {
   const own = match.options.two === 'hand' && match.hands[p].length > 1;
   if (!own) {
-    const cards = pull(match, to, 1, events);
+    const cards = pull(match, to, n, events);
     events.push({ t: 'give', p, to, from: 'deck', n: cards.length, cards });
     return;
   }
@@ -184,31 +184,35 @@ function give(match, p, to, events) {
   match.hands[to] = [...match.hands[to], card];
   speak(match, to);
   events.push({ t: 'give', p, to, from: 'hand', n: 1, cards: [card] });
+  if (n > 1) give(match, p, to, n - 1, events);
 }
 
-function play(match, p, { id, suit, target }) {
+function play(match, p, { id, mate, suit, target }) {
   const card = match.hands[p].find((c) => c.id === id);
   if (!card) return { error: 'That card is not in your hand' };
+  const second = mate === undefined ? null : match.hands[p].find((c) => c.id === mate && c !== card && c.rank === card.rank);
+  if (second === undefined) return { error: 'Those two cards do not go together' };
   if (!legalCards(match, p).includes(card)) {
     if (match.due > 0) return { error: 'Play a 7 or take the cards' };
     return { error: match.drawn ? 'Play the card you just drew' : 'Match the suit or the number' };
   }
-  const left = match.hands[p].length - 1;
+  const played = second ? [card, second] : [card];
+  const left = match.hands[p].length - played.length;
   const last = endsHand(match, card, left);
   if (card.rank === 'J' && !last && !SUITS.includes(suit)) return { error: 'Pick a suit' };
   const others = targetsOf(match, p);
   const to = others.length === 1 ? others[0] : target;
   if (card.rank === '2' && !others.includes(to)) return { error: 'Pick a player' };
 
-  match.hands[p] = match.hands[p].filter((c) => c !== card);
-  match.pile.push(card);
-  match.suit = card.rank === 'J' && SUITS.includes(suit) ? suit : card.suit;
+  match.hands[p] = match.hands[p].filter((c) => !played.includes(c));
+  match.pile.push(...played);
+  match.suit = card.rank === 'J' && SUITS.includes(suit) ? suit : played.at(-1).suit;
   match.drawn = null;
   match.again = false;
   speak(match, p);
-  const events = [{ t: 'play', p, card, left }];
+  const events = second ? [{ t: 'play', p, card, left: left + 1, more: true }, { t: 'play', p, card: second, left }] : [{ t: 'play', p, card, left }];
   if (card.rank === 'J' && !last) events.push({ t: 'suit', p, suit: match.suit });
-  if (card.rank === '2') give(match, p, to, events);
+  if (card.rank === '2') give(match, p, to, played.length, events);
   if (match.options.call === 'on' && match.hands[p].length === 1) match.silent.push(p);
 
   if (left === 0 && (card.rank !== '8' || match.options.eight === 'win')) {
@@ -219,29 +223,33 @@ function play(match, p, { id, suit, target }) {
     }
     events.push({ t: 'out', p, place: match.out.length });
   }
-  move(match, p, card, events);
+  move(match, p, card, played.length, events);
   return { events };
 }
 
-function move(match, p, card, events) {
+function move(match, p, card, times, events) {
   if (card.rank === '8' && !match.out.includes(p)) {
     match.again = true;
     events.push({ t: 'again', p });
     return;
   }
   if (card.rank === '10') {
-    match.dir = -match.dir;
-    events.push({ t: 'turn', p, dir: match.dir, two: inPlay(match).length === 2 });
+    for (let i = 0; i < times; i++) {
+      match.dir = -match.dir;
+      events.push({ t: 'turn', p, dir: match.dir, two: inPlay(match).length === 2 });
+    }
   }
   match.turn = after(match, p);
   if (card.rank === '7') {
-    match.due += PENALTY;
-    events.push({ t: 'seven', p, to: match.turn, due: match.due });
+    match.due += PENALTY * times;
+    events.push({ t: 'seven', p, to: match.turn, due: match.due, ...(times > 1 && { double: true }) });
   }
   if (card.rank === 'A') {
-    const skipped = match.turn;
-    match.turn = after(match, skipped);
-    events.push({ t: 'skip', p, skipped });
+    for (let i = 0; i < times && match.turn !== p; i++) {
+      const skipped = match.turn;
+      match.turn = after(match, skipped);
+      events.push({ t: 'skip', p, skipped });
+    }
   }
 }
 

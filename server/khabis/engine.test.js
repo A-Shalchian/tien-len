@@ -310,7 +310,7 @@ test('2000 bot games of every kind end, with every card accounted for', () => {
   const kinds = [{}, { end: 'last' }, { cards: 5, two: 'hand' }, { eight: 'win', end: '200' }, { end: 'last', two: 'hand', call: 'off' }, { plus: 'on' }, { plus: 'on', end: 'last', cards: 5 }];
   let turns = 0;
   for (let game = 0; game < 2000; game++) {
-    const players = 2 + (game % 5);
+    const players = 2 + (game % 7);
     let match = createMatch(players, kinds[game % kinds.length]);
     const deck = createDeck(players, match.options);
     startMatch(match, shuffle(deck));
@@ -331,6 +331,89 @@ test('2000 bot games of every kind end, with every card accounted for', () => {
       assert.ok(turns < 3e6);
     }
   }
+});
+
+test('two cards with the same number go together when one of them fits', () => {
+  const match = table(['9S 9H 4C KD', '3H 4H']);
+  const events = play(match, '9S', { mate: '9H' });
+  assert.deepEqual(events, [{ t: 'play', p: 0, card: card('9S'), left: 3, more: true }, { t: 'play', p: 0, card: card('9H'), left: 2 }]);
+  assert.equal(ids(match.pile), '5S 9S 9H');
+  assert.equal(match.suit, 'H');
+  assert.equal(match.turn, 1);
+});
+
+test('a pair is refused when the numbers differ, the first card does not fit or it is not there', () => {
+  const match = table(['9S 9H 4S', '3H 4H']);
+  const tries = [['9S', '4S'], ['9S', '9S'], ['9S', '9D'], ['9S', null], ['9S', { id: '9H' }], ['9H', '9S']];
+  for (const [id, mate] of tries) assert.ok(act(match, 0, { type: 'play', id, mate }).error, `${id} ${mate}`);
+  assert.equal(match.hands[0].length, 3);
+  assert.equal(match.turn, 0);
+});
+
+test('both cards of a special pair count', () => {
+  const seven = table(['7S 7H 4C', '3H', '4H']);
+  assert.deepEqual(play(seven, '7S', { mate: '7H' }).at(-1), { t: 'seven', p: 0, to: 1, due: 4, double: true });
+  const passed = table(['7S 7H 4C', '3H', '4H']);
+  passed.due = 2;
+  play(passed, '7S', { mate: '7H' });
+  assert.equal(passed.due, 6);
+  const ace = table(['AS AH 4C', '3H', '4H', '6H']);
+  assert.deepEqual(play(ace, 'AS', { mate: 'AH' }).slice(2).map((e) => e.skipped), [1, 2]);
+  assert.equal(ace.turn, 3);
+  const duel = table(['AS AH 4C', '3H']);
+  play(duel, 'AS', { mate: 'AH' });
+  assert.equal(duel.turn, 0);
+  const ten = table(['10S 10H 4C', '3H', '4H']);
+  assert.equal(names(play(ten, '10S', { mate: '10H' })), 'play play turn turn');
+  assert.deepEqual([ten.dir, ten.turn], [1, 1]);
+  const eight = table(['8S 8H 4C', '3H']);
+  play(eight, '8S', { mate: '8H' });
+  assert.deepEqual([eight.turn, eight.again], [0, true]);
+  const jack = table(['JS JH 4C', '3H']);
+  play(jack, 'JS', { mate: 'JH', suit: 'D' });
+  assert.equal(jack.suit, 'D');
+});
+
+test('two 2s give 2 cards to one player, from the deck or your hand', () => {
+  const deck = table(['2S 2H 4C', '3H', '4H']);
+  assert.equal(play(deck, '2S', { mate: '2H', target: 2 }).at(-1).n, 2);
+  assert.deepEqual(deck.hands.map((h) => h.length), [1, 1, 3]);
+  const own = table(['2S 2H 4C 6C 9D', '3H', '4H'], { options: { two: 'hand' } });
+  play(own, '2S', { mate: '2H', target: 1 });
+  assert.deepEqual(own.hands.map((h) => h.length), [1, 3, 1]);
+  assert.deepEqual(own.silent, [0]);
+  const last = table(['2S 2H 4C 6C', '3H', '4H'], { options: { two: 'hand' } });
+  assert.deepEqual(play(last, '2S', { mate: '2H', target: 1 }).slice(2).map((e) => [e.from, e.n]), [['hand', 1], ['deck', 1]]);
+  assert.deepEqual(last.hands.map((h) => h.length), [1, 3, 1]);
+});
+
+test('a pair can end the hand, but not with 8s, and going down to 1 card needs the call', () => {
+  const win = table(['9S 9H', '3H 4H']);
+  assert.equal(names(play(win, '9S', { mate: '9H' })), 'play play hand');
+  assert.equal(win.result.winner, 0);
+  const jacks = table(['JS JH', '3H 4H']);
+  play(jacks, 'JS', { mate: 'JH' });
+  assert.equal(jacks.result.doubled, true);
+  const eights = table(['8S 8H', '3H 4H']);
+  play(eights, '8S', { mate: '8H' });
+  assert.deepEqual([eights.phase, eights.turn], ['play', 0]);
+  const one = table(['9S 9H 4C', '3H 4H']);
+  play(one, '9S', { mate: '9H' });
+  assert.deepEqual(one.silent, [0]);
+});
+
+test('a card you just drew can take its pair with it', () => {
+  const match = table(['9H KD 4C', '3H 4H'], { stock: '9S 4D' });
+  draw(match);
+  assert.ok(act(match, 0, { type: 'play', id: '9H', mate: '9S' }).error);
+  play(match, '9S', { mate: '9H' });
+  assert.equal(ids(match.hands[0]), 'KD 4C');
+});
+
+test('bots play pairs and keep their jacks apart until the end', () => {
+  assert.equal(botAction(table(['9S 9H 4C', '3H 4H'])).mate, '9H');
+  assert.equal(botAction(table(['JS JH 4C', '3H 4H'])).mate, undefined);
+  assert.equal(botAction(table(['JS JH', '3H 4H'])).mate, 'JH');
 });
 
 const PLUS = { plus: 'on' };

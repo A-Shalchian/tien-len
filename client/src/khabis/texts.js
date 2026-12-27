@@ -38,6 +38,7 @@ export const cardText = (rank, options, playing) => (playing === 2 && DUEL_TEXTS
 const HOW_TO = [
   'Everyone gets 7 cards. Play a card with the same suit or the same number as the top card.',
   'Nothing fits? Take a card. If it fits, play it. If not, the next player goes.',
+  'Two cards with the same number? Press both to play them together.',
   'Down to 1 card? Tap "Tak barg!" within 1.5 seconds. After that the others can catch you, and you take 1 more.',
   'First to play every card wins the hand. The others count the points left in their hand.',
   'When someone reaches 100 points the game ends. The lowest score wins.',

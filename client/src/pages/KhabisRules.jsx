@@ -46,6 +46,8 @@ export default function KhabisRules() {
           <List items={[
             'One card with the same suit or the same number as the top card.',
             'A jack goes on any card, unless a 7 is waiting.',
+            'Two cards with the same number can go together. One of them has to fit the top card.',
+            'Both cards count. Two 7s add 4 cards, two aces skip 2 players, and two 2s give 2 cards to one player.',
             'Nothing fits? Take 1 card. If it fits, you play it. If not, the turn is over.',
           ]} />
         </Section>

@@ -136,12 +136,13 @@ export function SuitPicker({ hand, without, onPick, onClose }) {
   );
 }
 
-export function TargetPicker({ view, seats, onPick, onClose }) {
+export function TargetPicker({ view, seats, pair, onPick, onClose }) {
   const { t, num } = useLang();
+  const title = pair ? t('Who takes 2 cards?') : t('Who takes a card?');
   const near = othersIn(view).sort((a, b) => seatAt(a, view.you, view.players) - seatAt(b, view.you, view.players));
   return (
-    <div className="kb-picker kb-targets" role="dialog" aria-label={t('Who takes a card?')}>
-      <p>{t('Who takes a card?')}</p>
+    <div className="kb-picker kb-targets" role="dialog" aria-label={title}>
+      <p>{title}</p>
       <div>
         {near.map((p) => (
           <button key={p} type="button" onClick={() => onPick(p)}><span>{seats[p].name}</span><b>{num(view.counts[p])}</b></button>

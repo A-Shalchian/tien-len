@@ -208,7 +208,7 @@ export class KhabisScene extends CardScene {
       const thrown = held && !dropped && (dy < -PLAY_DRAG || (performance.now() - at < 260 && dy < -30));
       const read = !held && e.pointerType !== 'mouse' && performance.now() - at > READ_MS && SPECIAL_RANKS.includes(card.face?.rank);
       const tapped = !held && !slid && !dropped && !read;
-      const done = (thrown || tapped) && card.face && this.handlers.onPlay?.(card.face);
+      const done = (thrown || tapped) && card.face && this.handlers.onPlay?.(card.face, thrown);
       if (e.pointerType !== 'mouse' && !slid && !read) this.pointAt(null);
       if (!done) this.layoutHand(240);
     };
@@ -595,7 +595,7 @@ export class KhabisScene extends CardScene {
     playSound('kb_place');
     this.jolt(0.018);
     this.tell(e);
-    if (e.left === 1) this.burst(this.spotOf(e.p), GOLD, 26, 2.4);
+    if (e.left === 1 && !e.more) this.burst(this.spotOf(e.p), GOLD, 26, 2.4);
   }
 
   async on_suit(e, until) {

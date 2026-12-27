@@ -11,11 +11,17 @@ export const sortHand = (cards) => [...cards].sort((a, b) => (a.rank === 'J') - 
 export const inPlay = ({ players, out }) => Array.from({ length: players }, (_, p) => p).filter((p) => !out.includes(p));
 export const othersIn = (view) => inPlay(view).filter((p) => p !== view.you);
 
-export const endsHand = (view, card) => view.hand.length === 1
+export const matesOf = (view, card) => view.hand.filter((c) => c.id !== card.id && c.rank === card.rank
+  && (view.legal.includes(card.id) || view.legal.includes(c.id)));
+
+export const endsHand = (view, card, playing = 1) => view.hand.length === playing
   && (card.rank !== '8' || view.options.eight === 'win')
   && (view.options.end !== 'last' || inPlay(view).length === 2);
 
-export const litCards = (view, myTurn) => (myTurn ? [view.legal, view.canDraw] : [null, false]);
+export function litCards(view, myTurn, first = null) {
+  if (!myTurn) return [null, false];
+  return [first ? [first.id, ...matesOf(view, first).map((c) => c.id)] : view.legal, view.canDraw];
+}
 
 export function whyNot(view, card) {
   if (view.legal.includes(card.id)) return null;

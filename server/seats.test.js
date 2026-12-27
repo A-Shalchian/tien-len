@@ -199,15 +199,19 @@ for (const [name, game] of Object.entries(GAMES)) {
     assert.deepEqual(game.handOf(seat), game.handOf(await back));
   });
 
-  test(`${name}: a player who pressed Leave does not get the seat back`, async () => {
+  test(`${name}: a player who pressed Leave gets the seat back with the code, not by itself`, async () => {
     const key = fresh('key');
     const host = await open(game);
     const code = game.codeOf(await ask(host, game.create, game.duel, game.waiting));
     const guest = await open(game, { key });
-    await sitDown(guest, code, game.begun);
+    const start = await sitDown(guest, code, game.begun);
     guest.emit(game.path ? 'leave' : 'leave-room');
     await ask(guest, 'rejoin', { playing: false, code }, 'rejoin-none');
-    assert.equal((await sitDown(guest, code, game.refused)).error, game.error);
+    const back = await sitDown(guest, code, game.back);
+    assert.deepEqual(game.handOf(back), game.handOf(start));
+    guest.disconnect();
+    const reloaded = await open(game, { key });
+    assert.equal(game.codeOf(await ask(reloaded, 'rejoin', { playing: true, code }, game.back)), code);
   });
 }
 

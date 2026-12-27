@@ -43,7 +43,7 @@ export default {
   '{chips} chips': '{chips} chip',
   'You finished {place}': 'Bạn về {place}',
   '{name} finished {place}': '{name} về {place}',
-  "{name} left. A bot is finishing their hand.": '{name} đã thoát. Máy đánh nốt ván.',
+  '{name} left. A bot plays for them.': '{name} đã thoát. Máy đánh thay.',
   "{name} lost connection. A bot plays until they're back.": '{name} mất kết nối. Máy đánh thay đến khi quay lại.',
   '{name} is back': '{name} đã quay lại',
   '{name} was removed (not enough chips)': '{name} bị loại (không đủ chip)',

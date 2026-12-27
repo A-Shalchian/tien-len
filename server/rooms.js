@@ -207,7 +207,8 @@ function leaveSeat(socketId, { left }) {
   if (!seat) return null;
 
   const handLive = room.game && !room.game.handOver;
-  const keep = handLive || !left;
+  const goesOn = room.game && !room.ranked && activeHumans(room).length > 1;
+  const keep = handLive || !left || goesOn;
   if (keep) {
     seat.away = true;
     seat.left = left;
@@ -233,7 +234,7 @@ function rejoinSeat(socketId, { userId, key, tab, returning }, code = null, only
   const free = (p, room) => (p.away ? room.game || canReturn(p, room) : takeOver(p, room));
   const someoneElse = (p, room) => (room.ranked || p.userId) && userId && p.userId !== userId;
   const open = [...rooms.values()].filter((room) => !onlyThere || room.code === code).flatMap((room) => room.players
-    .filter((p) => !p.isBot && !p.left && !someoneElse(p, room) && free(p, room) && ((userId && p.userId === userId) || (key && p.key === key)))
+    .filter((p) => !p.isBot && (!p.left || (onlyThere && room.game && !room.ranked)) && !someoneElse(p, room) && free(p, room) && ((userId && p.userId === userId) || (key && p.key === key)))
     .map((seat) => ({ room, seat })));
   const there = open.filter(({ room }) => room.code === code);
   const choices = there.length > 0 ? there : open;
@@ -241,7 +242,7 @@ function rejoinSeat(socketId, { userId, key, tab, returning }, code = null, only
   if (!found) return null;
   const replaced = found.seat.away ? null : found.seat.socketId;
   if (replaced) socketToRoom.delete(replaced);
-  Object.assign(found.seat, { socketId, tab: tab || found.seat.tab, away: false, awaySince: null });
+  Object.assign(found.seat, { socketId, tab: tab || found.seat.tab, away: false, left: false, awaySince: null });
   socketToRoom.set(socketId, found.room.code);
   return { ...found, replaced };
 }
@@ -284,7 +285,7 @@ function everyoneBack(room) {
 }
 
 function dropAwayPlayers(room) {
-  if (room.game && !room.game.handOver) return [];
+  if (room.game && (!room.game.handOver || (!room.ranked && activeHumans(room).length > 0))) return [];
   const gone = room.players.filter((p) => p.away && !canReturn(p, room)).map((p) => p.id);
   for (const id of gone) dropPlayer(room, id);
   return gone;

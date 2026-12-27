@@ -98,7 +98,7 @@ export default function PasurApp() {
     const onBack = () => {
       if (codeFromUrl()) return;
       s.emit('leave');
-      forgetTable();
+      if (!playing.current) forgetTable();
       reset();
     };
     window.addEventListener('popstate', onBack);
@@ -111,7 +111,7 @@ export default function PasurApp() {
 
   const leave = useCallback(() => {
     socket.emit('leave');
-    forgetTable();
+    if (!playing.current) forgetTable();
     reset();
     showCode(null);
   }, [socket, reset, showCode]);

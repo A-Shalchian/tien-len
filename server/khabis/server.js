@@ -610,7 +610,7 @@ export function createKhabisServer(io, deps = {}) {
       emitTo(seat, 'closed', { reason: ELSEWHERE });
     }
     const wasAuto = seat.autoplay;
-    Object.assign(seat, { socketId: socket.id, tab: socket.data.tab, key: socket.data.key, userId: socket.data.userId ?? seat.userId ?? null, autoplay: false, idle: false, missed: 0 });
+    Object.assign(seat, { socketId: socket.id, left: false, tab: socket.data.tab, key: socket.data.key, userId: socket.data.userId ?? seat.userId ?? null, autoplay: false, idle: false, missed: 0 });
     roomOfSocket.set(socket.id, room);
     if (!room.match) {
       if (!startIfFull(room)) tellWaiting(room);
@@ -743,7 +743,7 @@ export function createKhabisServer(io, deps = {}) {
         return socket.emit('problem', { error: NO_ROOM });
       }
       if (roomOfSocket.get(socket.id) === room) return undefined;
-      const mine = ownSeat(room, socket.data, true);
+      const mine = ownSeat(room, socket.data, true, true);
       if (!mine && draining) return socket.emit('problem', { error: UPDATING });
       if (!mine && (room.match || room.seats.length >= room.size)) return socket.emit('problem', { error: 'Room is full' });
       vacate(socket, true);

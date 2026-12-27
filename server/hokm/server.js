@@ -552,7 +552,7 @@ export function createHokmServer(io, deps = {}) {
       emitTo(seat, 'closed', { reason: ELSEWHERE });
     }
     const wasAuto = seat.autoplay;
-    Object.assign(seat, { socketId: socket.id, tab: socket.data.tab, key: socket.data.key, userId: socket.data.userId ?? seat.userId ?? null, autoplay: false });
+    Object.assign(seat, { socketId: socket.id, left: false, tab: socket.data.tab, key: socket.data.key, userId: socket.data.userId ?? seat.userId ?? null, autoplay: false });
     roomOfSocket.set(socket.id, room);
     if (!room.match) {
       if (!startIfReady(room)) tellWaiting(room);
@@ -714,7 +714,7 @@ export function createHokmServer(io, deps = {}) {
         return socket.emit('problem', { error: NO_ROOM });
       }
       if (roomOfSocket.get(socket.id) === room) return undefined;
-      const mine = ownSeat(room, socket.data, true);
+      const mine = ownSeat(room, socket.data, true, true);
       if (!mine && draining) return socket.emit('problem', { error: UPDATING });
       if (!mine && room.seats.length >= room.size) return socket.emit('problem', { error: 'Room is full' });
       leaveCurrent(socket);

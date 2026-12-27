@@ -305,7 +305,7 @@ export default function TienLenTable({ socket, feed, first, chat, online, onLeav
         if (playerId !== known?.you) tell('{name} ran out of time', { name: nickname });
         else tell(action === 'pass' ? "Time's up. You passed." : "Time's up. Your lowest card was played.");
       },
-      'player-away': ({ nickname, left }) => tell(left ? '{name} left. A bot is finishing their hand.' : "{name} lost connection. A bot plays until they're back.", { name: nickname }, 3500),
+      'player-away': ({ nickname, left }) => tell(left ? '{name} left. A bot plays for them.' : "{name} lost connection. A bot plays until they're back.", { name: nickname }, 3500),
       'player-back': ({ nickname }) => tell('{name} is back', { name: nickname }),
       'player-kicked': ({ nickname }) => tell('{name} was removed (not enough chips)', { name: nickname }, 3500),
       'bought-in': ({ players: ids }) => {

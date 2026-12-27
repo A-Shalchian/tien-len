@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  rooms, createRoom, startManually, leaveSeat, closeIfAbandoned, dropAwayPlayers,
+  rooms, createRoom, startManually, joinRoom, rejoinSeat, leaveSeat, closeIfAbandoned, dropAwayPlayers,
   joinMatchmaking, leaveMatchmaking, requestNewHand, busyReason, STILL_FINISHING, roomsHostedBy, MAX_ROOMS, REJOIN_GRACE_MS,
 } from './rooms.js';
 import { playCards, pass, mustPlay3S, dealHand } from './game/engine.js';
@@ -49,6 +49,32 @@ test('leaving a Quick Match keeps you busy until that hand is over', () => {
   playOut(room.game);
   dropAwayPlayers(room);
   assert.equal(busyReason('user-a'), null);
+});
+
+test('a friendly table keeps the seat of a player who left between hands', () => {
+  const code = createRoom({ socketId: 'stay-1', key: 'stay-1', nickname: 'A' }, 10, 2);
+  const { room } = joinRoom(code, { socketId: 'stay-2', key: 'stay-2', nickname: 'B' });
+  while (room.game.handOver) dealHand(room.game);
+  playOut(room.game);
+  const seat = room.players[1];
+  const chips = room.game.balances[seat.id];
+
+  leaveSeat('stay-2', { left: true });
+  seat.awaySince = Date.now() - REJOIN_GRACE_MS - 1000;
+  assert.equal(closeIfAbandoned(room), false);
+  assert.ok(requestNewHand('stay-1').deal);
+  assert.ok(room.game.players.includes(seat.id));
+
+  assert.equal(rejoinSeat('stay-3', { key: 'stay-2' }), null);
+  assert.equal(rejoinSeat('stay-3', { key: 'someone' }, code, true), null);
+  assert.equal(rejoinSeat('stay-3', { key: 'stay-2' }, code, true).seat, seat);
+  assert.equal(seat.left, false);
+  if (!room.game.handOver) assert.equal(room.game.balances[seat.id], chips);
+
+  leaveSeat('stay-3', { left: true });
+  leaveSeat('stay-1', { left: true });
+  if (!room.game.handOver) playOut(room.game);
+  assert.equal(closeIfAbandoned(room), true);
 });
 
 test('a friendly table never removes anyone for low chips and buys back in at 0', () => {

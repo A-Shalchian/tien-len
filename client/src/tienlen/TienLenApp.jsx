@@ -66,7 +66,7 @@ export default function TienLenApp() {
     const sitDown = (event) => (data) => {
       if (now.current.code === data.roomCode) return;
       feed.detach();
-      now.current = { code: data.roomCode, seated: true, searching: false };
+      now.current = { code: data.roomCode, seated: true, searching: false, isFriendly: !(data.start ?? data).ranked };
       setError(null);
       setWaiting(null);
       setFirst({ event, data });
@@ -141,7 +141,7 @@ export default function TienLenApp() {
 
   const leave = useCallback(() => {
     socket.emit('leave-room');
-    forgetTable();
+    if (!now.current.isFriendly) forgetTable();
     reset();
     showCode(null);
   }, [socket, reset, showCode]);

@@ -42,7 +42,7 @@ export default {
   '{chips} chips': '{chips} ژتون',
   'You finished {place}': '{place} شدی',
   '{name} finished {place}': '{name} {place} شد',
-  '{name} left. A bot is finishing their hand.': '{name} رفت. ربات دستش را تمام می‌کند.',
+  '{name} left. A bot plays for them.': '{name} رفت. ربات به‌جایش بازی می‌کند.',
   "{name} lost connection. A bot plays until they're back.": 'اتصال {name} قطع شد. تا برگردد ربات بازی می‌کند.',
   '{name} is back': '{name} برگشت',
   '{name} was removed (not enough chips)': '{name} کنار گذاشته شد (ژتون کافی نداشت)',

@@ -20,6 +20,8 @@
 .kb-lobby .hk-title h1 { margin-top: 10px; }
 .kb-lobby .hk-title h1 span { display: block; font-size: 0.62em; }
 .kb-lobby .hk-targets button { min-width: 44px; }
+.kb-lobby .kb-seats { flex-wrap: nowrap; gap: 5px; }
+.kb-lobby .kb-seats button { flex: 1 1 0; min-width: 0; padding: 0; }
 .kb-lobby .hk-ink-S, .kb-lobby .hk-ink-C { color: #241029; }
 .kb-lobby .hk-suit-S, .kb-lobby .hk-suit-C { fill: #241029; }
 
@@ -272,8 +274,7 @@
   .kb-tak i { animation-timing-function: steps(3); }
 }
 
-.kb-tall .kb-at-left.kb-active .kb-points,
-.kb-tall .kb-at-right.kb-active .kb-points { display: none; }
+.kb-tall :is(.kb-at-left, .kb-at-right, .kb-at-lowLeft, .kb-at-lowRight).kb-active .kb-points { display: none; }
 
 .kb-tv .kb-plate { padding: 6px 18px; }
 .kb-tv .kb-name { font-size: 1.25rem; }

@@ -223,7 +223,7 @@ test('the overview counts games, limits, errors, movers and one-sided pairs', as
   assert.deepEqual(body.games.tienlen.days.at(-1).counts, [12, 3]);
   assert.deepEqual(body.games.hokm.totals, [1, 1, 0]);
   assert.deepEqual(body.games.pasur.totals, [0, 2, 0]);
-  assert.deepEqual(body.games.khabis.totals, [0, 0, 3, 0, 0]);
+  assert.deepEqual(body.games.khabis.totals, [0, 0, 3, 0, 0, 0, 0]);
   assert.deepEqual(body.games.solitaire.totals, [4, 0]);
   assert.equal(body.games.solitaire.won, 1);
   assert.deepEqual(body.games.klondike.totals, [3, 2]);

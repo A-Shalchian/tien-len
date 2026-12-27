@@ -35,7 +35,7 @@ export default function KhabisRules() {
 
         <Section title={t('How do you start?')}>
           <List items={[
-            '2 to 6 players. One 52-card deck without jokers, or two decks with 6 players.',
+            '2 to 8 players. One 52-card deck without jokers, or two decks with 6 players or more.',
             'Everyone gets 7 cards. The next card goes face up on the table.',
             'If that first card is a special card, it goes back into the deck and another one is turned.',
             'A random player starts the first hand. After that, the winner of the last hand starts.',

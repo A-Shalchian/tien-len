@@ -56,9 +56,9 @@ const PASUR_DESCRIPTION = {
   fa: 'پاسور آنلاین رایگان (چهار برگ یا هفت خاج)، ۲ نفره، ۳ نفره و ۴ نفره. لینک میز را برای دوستانت بفرست یا با ربات بازی کن. در مرورگر گوشی و کامپیوتر، بدون دانلود.',
 };
 const KHABIS_DESCRIPTION = {
-  en: 'Play 7 Khabis (Haft Khabis, هفت خبیث), the Persian card game for groups. 2 to 6 players, with friends or bots. Free in your browser, no download.',
-  vi: 'Chơi 7 Khabis (Haft Khabis, هفت خبیث), game bài Ba Tư cho cả nhóm. 2 đến 6 người, chơi với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt, không cần tải về.',
-  fa: 'هفت خبیث آنلاین رایگان برای ۲ تا ۶ نفر. لینک میز را برای دوستانت بفرست یا با ربات بازی کن. در مرورگر گوشی و کامپیوتر، بدون دانلود و بدون ثبت‌نام.',
+  en: 'Play 7 Khabis (Haft Khabis, هفت خبیث), the Persian card game for groups. 2 to 8 players, with friends or bots. Free in your browser, no download.',
+  vi: 'Chơi 7 Khabis (Haft Khabis, هفت خبیث), game bài Ba Tư cho cả nhóm. 2 đến 8 người, chơi với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt, không cần tải về.',
+  fa: 'هفت خبیث آنلاین رایگان برای ۲ تا ۸ نفر. لینک میز را برای دوستانت بفرست یا با ربات بازی کن. در مرورگر گوشی و کامپیوتر، بدون دانلود و بدون ثبت‌نام.',
 };
 const SOLITAIRE_DESCRIPTION = {
   en: 'Play free daily solitaire in your browser: Klondike with hidden cards, or FreeCell with every card open. The same deals for everyone, and a leaderboard for each.',
@@ -218,17 +218,17 @@ const PUBLIC_PAGES = {
     data: (origin, lang) => [website(origin), khabisGame(origin, lang)],
     en: {
       name: KHABIS,
-      title: 'Play 7 Khabis online (هفت خبیث) | Free for 2 to 6 players',
+      title: 'Play 7 Khabis online (هفت خبیث) | Free for 2 to 8 players',
       description: KHABIS_DESCRIPTION.en,
     },
     vi: {
       name: KHABIS,
-      title: 'Chơi 7 Khabis online (هفت خبیث) | Game bài cho 2 đến 6 người',
+      title: 'Chơi 7 Khabis online (هفت خبیث) | Game bài cho 2 đến 8 người',
       description: KHABIS_DESCRIPTION.vi,
     },
     fa: {
       name: 'هفت خبیث',
-      title: 'بازی هفت خبیث آنلاین | رایگان، ۲ تا ۶ نفره',
+      title: 'بازی هفت خبیث آنلاین | رایگان، ۲ تا ۸ نفره',
       description: KHABIS_DESCRIPTION.fa,
     },
   },
@@ -638,7 +638,7 @@ function khabisGame(origin, lang) {
     url: `${origin}/khabis`,
     description: KHABIS_DESCRIPTION[lang],
     image: `${origin}${BRANDS.khabis.image}`,
-    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 6 },
+    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 8 },
   });
 }
 
@@ -779,7 +779,7 @@ function llmsTxt(origin) {
   return [
     `# ${SITE}`,
     '',
-    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, ${PASUR} (پاسور, Chahar Barg, Haft Khaj) for 2 to 4 players, ${KHABIS} (هفت خبیث, Haft Khabis) for 2 to 6 players, daily Klondike and FreeCell solitaire with leaderboards, and a score tracker for games played in person. The site is in English, Vietnamese and Persian.`,
+    `> Free online ${SITE} (Tien Len, also called Thirteen), the Vietnamese card game, for 2 to 4 players in the browser. It also has ${HOKM} (حکم, Court Piece, Rang), 1 vs 1 or 2 vs 2, ${PASUR} (پاسور, Chahar Barg, Haft Khaj) for 2 to 4 players, ${KHABIS} (هفت خبیث, Haft Khabis) for 2 to 8 players, daily Klondike and FreeCell solitaire with leaderboards, and a score tracker for games played in person. The site is in English, Vietnamese and Persian.`,
     '',
     `Made by [${AUTHOR.name}](${AUTHOR.url}). [GitHub](${AUTHOR.github}), [LinkedIn](${AUTHOR.linkedin}).`,
     '',
@@ -792,7 +792,7 @@ function llmsTxt(origin) {
     link('Hokm rules', '/hokm/rules', 'rules for 4 player and 2 player Hokm with a glossary of Persian terms'),
     link('Play Pasur', '/pasur', 'the Persian card game of making 11, for 2, 3 or 4 players, with friends or bots'),
     link('Pasur rules', '/pasur/rules', 'rules for 2, 3 and 4 players, how surs work and how points are counted'),
-    link('Play 7 Khabis', '/khabis', 'the Persian card game for groups of 2 to 6, with friends or bots'),
+    link('Play 7 Khabis', '/khabis', 'the Persian card game for groups of 2 to 8, with friends or bots'),
     link('7 Khabis rules', '/khabis/rules', 'what every card does, tak barg (the last card call), points and house rules'),
     link('Solitaire', '/solitaire', 'pick Klondike or FreeCell'),
     link('Play Klondike', '/solitaire/klondike', 'the classic solitaire with hidden cards, the same deal for everyone each day, with a leaderboard by time'),

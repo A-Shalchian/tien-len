@@ -62,7 +62,7 @@ async function games(db, days, counted) {
              from online_hands where created_at > now() - interval '31 days' group by 1`),
     all(db, `select name, sum(count)::bigint as total from site_counts
              where name in ('tienlen:room', 'hokm:duel', 'hokm:teams', 'hokm:chaos', 'pasur:2', 'pasur:3', 'pasur:4',
-               'khabis:2', 'khabis:3', 'khabis:4', 'khabis:5', 'khabis:6',
+               'khabis:2', 'khabis:3', 'khabis:4', 'khabis:5', 'khabis:6', 'khabis:7', 'khabis:8',
                'solitaire:daily', 'solitaire:random', 'solitaire:won',
                'klondike:daily', 'klondike:random', 'klondike:won') group by name`),
     all(db, `select case when s.rules ->> 'game' = 'hokm' then 'hokm' else 'tienlen' end as game, count(*)::int as sessions,
@@ -105,8 +105,8 @@ async function games(db, days, counted) {
       totals: [2, 3, 4].map((players) => total[`pasur:${players}`] || 0),
     },
     khabis: {
-      days: series(days, kinds, ['khabis:2', 'khabis:3', 'khabis:4', 'khabis:5', 'khabis:6']),
-      totals: [2, 3, 4, 5, 6].map((players) => total[`khabis:${players}`] || 0),
+      days: series(days, kinds, ['khabis:2', 'khabis:3', 'khabis:4', 'khabis:5', 'khabis:6', 'khabis:7', 'khabis:8']),
+      totals: [2, 3, 4, 5, 6, 7, 8].map((players) => total[`khabis:${players}`] || 0),
     },
     solitaire: dealt('solitaire'),
     klondike: dealt('klondike'),

@@ -21,7 +21,7 @@ const PLAY_DRAG = 60;
 const HALO = 0.055;
 const HALO_COLOR = '#ffd23f';
 const LEGAL_UP = 0.2;
-const FROM = { bottom: [0, -1], left: [-1, 0], topLeft: [-0.7, 0.7], top: [0, 1], topRight: [0.7, 0.7], right: [1, 0] };
+const FROM = { bottom: [0, -1], lowLeft: [-0.9, -0.4], lowRight: [0.9, -0.4], left: [-1, 0], topLeft: [-0.7, 0.7], top: [0, 1], topRight: [0.7, 0.7], right: [1, 0] };
 
 function haloShape() {
   const w = 0.5 + HALO;

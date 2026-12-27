@@ -6,6 +6,8 @@ const AROUND = {
   4: ['left', 'top', 'right'],
   5: ['left', 'topLeft', 'topRight', 'right'],
   6: ['left', 'topLeft', 'top', 'topRight', 'right'],
+  7: ['lowLeft', 'left', 'topLeft', 'topRight', 'right', 'lowRight'],
+  8: ['lowLeft', 'left', 'topLeft', 'top', 'topRight', 'right', 'lowRight'],
 };
 
 export const spotNames = (players) => ['bottom', ...AROUND[players]];
@@ -13,6 +15,9 @@ export const seatAt = (p, base, players) => (p - base + players) % players;
 
 const ROW_OVERLAP = 0.8;
 const ONE_ROW = 8;
+const LEFT = ['left', 'lowLeft'];
+const RIGHT = ['right', 'lowRight'];
+const LOW = ['lowLeft', 'lowRight'];
 
 function shapeOf(w, h) {
   if (h <= 500 && w > h) return 'short';
@@ -25,9 +30,9 @@ const SIZES = {
   wide: (w, h) => ({ card: Math.min(112, h * 0.15), gap: 62, mini: Math.min(54, h * 0.07), plateH: 54, topY: 42, edge: w / 2 - Math.min(w * 0.38, 540), prompt: 88 }),
 };
 
-function acrossTop(shape, w, players) {
+function acrossTop(shape, w, three) {
   const middle = w / 2;
-  const half = shape === 'tall' ? w * (players === 6 ? 0.33 : 0.25) : shape === 'short' ? 150 : Math.min(w * (players === 6 ? 0.24 : 0.17), 340);
+  const half = shape === 'tall' ? w * (three ? 0.33 : 0.25) : shape === 'short' ? 150 : Math.min(w * (three ? 0.24 : 0.17), 340);
   return { top: middle, topLeft: middle - half, topRight: middle + half };
 }
 
@@ -38,21 +43,25 @@ export function stageFor(w, h, players, watching = false) {
   const mini = watching && shape === 'wide' ? size.mini * 1.1 : size.mini;
   const miniH = mini * CARD_H;
   const names = spotNames(players);
-  const xs = acrossTop(shape, w, players);
+  const three = names.includes('topLeft') && names.includes('top');
+  const xs = acrossTop(shape, w, three);
   const sided = names.includes('left');
+  const paired = names.includes('lowLeft');
   const rows = shape === 'tall' ? 2 : 1;
   const handH = card * CARD_H + (rows - 1) * card * ROW_OVERLAP;
   const ceiling = topY + plateH / 2 + miniH + 10;
   const floor = watching ? h - plateH - miniH - 24 : h - gap - handH - size.prompt;
   const sideY = ceiling + plateH / 2 + 2;
   const sideEnd = sideY + plateH / 2 + miniH + 8;
-  const below = shape === 'tall' && sided && floor - sideEnd >= 190;
+  const below = shape === 'tall' && sided && !paired && floor - sideEnd >= 190;
   const zone = { top: below ? sideEnd : ceiling, bottom: Math.max(floor, ceiling + 80) };
   const centre = { x: w / 2, y: (zone.top + zone.bottom) / 2 };
   const roomOf = (name) => {
-    if (shape === 'tall') return name === 'left' || name === 'right' ? 98 : Math.min(150, players === 6 ? w / 3 - 10 : w / 2 - 14);
+    if (shape === 'tall') return LEFT.includes(name) || RIGHT.includes(name) ? 98 : Math.min(150, three ? w / 3 - 10 : w / 2 - 14);
     return shape === 'short' ? 132 : 196;
   };
+  const pairGap = plateH + miniH + (shape === 'short' ? 4 : 14);
+  const upperY = Math.max(sideY, centre.y - miniH / 2 - 6 - (paired ? pairGap / 2 : 0));
   const seats = names.map((name) => {
     const room = roomOf(name);
     if (name === 'bottom') {
@@ -60,9 +69,9 @@ export function stageFor(w, h, players, watching = false) {
       const plate = shape === 'short' && !watching ? { x: 74, y: h - 82, room: 132 } : { x: w / 2, y, room: Math.min(300, w - 20) };
       return { name, ...plate, fan: { x: w / 2, y: y - plateH / 2 - miniH / 2 - 4, card: mini, room: Math.min(300, w - 40) } };
     }
-    const side = name === 'left' || name === 'right';
-    const x = !side ? xs[name] : name === 'left' ? edge : w - edge;
-    const y = !side ? topY : below ? sideY : Math.max(sideY, centre.y - miniH / 2 - 6);
+    const side = LEFT.includes(name) || RIGHT.includes(name);
+    const x = !side ? xs[name] : LEFT.includes(name) ? edge : w - edge;
+    const y = !side ? topY : below ? sideY : upperY + (LOW.includes(name) ? pairGap : 0);
     return { name, x, y, room, fan: { x, y: y + plateH / 2 + miniH / 2 + 2, card: mini, room: room - 6 } };
   });
   const free = shape === 'tall' && sided && !below ? w - 200 : shape === 'tall' ? w - 40 : w * 0.5;

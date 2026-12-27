@@ -51,7 +51,7 @@ const onTurn = (people) => people.find((s) => { const { view } = lastUpdate(s); 
 
 test('one person plays a whole match against bots at every table size', async () => {
   const { url, khabis } = await listen();
-  await Promise.all([2, 3, 4, 5, 6].map(async (size) => {
+  await Promise.all([2, 3, 4, 5, 6, 7, 8].map(async (size) => {
     const me = await client(url);
     playAlong(me);
     const over = until(me, 'update', ({ view }) => view.phase === 'matchOver', 30000);
@@ -59,6 +59,7 @@ test('one person plays a whole match against bots at every table size', async ()
     const { view, seats } = await over;
     assert.equal(seats.length, size);
     assert.equal(seats.filter((s) => s.isBot).length, size - 1);
+    assert.equal(new Set(seats.map((s) => s.name)).size, size);
     assert.ok(Math.max(...view.scores) >= 100);
     assert.ok(me.seen.every(([event, { error }]) => event !== 'rejected' || error === 'You have a card you can play'));
   }));

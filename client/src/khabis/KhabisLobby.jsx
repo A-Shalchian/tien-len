@@ -207,7 +207,7 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
       className="kb-lobby"
       fan={<Fan />}
       title={<>{t('7 Khabis')}{lang !== 'fa' && <> <span lang="fa" dir="rtl">هفت خبیث</span></>}</>}
-      text={t('The Persian card game for groups. Match the suit or the number, and watch out for the 7s. 2 to 6 players.')}
+      text={t('The Persian card game for groups. Match the suit or the number, and watch out for the 7s. 2 to 8 players.')}
       error={error}
       online={online}
       open={!waiting && !invite}

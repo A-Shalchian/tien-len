@@ -71,7 +71,7 @@ export const GAMES = [
     paths: ['/khabis'],
     ready: true,
     text: 'Match the suit or the number, and make someone pick up cards with a 7. Fun with a big group.',
-    players: '2 to 6 players',
+    players: '2 to 8 players',
     art: 'seven',
     colors: { back: '#4a1d5c', deep: '#1f0a28', accent: '#f2a03d' },
     cards: [['7', '♠'], ['7', '♥'], ['7', '♦']],

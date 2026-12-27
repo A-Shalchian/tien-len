@@ -1,8 +1,8 @@
 export const MIN_SEATS = 2;
-export const MAX_SEATS = 6;
+export const MAX_SEATS = 8;
 const TWO_DECKS_FROM = 6;
 const PLUS_TWO_DECKS_FROM = 4;
-export const SEAT_CHOICES = [2, 3, 4, 5, 6];
+export const SEAT_CHOICES = [2, 3, 4, 5, 6, 7, 8];
 
 export const CHOICES = {
   cards: [7, 5],

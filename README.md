@@ -99,7 +99,7 @@ Open `/pasur` for Pasur (also called Chahar Barg or Haft Khaj), the Persian game
 
 ## 7 Khabis
 
-Open `/khabis` for 7 Khabis (هفت خبیث), a Persian card game for 2 to 6 players, with friends or bots. Full rules are at `/khabis/rules`.
+Open `/khabis` for 7 Khabis (هفت خبیث), a Persian card game for 2 to 8 players, with friends or bots. Full rules are at `/khabis/rules`.
 
 - Match the suit or the number of the top card. If nothing fits, take 1 card.
 - 7: the next player takes 2 cards or plays a 7 and passes it on. Every 7 adds 2 more.

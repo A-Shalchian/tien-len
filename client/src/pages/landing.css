@@ -320,6 +320,12 @@
 }
 
 .hk-lobby .site-footer {
+  align-self: stretch;
+  flex-shrink: 0;
+  margin: auto -20px calc(-1 * max(28px, env(safe-area-inset-bottom)));
+  padding: 18px 20px max(22px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hk-line);
+  background: rgb(var(--hk-deep) / 0.72);
   color: var(--hk-soft);
 }
 

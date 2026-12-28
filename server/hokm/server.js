@@ -258,7 +258,8 @@ export function createHokmServer(io, deps = {}) {
       const { winner } = room.match.result;
       recordMatch({
         game: room.size === 4 ? 'hokm4' : 'hokm',
-        seats: room.seats.map(({ userId, isBot }, p) => ({ userId: isBot ? null : userId, side: p % 2, won: p % 2 === winner })),
+        scores: room.match.scores,
+        seats: room.seats.map(({ userId, isBot }, p) => ({ userId: isBot ? null : userId, isBot, side: p % 2, won: p % 2 === winner })),
       });
     }
     schedule(room, delayMs, budget);

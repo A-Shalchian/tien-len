@@ -308,10 +308,11 @@ export function createKhabisServer(io, deps = {}) {
     const delayMs = animation(events);
     if (events.some((e) => e.t === 'hand' && e.matchOver)) {
       count(`khabis:${room.size}`);
-      const { winner } = room.match.result;
+      const { winner, points } = room.match.result;
       recordMatch({
         game: 'khabis',
-        seats: room.seats.map(({ userId, isBot }, p) => ({ userId: isBot ? null : userId, side: p, won: p === winner })),
+        scores: points && room.match.scores,
+        seats: room.seats.map(({ userId, isBot }, p) => ({ userId: isBot ? null : userId, isBot, side: p, won: p === winner })),
       });
     }
     schedule(room, delayMs);

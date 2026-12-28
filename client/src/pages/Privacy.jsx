@@ -63,7 +63,7 @@ export default function Privacy() {
         </li>
         <li>
           <strong>{t('Game results:')}</strong>{' '}
-          {t('when at least 2 signed-in people finish a game against each other, we store the game, the date, who played on which side and who won. Your results are deleted with your account.')}
+          {t('when at least 2 signed-in people finish a game against each other, we store the game, the date, who played on which side, the score and who won. Your results are deleted with your account.')}
         </li>
         <li>
           <strong>{t('Sign-in records:')}</strong>{' '}
@@ -109,7 +109,7 @@ export default function Privacy() {
         </li>
         <li>
           <strong>{t('The game leaderboard')}</strong>{' '}
-          {t('shows your display name, photo, wins and losses in games against other signed-in people. The people you played with also see your score against them. You can leave it in settings.')}
+          {t('shows your display name, photo, wins and losses in games against other signed-in people. The people you played with also see your score against them. The recent games list shows who played each game, who won and the score. You can leave the leaderboard in settings, and then the list hides your name.')}
         </li>
         <li>
           <strong>{t('The daily solitaire leaderboards')}</strong>{' '}

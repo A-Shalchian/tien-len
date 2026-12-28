@@ -102,3 +102,23 @@
   .top-pick button { padding: 0 13px; }
   .top-games { flex-wrap: wrap; overflow: visible; }
 }
+
+.top-recent { display: flex; flex-direction: column; gap: 14px; padding-top: 22px; border-top: 1px solid var(--hk-line); }
+.top-recent h2 { font: 800 1.5rem/1.2 'Bricolage Grotesque', system-ui, sans-serif; }
+.top-recent ul { display: grid; gap: 12px; list-style: none; }
+.top-recent li { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--hk-line); border-radius: 18px; background: rgb(var(--hk-deep) / 0.42); }
+.top-side { display: flex; align-items: center; gap: 10px; color: var(--hk-soft); }
+.top-side p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.top-side a { color: inherit; text-decoration: none; }
+.top-side a:hover { text-decoration: underline; }
+.top-side b { min-width: 1.6em; font: 800 1.35rem/1.2 'Bricolage Grotesque', system-ui, sans-serif; text-align: end; font-variant-numeric: tabular-nums; }
+.top-side-won { color: var(--hk-paper); font-weight: 600; }
+.top-side-won b, .top-won { color: var(--hk-gold); }
+.top-won { font-size: 0.86rem; }
+.top-nobody { font-weight: 400; font-style: italic; }
+.top-self { text-decoration: underline; text-decoration-color: var(--hk-gold); text-underline-offset: 3px; }
+.top-recent time { margin-top: auto; color: var(--hk-soft); font-size: 0.86rem; }
+
+@media (min-width: 700px) {
+  .top-recent ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

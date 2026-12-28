@@ -277,6 +277,8 @@ create table if not exists match_results (
   game text not null,
   played_at timestamptz not null default now()
 );
+alter table match_results add column if not exists seats jsonb;
+alter table match_results add column if not exists scores jsonb;
 create index if not exists match_results_game_idx on match_results (game, played_at);
 
 create table if not exists match_players (

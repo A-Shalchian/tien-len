@@ -6,6 +6,7 @@ import { addDays, dayOf, startOf } from './solitaire/day.js';
 
 export const TOP_GAMES = ['hokm', 'hokm4', 'pasur', 'khabis', 'tienlen'];
 export const TOP_SIZE = 50;
+export const RECENT_SIZE = 20;
 const PERIODS = ['week', 'all'];
 const KEPT_MS = 10 * 60000;
 const SAVE_AGAIN_MS = [0, 1000, 5000, 20000];
@@ -24,7 +25,7 @@ export function counts(seats) {
   return ids.size === seats.length && new Set(seats.map((s) => s.side)).size > 1;
 }
 
-export async function saveMatch({ id, game, seats }, run = transaction) {
+export async function saveMatch({ id, game, seats, scores = null }, run = transaction) {
   const people = seats.filter((s) => s.userId);
   if (!counts(people)) return false;
   const saved = await run(async (db) => {
@@ -36,7 +37,11 @@ export async function saveMatch({ id, game, seats }, run = transaction) {
     const known = new Set(rows.map((r) => r.id));
     const players = people.filter((s) => known.has(s.userId));
     if (!counts(players)) return false;
-    const { rowCount } = await db.query('insert into match_results (id, game) values ($1, $2) on conflict (id) do nothing', [id, game]);
+    const shown = seats.map(({ userId, isBot, side, won }) => ({ kind: isBot ? 'bot' : known.has(userId) ? 'user' : 'guest', side, won }));
+    const { rowCount } = await db.query(
+      'insert into match_results (id, game, seats, scores) values ($1, $2, $3, $4) on conflict (id) do nothing',
+      [id, game, JSON.stringify(shown), scores && JSON.stringify(scores)],
+    );
     if (!rowCount) return false;
     await db.query(
       `insert into match_players (match_id, user_id, side, won)
@@ -61,9 +66,9 @@ async function keepTrying(match, save, waits) {
   return false;
 }
 
-export function recordMatch({ id = crypto.randomUUID(), game, seats }, save = saveMatch, waits = SAVE_AGAIN_MS) {
+export function recordMatch({ id = crypto.randomUUID(), game, seats, scores }, save = saveMatch, waits = SAVE_AGAIN_MS) {
   if (!counts(seats.filter((s) => s.userId))) return;
-  const job = keepTrying({ id, game, seats }, save, waits)
+  const job = keepTrying({ id, game, seats, scores }, save, waits)
     .catch((err) => console.error('Could not save a match result', err))
     .finally(() => saving.delete(job));
   saving.add(job);
@@ -94,6 +99,17 @@ export function rank(rows) {
   });
 }
 
+export function sidesOf({ seats, scores, players }) {
+  const sides = new Map();
+  const waiting = [...players];
+  for (const { kind = 'user', side, won } of seats ?? players) {
+    if (!sides.has(side)) sides.set(side, { won, score: scores?.[side] ?? null, players: [] });
+    const at = kind === 'user' ? waiting.findIndex((p) => p.side === side) : -1;
+    sides.get(side).players.push(at >= 0 ? { ...waiting.splice(at, 1)[0], kind } : { kind: kind === 'user' ? 'deleted' : kind });
+  }
+  return [...sides.values()].sort((a, b) => b.won - a.won);
+}
+
 export function createTop(db = pool, { clock = Date.now } = {}) {
   const since = (period) => (period === 'week' ? weekStart(clock()) : 0);
 
@@ -112,13 +128,30 @@ export function createTop(db = pool, { clock = Date.now } = {}) {
     };
   }
 
+  async function loadRecent(game) {
+    const { rows } = await db.query(
+      `select m.played_at as at, m.seats, m.scores,
+              json_agg(json_build_object('side', p.side, 'won', p.won, 'id', u.id, 'google_name', u.name, 'image', u.image, 'display_name', pr.display_name,
+                'hide_avatar', pr.hide_avatar, 'private_profile', pr.private_profile, 'hide_from_leaderboard', pr.hide_from_leaderboard) order by p.side, u.id) as players
+       from (select * from match_results where game = $1 order by played_at desc, id limit $2) m
+       join match_players p on p.match_id = m.id
+       join "user" u on u.id = p.user_id join profiles pr on pr.user_id = u.id
+       group by m.id, m.played_at, m.seats, m.scores order by m.played_at desc, m.id`,
+      [game, RECENT_SIZE],
+    );
+    return rows;
+  }
+
   async function boardOf(game, period) {
     const from = since(period);
-    const key = `${game}|${from}`;
+    return keep(`${game}|${from}`, () => load(game, from));
+  }
+
+  async function keep(key, read) {
     const kept = boards.get(key);
     if (kept && clock() - kept.at < KEPT_MS) return kept.board;
     const seen = changes;
-    const board = await load(game, from);
+    const board = await read();
     if (seen === changes) {
       for (const [old, { at }] of boards) if (clock() - at >= KEPT_MS) boards.delete(old);
       boards.set(key, { at: clock(), board });
@@ -135,6 +168,21 @@ export function createTop(db = pool, { clock = Date.now } = {}) {
         rows: ranked.slice(0, TOP_SIZE).map(out),
         me: mine ? { place: mine.place ?? null, wins: mine.wins, losses: mine.losses, hidden: Boolean(mine.hide_from_leaderboard) } : null,
       };
+    },
+
+    async recent(game, userId = null) {
+      const rows = await keep(`recent|${game}`, () => loadRecent(game));
+      return rows.map(({ at, seats, scores, players }) => ({
+        at,
+        sides: sidesOf({ seats, scores, players }).map((side) => ({
+          ...side,
+          players: side.players.map((p) => {
+            if (p.kind !== 'user') return { kind: p.kind };
+            const isMe = p.id === userId;
+            return p.hide_from_leaderboard && !isMe ? { kind: 'hidden' } : { kind: 'user', id: person(p).id, name: person(p).name, isMe };
+          }),
+        })),
+      }));
     },
 
     async friends(game, period, userId) {
@@ -182,6 +230,11 @@ export function createTopRouter({ top, getUser }) {
   router.get('/', handle(async (req, res, game, period) => {
     const user = await getUser(req);
     res.json(await top.list(game, period, user?.id ?? null));
+  }));
+
+  router.get('/recent', handle(async (req, res, game) => {
+    const user = await getUser(req);
+    res.json({ rows: await top.recent(game, user?.id ?? null) });
   }));
 
   router.get('/friends', handle(async (req, res, game, period) => {

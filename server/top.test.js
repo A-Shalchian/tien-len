@@ -126,6 +126,31 @@ test('people who left the leaderboard are gone everywhere and private profiles h
   assert.deepEqual(names(await top.friends('hokm', 'all', 'ben')), ['cam']);
 });
 
+test('recent games show every seat, the score and who won, newest first', async () => {
+  await db.query(`insert into "user" (id, name) values ('leaver', 'Leaver')`);
+  await db.query(`insert into profiles (user_id, terms_accepted_at) values ('leaver', now())`);
+  const seats = [['ana', 0], ['ben', 1], [null, 0], ['leaver', 1]].map(([userId, side]) => ({ userId, side, won: side === 1 }));
+  await save({ id: 'full', game: 'hokm4', scores: [5, 7], seats });
+  await save({ id: 'bots', game: 'hokm4', seats: [['newcomer', 0], ['ben', 1], ['cam', 0], [null, 1]].map(([userId, side]) => ({ userId, isBot: !userId, side, won: side === 0 })) });
+  await db.query(`update match_results set played_at = '2026-12-20T12:00:00Z' where id = 'full'`);
+  await db.query(`delete from "user" where id = 'leaver'`);
+  await db.query(`update profiles set hide_from_leaderboard = true where user_id = 'ben'`);
+  await db.query(`update profiles set private_profile = true where user_id = 'ana'`);
+  forgetTop();
+  const [newest, oldest] = await top.recent('hokm4', 'cam');
+  const kinds = (row) => row.sides.map((s) => [s.won, s.score, s.players.map((p) => p.name ?? p.kind).sort()]);
+  assert.deepEqual(kinds(newest), [[true, null, ['cam', 'guest']], [false, null, ['bot', 'hidden']]]);
+  assert.deepEqual(kinds(oldest), [[true, 7, ['deleted', 'hidden']], [false, 5, ['ana', 'guest']]]);
+  assert.deepEqual(oldest.sides[1].players.find((p) => p.name), { kind: 'user', id: null, name: 'ana', isMe: false });
+  assert.equal(newest.sides[0].players.find((p) => p.name).isMe, true);
+  assert.equal((await top.recent('hokm4', 'ben'))[1].sides[0].players.find((p) => p.name).name, 'ben');
+  assert.equal(JSON.stringify(await top.recent('hokm4')).includes('google_name'), false);
+  assert.deepEqual(await top.recent('pasur'), []);
+  await db.query(`update match_results set seats = null where id = 'full'`);
+  forgetTop();
+  assert.deepEqual(kinds((await top.recent('hokm4'))[1]), [[true, 7, ['hidden']], [false, 5, ['ana']]]);
+});
+
 test('friends show the score between you and the games you won as partners', async () => {
   await duel('ana', 'ben', 'hokm4');
   await duel('ben', 'ana', 'hokm4');
@@ -220,6 +245,8 @@ for (const [game, kit, size, options, wanted] of [
     const [{ game: id, seats }] = found;
     assert.equal(id, wanted);
     assert.equal(seats.length, size);
+    assert.equal(seats.filter((s) => s.isBot).length, size - 2);
+    assert.equal(found[0].scores.length, new Set(seats.map((s) => s.side)).size);
     assert.deepEqual(seats.map((s) => s.userId).filter(Boolean).sort(), ['ana', 'ben']);
     const mine = seats.findIndex((s) => s.userId === 'ana');
     assert.equal(new Set(seats.filter((s) => s.won).map((s) => s.side)).size, 1);

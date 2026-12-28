@@ -209,7 +209,8 @@ export function createPasurServer(io, deps = {}) {
       const sideOf = (p) => (room.size === 4 ? p % 2 : p);
       recordMatch({
         game: 'pasur',
-        seats: room.seats.map(({ userId, isBot }, p) => ({ userId: isBot ? null : userId, side: sideOf(p), won: sideOf(p) === winner })),
+        scores: room.match.scores,
+        seats: room.seats.map(({ userId, isBot }, p) => ({ userId: isBot ? null : userId, isBot, side: sideOf(p), won: sideOf(p) === winner })),
       });
     }
     schedule(room, delayMs);

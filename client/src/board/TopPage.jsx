@@ -5,6 +5,7 @@ import SiteFooter from '../components/SiteFooter.jsx';
 import SuitIcon from '../hokm/SuitIcon.jsx';
 import { TOP_GAMES, rateText, winsText } from './games.js';
 import Person from './Person.jsx';
+import Recent from './Recent.jsx';
 import { useTop } from './useTop.js';
 import '../hokm/hokm.css';
 import '../tienlen/tienlen.css';
@@ -166,6 +167,7 @@ export default function TopPage() {
           <Pick label={t('Time')} options={PERIODS} value={period} onPick={setPeriod} />
         </div>
         <section className="top-board" aria-live="polite"><Board state={state} friends={friends} /></section>
+        <Recent game={game} />
         <p className="hk-note top-rule">
           {t('A game counts when at least 2 signed-in people play against each other. Bots can fill the other seats.')}
           {shown.id === 'tienlen' && ` ${t('In Tiến Lên every hand is a game.')}`}

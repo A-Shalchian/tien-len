@@ -273,7 +273,7 @@ export function createGameServer(io, deps) {
       game: 'tienlen',
       seats: room.game.players.map((id, side) => {
         const p = room.players.find((x) => x.id === id);
-        return { userId: p && !p.isBot ? p.userId : null, side, won: id === (instantWin || order[0]) };
+        return { userId: p && !p.isBot ? p.userId : null, isBot: Boolean(p?.isBot), side, won: id === (instantWin || order[0]) };
       }),
     });
     if (room.ranked) saveOnlineHand(room, result);

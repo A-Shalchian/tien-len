@@ -258,7 +258,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
           </ul>
         </details>
       )}
-      links={[[href('/hokm/rules'), t('Full Hokm rules')], [href('/tv'), t('Watch on a TV')]]}
+      rules="/hokm/rules"
     />
   );
 }

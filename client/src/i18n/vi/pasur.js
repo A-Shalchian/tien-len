@@ -16,7 +16,6 @@ export default {
   'Play me at Pasur': 'Chơi Pasur với mình',
   'No surs from 50 points': 'Từ 50 điểm không tính sur',
   'A side with 50 or more gets no points for a sur': 'Bên có từ 50 điểm trở lên không được điểm sur',
-  'Full Pasur rules': 'Luật Pasur đầy đủ',
   'Your turn. Make 11': 'Lượt của bạn. Ghép tổng 11',
   'Your turn. The table is empty': 'Lượt của bạn. Bàn đang trống',
   'Which cards do you take?': 'Bạn ăn những lá nào?',

@@ -343,7 +343,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
           {browsing && <Leaders />}
         </>
       )}
-      links={[[href('/tien-len/rules'), t('Full Tiến Lên rules')], [href('/tv'), t('Watch on a TV')]]}
+      rules="/tien-len/rules"
     />
   );
 }

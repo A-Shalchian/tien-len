@@ -46,7 +46,6 @@ export default {
   'Open tables': 'میزهای باز',
   'The Vietnamese card game, for 2 to 4 players. Also called Thirteen.':
     'بازی ورق ویتنامی برای ۲ تا ۴ نفر. در انگلیسی Thirteen هم می‌گویند.',
-  'Full Tiến Lên rules': 'قوانین کامل تین لن',
   'Sorted by number': 'مرتب شده بر اساس عدد',
   'Sorted by sets': 'مرتب شده بر اساس ترکیب',
   'Sorted by suit': 'مرتب شده بر اساس خال',

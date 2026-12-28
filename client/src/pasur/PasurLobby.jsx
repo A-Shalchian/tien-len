@@ -237,7 +237,7 @@ export default function PasurLobby({ socket, online, invite, waiting, error, onL
           <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
         </details>
       )}
-      links={[[href('/pasur/rules'), t('Full Pasur rules')], [href('/tv'), t('Watch on a TV')]]}
+      rules="/pasur/rules"
     />
   );
 }

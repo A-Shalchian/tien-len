@@ -2,10 +2,15 @@ import { useLang } from '../i18n/index.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
 import TopPlayers from '../board/TopPlayers.jsx';
 
-export default function LobbyLayout({ className = '', fan, title, text, error, online, open, game, play, tables, how, links }) {
-  const { t } = useLang();
+export default function LobbyLayout({ className = '', fan, title, text, rules, error, online, open, game, play, tables, how }) {
+  const { t, href } = useLang();
   return (
     <div className={`hk-lobby ${open ? 'hk-wide' : ''} ${className}`}>
+      {open && (
+        <div className="hk-lobby-bar">
+          <a href={href(rules)}>{t('Rules')}</a>
+        </div>
+      )}
       <header className="hk-title">
         {fan}
         <div>
@@ -29,7 +34,7 @@ export default function LobbyLayout({ className = '', fan, title, text, error, o
       ) : play}
       <div className="hk-more">
         {how}
-        {open && links.map(([href, label]) => <a key={href} className="hk-rules-link" href={href}>{label}</a>)}
+        {open && <a className="hk-rules-link" href={href('/tv')}>{t('Watch on a TV')}</a>}
       </div>
       {open && <SiteFooter />}
     </div>

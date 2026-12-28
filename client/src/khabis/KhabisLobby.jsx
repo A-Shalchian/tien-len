@@ -215,7 +215,7 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
           <ul className="kb-cards">{CARD_TEXTS.map(([rank]) => <li key={rank}><b>{rank}</b><span>{t(cardText(rank, waiting?.options ?? options))}</span></li>)}</ul>
         </details>
       )}
-      links={[[href('/khabis/rules'), t('Full 7 Khabis rules')], [href('/tv'), t('Watch on a TV')]]}
+      rules="/khabis/rules"
     />
   );
 }

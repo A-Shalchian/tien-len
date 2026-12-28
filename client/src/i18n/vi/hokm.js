@@ -32,7 +32,6 @@ export default {
   'More than one hand has no card above 10. New cards!': 'Có hơn một người không có lá nào trên 10. Chia bài mới!',
   'Only you see this change.': 'Chỉ mình bạn thấy thay đổi này.',
   'Table chat': 'Trò chuyện cả bàn',
-  'Full Hokm rules': 'Luật Hokm đầy đủ',
   'How to play Hokm': 'Cách chơi Hokm',
   'Hokm is a Persian trick-taking card game with a trump suit. These are the rules for four players (2 vs 2) and two players (1 vs 1). You can play both here.': 'Hokm là game bài Ba Tư ăn từng lượt, có chất chủ. Đây là luật cho bốn người (2 chọi 2) và hai người (1 chọi 1). Trang này chơi được cả hai kiểu.',
   'What is Hokm?': 'Hokm là gì?',

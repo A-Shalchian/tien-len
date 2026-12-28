@@ -39,7 +39,6 @@ export default {
   'More than one hand has no card above 10. New cards!': 'بیشتر از یک نفر کارت بالاتر از ۱۰ ندارد. دوباره پخش می‌شود!',
   'Only you see this change.': 'این تغییر را فقط خودت می‌بینی.',
   'Table chat': 'چت میز',
-  'Full Hokm rules': 'قوانین کامل حکم',
   'How to play Hokm': 'آموزش حکم',
   'Hokm is a Persian trick-taking card game with a trump suit. These are the rules for four players (2 vs 2) and two players (1 vs 1). You can play both here.':
     'حکم یک بازی ورق ایرانی است که در آن یک خال از بقیه قوی‌تر است. این‌ها قوانین حکم چهارنفره و دونفره است. هر دو را می‌توانی همین‌جا بازی کنی.',

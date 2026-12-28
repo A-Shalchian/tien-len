@@ -16,7 +16,6 @@ export default {
   'Play me at Pasur': 'بیا پاسور بازی کنیم',
   'No surs from 50 points': 'از ۵۰ امتیاز به بعد سور نداریم',
   'A side with 50 or more gets no points for a sur': 'هر کس ۵۰ امتیاز یا بیشتر دارد، برای سور امتیاز نمی‌گیرد',
-  'Full Pasur rules': 'قوانین کامل پاسور',
   'Your turn. Make 11': 'نوبت توست. ۱۱ درست کن',
   'Your turn. The table is empty': 'نوبت توست. زمین خالی است',
   'Which cards do you take?': 'کدام کارت‌ها را برمی‌داری؟',

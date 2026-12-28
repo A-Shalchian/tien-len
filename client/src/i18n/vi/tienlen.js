@@ -42,7 +42,6 @@ export default {
   'Anyone can join from the list': 'Ai cũng vào được từ danh sách',
   'Open tables': 'Các bàn mở',
   'The Vietnamese card game, for 2 to 4 players. Also called Thirteen.': 'Game bài Việt Nam cho 2 đến 4 người. Tiếng Anh gọi là Thirteen.',
-  'Full Tiến Lên rules': 'Luật Tiến Lên đầy đủ',
   'Sorted by number': 'Xếp theo số',
   'Sorted by sets': 'Xếp theo bộ',
   'Sorted by suit': 'Xếp theo chất',

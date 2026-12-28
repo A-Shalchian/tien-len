@@ -14,7 +14,6 @@ export default {
   'The Persian card game for groups. Match the suit or the number, and watch out for the 7s. 2 to 8 players.': 'Game bài Ba Tư cho cả nhóm. Đánh cùng chất hoặc cùng số, và coi chừng lá 7. 2 đến 8 người.',
   'What the cards do': 'Các lá bài làm gì',
   'Special cards': 'Lá đặc biệt',
-  'Full 7 Khabis rules': 'Luật 7 Khabis đầy đủ',
   'You finished. {name} plays on.': 'Bạn đã hết bài. {name} chơi tiếp.',
   'Pass it on with a 7, or take the cards': 'Đẩy đi bằng lá 7, hoặc bốc bài',
   'No 7. Take the cards': 'Không có lá 7. Bốc bài đi',

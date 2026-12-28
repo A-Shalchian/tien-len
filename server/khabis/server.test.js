@@ -17,7 +17,7 @@ function playAlong(socket) {
     }
   };
   socket.on('update', (data) => {
-    if (data.events.length === 0 || data.events.some((e) => !['call', 'caught', 'safe'].includes(e.t))) move(data);
+    if (data.events.length === 0 || data.events.some((e) => !['call', 'caught', 'safe', 'refill'].includes(e.t))) move(data);
   });
   socket.on('rejected', (data) => {
     if (data.error === 'You have a card you can play') move(data);
@@ -188,7 +188,10 @@ test('saying last card in time ends the danger', async () => {
   const { url } = await listen({ callSafeMs: 5000, botCallChance: 1 });
   const me = await client(url);
   playAlong(me);
-  me.on('update', ({ view }) => { if (view.silent.includes(view.you)) me.emit('call'); });
+  me.on('update', ({ view }) => {
+    if (view.silent.includes(view.you)) me.emit('call');
+    if (view.phase === 'matchOver') me.emit('ready');
+  });
   const called = until(me, 'update', ({ events }) => events.some((e) => e.t === 'call' && e.p === 0), 30000);
   me.emit('create', { nickname: 'Me', size: 2, bots: true });
   assert.ok(!(await called).view.silent.includes(0));

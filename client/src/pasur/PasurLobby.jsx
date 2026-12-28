@@ -238,6 +238,7 @@ export default function PasurLobby({ socket, online, invite, waiting, error, onL
         </details>
       )}
       rules="/pasur/rules"
+      onJoin={join}
     />
   );
 }

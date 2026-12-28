@@ -55,6 +55,8 @@ export default {
   'You just asked. Wait a bit before asking again.': 'Bạn vừa hỏi xong. Đợi một chút rồi hỏi lại.',
   'The other players are away. Try again when they are back.': 'Những người khác đang vắng mặt. Thử lại khi họ quay lại.',
   'I have a table code': 'Tôi có mã bàn',
+  'Enter your table code': 'Nhập mã bàn',
+  'The 4 letters and numbers your friend sees on their table.': '4 chữ và số mà bạn của bạn thấy ở bàn của họ.',
   'Finds players for you. Uses your saved chips.': 'Tìm người chơi cho bạn. Dùng chip của bạn.',
   'Sign in to play Quick Match': 'Đăng nhập để chơi Ghép trận nhanh',
   'Quick Match uses the chips saved to your account. You get 1,000 chips when you sign up.': 'Ghép trận nhanh dùng chip trong tài khoản của bạn. Đăng ký là có 1.000 chip.',

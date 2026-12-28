@@ -344,6 +344,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
         </>
       )}
       rules="/tien-len/rules"
+      onJoin={join}
     />
   );
 }

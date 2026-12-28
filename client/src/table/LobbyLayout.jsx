@@ -1,16 +1,21 @@
+import { useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
 import TopPlayers from '../board/TopPlayers.jsx';
+import { CodePopup } from './JoinByCode.jsx';
 
-export default function LobbyLayout({ className = '', fan, title, text, rules, error, online, open, game, play, tables, how }) {
+export default function LobbyLayout({ className = '', fan, title, text, rules, error, online, open, game, play, tables, how, onJoin }) {
   const { t, href } = useLang();
+  const [asking, setAsking] = useState(false);
   return (
     <div className={`hk-lobby ${open ? 'hk-wide' : ''} ${className}`}>
       {open && (
         <div className="hk-lobby-bar">
+          <button type="button" onClick={() => setAsking(true)}>{t('I have a table code')}</button>
           <a href={href(rules)}>{t('Rules')}</a>
         </div>
       )}
+      {open && asking && <CodePopup online={online} error={error} onJoin={onJoin} onClose={() => setAsking(false)} />}
       <header className="hk-title">
         {fan}
         <div>

@@ -259,6 +259,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
         </details>
       )}
       rules="/hokm/rules"
+      onJoin={join}
     />
   );
 }

@@ -60,6 +60,8 @@ export default {
   'You just asked. Wait a bit before asking again.': 'همین الان پرسیدی. کمی صبر کن و بعد دوباره بپرس.',
   'The other players are away. Try again when they are back.': 'بقیهٔ بازیکن‌ها نیستند. وقتی برگشتند دوباره امتحان کن.',
   'I have a table code': 'کد میز دارم',
+  'Enter your table code': 'کد میز را وارد کن',
+  'The 4 letters and numbers your friend sees on their table.': '۴ حرف و عددی که دوستت روی میزش می‌بیند.',
   'Finds players for you. Uses your saved chips.': 'برایت بازیکن پیدا می‌کند. با ژتون‌های خودت.',
   'Sign in to play Quick Match': 'برای بازی سریع وارد شو',
   'Quick Match uses the chips saved to your account. You get 1,000 chips when you sign up.': 'بازی سریع با ژتون‌های حساب خودت است. با ثبت‌نام ۱٬۰۰۰ ژتون می‌گیری.',

@@ -216,6 +216,7 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
         </details>
       )}
       rules="/khabis/rules"
+      onJoin={join}
     />
   );
 }

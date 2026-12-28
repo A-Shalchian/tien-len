@@ -5,6 +5,8 @@
 .md-popup .hk-btn-main { min-height: 58px; margin-top: 8px; }
 
 
+.md-popup input { text-align: center; text-transform: uppercase; }
+.md-popup input::placeholder { text-transform: none; }
 
 .hk-knock { position: fixed; z-index: 60; top: calc(max(8px, env(safe-area-inset-top)) + 56px); left: 0; right: 0; width: min(360px, calc(100% - 24px)); margin: 0 auto; padding: 14px 16px; border: 1px solid var(--hk-gold); border-radius: 18px; background: var(--hk-sheet); color: var(--hk-paper); text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 .hk-knock p { margin: 0; overflow-wrap: anywhere; }

@@ -5,12 +5,12 @@ import ConsentGate from '../pages/ConsentGate.jsx';
 import Leaders from './Leaders.jsx';
 import SuitIcon from '../hokm/SuitIcon.jsx';
 import { unlockSound } from '../hokm/sound.js';
-import { useOpenTables } from '../table/OpenTables.jsx';
-import RoomList from '../table/RoomList.jsx';
+import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
 import SignInPopup from '../table/SignInPopup.jsx';
 import LobbyLayout from '../table/LobbyLayout.jsx';
+import { CodeForm } from '../table/JoinByCode.jsx';
+import Switch from '../table/Switch.jsx';
 import { isMyTable } from '../table/myTables.js';
-import CardLobby, { NameField, Pick, WhoCanJoin } from '../table/CardLobby.jsx';
 import { saveName, savePlayers, savedCloth, savedDeck, savedName, savedPlayers } from './prefs.js';
 
 const STAKES = [5, 10, 25, 50, 100, 250];
@@ -39,16 +39,15 @@ const CHIP_RULES = [
   ['Leaving', 'A bot finishes your hand and you keep the result'],
 ];
 
-function Fan() {
+function Choice({ legend, options, value, onPick, disabled = () => false }) {
+  const { num } = useLang();
   return (
-    <div className="hk-fan" aria-hidden="true">
-      {FAN.map(([rank, suit]) => (
-        <div key={rank} className="hk-fan-card">
-          <span className={`hk-fan-rank hk-ink-${suit}`}>{rank}</span>
-          <SuitIcon suit={suit} />
-        </div>
+    <fieldset className="hk-field hk-targets">
+      <legend className="hk-label">{legend}</legend>
+      {options.map((option) => (
+        <button key={option} type="button" aria-pressed={option === value} disabled={disabled(option)} onClick={() => onPick(option)}>{num(option)}</button>
       ))}
-    </div>
+    </fieldset>
   );
 }
 
@@ -137,11 +136,9 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
   const [players, setPlayers] = useState(4);
   const [stake, setStake] = useState(10);
   const [isPublic, setIsPublic] = useState(false);
-  const [mode, setMode] = useState('friends');
-  const [quick, setQuick] = useState(false);
-  const [askSignIn, setAskSignIn] = useState(false);
   const [matchStake, setMatchStake] = useState(10);
   const [matchPlayers, setMatchPlayers] = useState(4);
+  const [askSignIn, setAskSignIn] = useState(false);
   const [searching, setSearching] = useState(false);
   const [queue, setQueue] = useState(null);
 
@@ -239,26 +236,42 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
     </label>
   );
 
-  const how = (
-    <>
-      <details className="hk-how">
-        <summary>{t('How to play')}</summary>
-        <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
-      </details>
-      <details className="hk-how">
-        <summary>{t('How chips work')}</summary>
-        <dl className="tl-rules">{CHIP_RULES.map(([label, text]) => <div key={label}><dt>{t(label)}</dt><dd>{t(text)}</dd></div>)}</dl>
-        <p>{t('With friends or bots, everyone starts with 1,000 practice chips. At 0 you buy back in. Your account chips never change.')}</p>
-      </details>
-      {browsing && <Leaders />}
-    </>
-  );
-  const title = t('Tiến Lên');
-  const text = t('The Vietnamese card game, for 2 to 4 players. Also called Thirteen.');
-  const links = [[href('/tien-len/rules'), t('Full Tiến Lên rules')], [href('/tv'), t('Watch on a TV')]];
+  const quickMatch = () => {
+    if (me === undefined) return <p className="hk-note">{t('Loading your account...')}</p>;
+    if (!signedIn) {
+      return (
+        <>
+          <p className="hk-note">{t('Finds players for you. Uses your saved chips.')}</p>
+          <button type="button" className="hk-btn" onClick={() => setAskSignIn(true)}>{t('Find Match')}</button>
+          {askSignIn && (
+            <SignInPopup
+              title={t('Sign in to play Quick Match')}
+              text={t('Quick Match uses the chips saved to your account. You get 1,000 chips when you sign up.')}
+              returnTo={href('/tien-len')}
+              onClose={() => setAskSignIn(false)}
+            />
+          )}
+        </>
+      );
+    }
+    if (me.needsConsent) return <ConsentGate onAccepted={loadMe} />;
+    const short = matchStake * STAKES_TO_PLAY > balance;
+    return (
+      <>
+        <p className="tl-balance">{t('Your chips')} <span className="tl-chips"><i aria-hidden="true" />{num(balance)}</span></p>
+        <Choice legend={t('Players')} options={[2, 3, 4]} value={matchPlayers} onPick={setMatchPlayers} />
+        <Choice legend={t('Chips per point')} options={STAKES} value={matchStake} onPick={setMatchStake} disabled={(n) => n * STAKES_TO_PLAY > balance} />
+        {short && <p className="hk-note">{t('You need {chips} chips for this stake. Pick a smaller one.', { chips: matchStake * STAKES_TO_PLAY })}</p>}
+        <button type="button" className="hk-btn hk-btn-main" disabled={!online || short} onClick={findMatch}>{t('Find Match')}</button>
+      </>
+    );
+  };
 
-  if (!browsing) {
-    let body = (
+  let body;
+  if (waiting) body = <Waiting waiting={waiting} socket={socket} onLeave={onLeave} />;
+  else if (searching) body = <Searching queue={queue} stake={matchStake} players={matchPlayers} onCancel={cancelMatch} />;
+  else if (invite) {
+    body = (
       <div className="hk-panel">
         <p className="hk-invite">{isMyTable(invite) ? t('You have a seat at table {code}', { code: invite }) : t("You're invited to table {code}", { code: invite })}</p>
         {!isMyTable(invite) && nameField}
@@ -266,100 +279,71 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
         <a className="hk-btn hk-btn-quiet" href={href('/tien-len')}>{t('Start my own table')}</a>
       </div>
     );
-    if (waiting) body = <Waiting waiting={waiting} socket={socket} onLeave={onLeave} />;
-    else if (searching) body = <Searching queue={queue} stake={matchStake} players={matchPlayers} onCancel={cancelMatch} />;
-    return <LobbyLayout className="tl-lobby" fan={<Fan />} title={title} text={text} error={error} online={online} play={body} how={how} links={links} />;
-  }
-
-  const playerChoices = [2, 3, 4].map((n) => [n, num(n)]);
-  const short = matchStake * STAKES_TO_PLAY > balance;
-
-  const pickMode = (next) => {
-    setMode(next);
-    setQuick(false);
-  };
-
-  const openRoom = () => {
-    setIsPublic(true);
-    pickMode('friends');
-  };
-
-  const quickOpen = quick && signedIn;
-
-  const quickMatch = () => {
-    if (me.needsConsent) return <ConsentGate onAccepted={loadMe} />;
-    return (
+  } else {
+    body = (
       <>
-        <p className="tl-balance">{t('Your chips')} <span className="tl-chips"><i aria-hidden="true" />{num(balance)}</span></p>
-        <Pick label={t('Players')} options={playerChoices} value={matchPlayers} onPick={setMatchPlayers} />
-        <Pick label={t('Chips per point')} options={STAKES.map((n) => [n, num(n)])} value={matchStake} onPick={setMatchStake} disabled={(n) => n * STAKES_TO_PLAY > balance} />
-        {short && <p className="hk-note">{t('You need {chips} chips for this stake. Pick a smaller one.', { chips: matchStake * STAKES_TO_PLAY })}</p>}
-        <button type="button" className="hk-btn hk-btn-main" disabled={!online || short} onClick={findMatch}>{t('Find Match')}</button>
+        <section className="hk-card hk-play">
+          {nameField}
+          <Choice legend={t('Players')} options={[2, 3, 4]} value={players} onPick={pickPlayers} />
+          <Choice legend={t('Practice chips per point')} options={ROOM_STAKES} value={stake} onPick={setStake} />
+          <Switch on={isPublic} title={t('Open table')} note={t('Anyone can join from the list')} onToggle={() => setIsPublic(!isPublic)} />
+          <div className="hk-go">
+            <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{t('Play with friends')}</button>
+            <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{players === 2 ? t('Play the bot') : t('Play with {n} bots', { n: players - 1 })}</button>
+          </div>
+        <CodeForm online={online} onJoin={join} />
+        </section>
+        <section className="hk-card">
+          <h2 className="hk-heading">{t('Quick Match')}</h2>
+          {quickMatch()}
+        </section>
       </>
     );
-  };
-
-  const actions = {
-    friends: { label: isPublic ? t('Open my room') : t('Play with friends'), run: () => create(false) },
-    bots: { label: t('Start game'), run: () => create(true) },
-  };
-
-  const rooms = (
-    <>
-      <section className="md-quick">
-        <header>
-          <div>
-            <h2 className="hk-heading">{t('Quick Match')}</h2>
-            <p className="hk-note">{t('Finds players for you. Uses your saved chips.')}</p>
-          </div>
-          <button type="button" className="hk-btn" disabled={me === undefined} aria-expanded={quickOpen} onClick={() => (signedIn ? setQuick(!quick) : setAskSignIn(true))}>{quickOpen ? t('Close') : t('Play')}</button>
-        </header>
-        {quickOpen && quickMatch()}
-      </section>
-      {askSignIn && (
-        <SignInPopup
-          title={t('Sign in to play Quick Match')}
-          text={t('Quick Match uses the chips saved to your account. You get 1,000 chips when you sign up.')}
-          returnTo={href('/tien-len')}
-          onClose={() => setAskSignIn(false)}
-        />
-      )}
-      <RoomList
-        rooms={openRooms}
-        online={online}
-        seatsOf={(room) => [room.players, room.maxPlayers]}
-        tagsOf={(room) => [t('{stake} chips per point', { stake: room.stake })]}
-        onJoin={join}
-        onOpen={openRoom}
-      />
-    </>
-  );
+  }
 
   return (
-    <CardLobby
+    <LobbyLayout
       className="tl-lobby"
-      title={title}
-      text={text}
-      rules={href('/tien-len/rules')}
+      fan={(
+        <div className="hk-fan" aria-hidden="true">
+          {FAN.map(([rank, suit]) => (
+            <div key={rank} className="hk-fan-card">
+              <span className={`hk-fan-rank hk-ink-${suit}`}>{rank}</span>
+              <SuitIcon suit={suit} />
+            </div>
+          ))}
+        </div>
+      )}
+      title={t('Tiến Lên')}
+      text={t('The Vietnamese card game, for 2 to 4 players. Also called Thirteen.')}
       error={error}
       online={online}
+      open={browsing}
       game="tienlen"
-      mode={mode}
-      onMode={pickMode}
-      count={openRooms.length}
-      name={!account && <NameField value={typed} onChange={setTyped} max={NAME_CHARS} />}
-      settings={(
+      play={body}
+      tables={(
+        <OpenTables
+          tables={openRooms}
+          online={online}
+          detailsOf={(r) => [t('{players}/{max} players', { players: r.players, max: r.maxPlayers }), t('{stake} per point', { stake: r.stake })]}
+          onJoin={join}
+        />
+      )}
+      how={(
         <>
-          <Pick label={t('Players')} options={playerChoices} value={players} onPick={pickPlayers} />
-          <Pick label={t('Practice chips per point')} options={ROOM_STAKES.map((n) => [n, num(n)])} value={stake} onPick={setStake} />
-          {mode === 'friends' && <WhoCanJoin open={isPublic} onPick={setIsPublic} />}
+          <details className="hk-how">
+            <summary>{t('How to play')}</summary>
+            <ol>{HOW_TO.map((line) => <li key={line}>{t(line)}</li>)}</ol>
+          </details>
+          <details className="hk-how">
+            <summary>{t('How chips work')}</summary>
+            <dl className="tl-rules">{CHIP_RULES.map(([label, text]) => <div key={label}><dt>{t(label)}</dt><dd>{t(text)}</dd></div>)}</dl>
+            <p>{t('With friends or bots, everyone starts with 1,000 practice chips. At 0 you buy back in. Your account chips never change.')}</p>
+          </details>
+          {browsing && <Leaders />}
         </>
       )}
-      rooms={rooms}
-      action={actions[mode]}
-      onJoin={join}
-      how={how}
-      links={links}
+      links={[[href('/tien-len/rules'), t('Full Tiến Lên rules')], [href('/tv'), t('Watch on a TV')]]}
     />
   );
 }

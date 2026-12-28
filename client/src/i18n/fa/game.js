@@ -9,7 +9,6 @@ export default {
   'Quick Match': 'بازی سریع',
   'How chips work': 'ژتون‌ها چطور کار می‌کنند',
   'Loading your account...': 'در حال بارگذاری حسابت...',
-  'Quick Match bets the chips saved to your account. Sign in to play.': 'بازی سریع سر ژتون‌های حساب خودت است. برای بازی وارد شو.',
   'Your chips': 'ژتون‌های تو',
   'Chips per point': 'ژتون برای هر امتیاز',
   'Find Match': 'پیدا کردن حریف',

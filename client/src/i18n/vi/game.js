@@ -9,7 +9,6 @@ export default {
   'Quick Match': 'Ghép trận nhanh',
   'How chips work': 'Cách tính chip',
   'Loading your account...': 'Đang tải tài khoản...',
-  'Quick Match bets the chips saved to your account. Sign in to play.': 'Ghép trận nhanh cược chip trong tài khoản của bạn. Đăng nhập để chơi.',
   'Your chips': 'Chip của bạn',
   'Chips per point': 'Chip mỗi điểm',
   'Find Match': 'Tìm trận',

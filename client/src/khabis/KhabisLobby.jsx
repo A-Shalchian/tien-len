@@ -6,6 +6,7 @@ import { unlockSound } from '../hokm/sound.js';
 import { savedDeck } from '../hokm/prefs.js';
 import OpenTables, { useOpenTables } from '../table/OpenTables.jsx';
 import LobbyLayout from '../table/LobbyLayout.jsx';
+import { CodeForm } from '../table/JoinByCode.jsx';
 import Switch from '../table/Switch.jsx';
 import { isMyTable } from '../table/myTables.js';
 import { CHOICES, DEFAULTS, SEAT_CHOICES, cleanOptions } from './options.js';
@@ -113,7 +114,6 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
   const [size, setSize] = useState(4);
   const [options, setOptions] = useState(cleanOptions);
   const [isPublic, setIsPublic] = useState(false);
-  const [code, setCode] = useState('');
   const openTables = useOpenTables(socket, !waiting && !invite);
 
   useEffect(() => {
@@ -141,6 +141,8 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
   };
   const changed = HOUSE.filter((option) => options[option] !== DEFAULTS[option]).length;
 
+  const join = (code) => send('join', { code, mine: isMyTable(code) });
+
   const nameField = account ? (
     <p className="hk-note">{t('Playing as {name}', { name: account })}</p>
   ) : (
@@ -157,7 +159,7 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
       <div className="hk-panel">
         <p className="hk-invite">{isMyTable(invite) ? t('You have a seat at table {code}', { code: invite }) : t("You're invited to table {code}", { code: invite })}</p>
         {!isMyTable(invite) && nameField}
-        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => send('join', { code: invite, mine: isMyTable(invite) })}>{isMyTable(invite) ? t('Rejoin') : t('Sit down')}</button>
+        <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => join(invite)}>{isMyTable(invite) ? t('Rejoin') : t('Sit down')}</button>
         <a className="hk-btn hk-btn-quiet" href={href('/khabis')}>{t('Start my own table')}</a>
       </div>
     );
@@ -180,24 +182,7 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
           <button type="button" className="hk-btn hk-btn-main" disabled={!online} onClick={() => create(false)}>{t('Play with friends')}</button>
           <button type="button" className="hk-btn" disabled={!online} onClick={() => create(true)}>{size === 2 ? t('Play the bot') : t('Play with {n} bots', { n: size - 1 })}</button>
         </div>
-        <form
-          className="hk-join"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (code.trim()) send('join', { code: code.trim() });
-          }}
-        >
-          <input
-            aria-label={t('Table code')}
-            placeholder={t('Table code')}
-            value={code}
-            maxLength={4}
-            autoCapitalize="characters"
-            autoComplete="off"
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-          />
-          <button type="submit" className="hk-btn" disabled={!online || code.trim().length < 4}>{t('Join')}</button>
-        </form>
+        <CodeForm online={online} onJoin={join} />
       </section>
     );
   }
@@ -219,7 +204,7 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
           online={online}
           tagOf={(table) => nameText(t, table.options)}
           detailsOf={(table) => [t('{players}/{max} players', { players: table.players, max: table.size }), endText(t, table.options), ...changedTexts(t, table.options)]}
-          onJoin={(tableCode) => send('join', { code: tableCode })}
+          onJoin={join}
         />
       )}
       how={(

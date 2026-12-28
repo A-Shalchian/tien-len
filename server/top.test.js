@@ -228,6 +228,44 @@ for (const [game, kit, size, options, wanted] of [
   });
 }
 
+for (const [game, kit, options] of [
+  ['hokm', hokm, { target: 3 }],
+  ['pasur', pasur, { players: 2, target: 62 }],
+  ['khabis', khabis, { size: 2 }],
+]) {
+  test(`a ${game} match counts for someone who accepts the terms while playing`, async () => {
+    const found = [];
+    const accepted = new Set(['ana']);
+    const { url } = await kit.listen(signedIn({
+      loadPlayer: async (id) => ({ userId: id, name: id, termsAccepted: accepted.has(id) }),
+      recordMatch: (match) => found.push(match),
+      turnMs: 5,
+      botTakeoverMs: 1,
+    }));
+    const open = (user) => new Promise((resolve, reject) => {
+      const socket = connect(`${url}/${game}`, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { 'x-test-user': user }, auth: { key: `${user}-key-abcdef`, tab: `${user}-tab-abcdef` } });
+      kit.sockets.push(socket);
+      socket.on('update', (u) => u.view?.phase === 'handOver' && socket.emit('ready'));
+      socket.once('connect', () => resolve(socket));
+      socket.once('connect_error', reject);
+    });
+    const a = await open('ana');
+    const b = await open('ben');
+    const waiting = kit.until(a, 'waiting');
+    a.emit('create', { nickname: 'ana', ...options });
+    const { code } = await waiting;
+    const started = kit.until(b, 'update');
+    b.emit('join', { nickname: 'ben', code });
+    await started;
+    b.disconnect();
+    accepted.add('ben');
+    const again = await open('ben');
+    again.emit('rejoin', { playing: true, code });
+    for (let i = 0; i < 3000 && found.length === 0; i++) await kit.wait(10);
+    assert.deepEqual(found[0].seats.map((s) => s.userId).sort(), ['ana', 'ben']);
+  });
+}
+
 test('a friendly tiến lên hand is recorded with one winner', async () => {
   const found = [];
   const server = createServer();

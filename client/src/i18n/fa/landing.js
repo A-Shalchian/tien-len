@@ -58,6 +58,7 @@ export default {
     'جدول باز نشد چون سرور در دسترس نیست. یک دقیقه دیگر دوباره امتحان کن.',
   'Loading the leaderboard...': 'در حال بارگذاری جدول...',
   'Nobody has signed in yet.': 'هنوز کسی وارد نشده.',
+  "Until you accept, your games don't count on the leaderboard.": 'تا وقتی قبول نکنی، بازی‌هایت در جدول برترین‌ها حساب نمی‌شود.',
   'One step before you play': 'فقط یک قدم تا بازی',
   'Your account stores your Google name, email and photo, the sessions you join, and your chip history.':
     'حسابت اسم، ایمیل و عکس گوگل، دورهمی‌هایی که در آن‌ها هستی و تاریخچهٔ ژتونت را نگه می‌دارد.',

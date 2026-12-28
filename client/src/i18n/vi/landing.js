@@ -58,6 +58,7 @@ export default {
   'Loading the leaderboard...': 'Đang tải bảng xếp hạng...',
   'Nobody has signed in yet.': 'Chưa có ai đăng nhập.',
 
+  "Until you accept, your games don't count on the leaderboard.": 'Khi bạn chưa đồng ý, các ván của bạn không được tính vào bảng xếp hạng.',
   'One step before you play': 'Còn một bước nữa là chơi được',
   'Your account stores your Google name, email and photo, the sessions you join, and your chip history.':
     'Tài khoản của bạn lưu tên, email và ảnh Google, các phiên bạn tham gia và lịch sử chip.',

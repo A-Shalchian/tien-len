@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { api, getMe, signIn, signOut } from '../utils/api.js';
 import { cached } from '../utils/offline.js';
 import { MAIN_GAMES, isGamePath } from '../games.js';
@@ -8,6 +8,10 @@ import Caret from './Caret.jsx';
 import { LanguageMenu, LanguageRow } from './LanguageToggle.jsx';
 import OtherGames from './OtherGames.jsx';
 import { useDropdown } from './useDropdown.js';
+
+const ConsentPopup = lazy(() => import('../pages/ConsentPopup.jsx'));
+
+const ASKS_ITSELF = /^\/(privacy|terms|profile|scores|solitaire\/|hokm\/replay\/)/;
 
 const MENU = [
   { href: '/profile', label: 'Profile' },
@@ -142,10 +146,15 @@ function UserMenu({ me, onClaimed }) {
 export default function NavBar({ path, theme = 'dark' }) {
   const { t, href } = useLang();
   const [me, setMe] = useState(null);
+  const [mustAccept, setMustAccept] = useState(false);
+  const [later, setLater] = useState(false);
 
   useEffect(() => {
     setMe(cached('me'));
-    const load = () => getMe().then(setMe).catch(() => {});
+    const load = () => getMe().then((now) => {
+      setMe(now);
+      setMustAccept(Boolean(now.user && now.needsConsent));
+    }).catch(() => {});
     load();
     window.addEventListener('focus', load);
     return () => window.removeEventListener('focus', load);
@@ -174,6 +183,9 @@ export default function NavBar({ path, theme = 'dark' }) {
           <button type="button" className="nav-signin" onClick={() => signIn()}>{t('Sign in')}</button>
         )}
       </div>
+      {mustAccept && !later && !ASKS_ITSELF.test(path) && (
+        <Suspense fallback={null}><ConsentPopup onClose={() => setLater(true)} /></Suspense>
+      )}
     </nav>
   );
 }

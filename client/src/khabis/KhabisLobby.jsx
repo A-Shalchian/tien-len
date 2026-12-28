@@ -198,7 +198,7 @@ export default function KhabisLobby({ socket, online, invite, waiting, error, on
       open={!waiting && !invite}
       game="khabis"
       play={panel}
-      tables={(
+      tables={openTables.length > 0 && (
         <OpenTables
           tables={openTables}
           online={online}

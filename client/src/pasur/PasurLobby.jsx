@@ -219,7 +219,7 @@ export default function PasurLobby({ socket, online, invite, waiting, error, onL
       open={!waiting && !invite}
       game="pasur"
       play={panel}
-      tables={(
+      tables={openTables.length > 0 && (
         <OpenTables
           tables={openTables}
           online={online}

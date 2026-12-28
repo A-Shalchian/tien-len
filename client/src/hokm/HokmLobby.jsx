@@ -230,7 +230,7 @@ export default function HokmLobby({ socket, online, invite, waiting, error, onLe
       open={!waiting && !invite}
       game={teams ? 'hokm4' : 'hokm'}
       play={panel}
-      tables={(
+      tables={openTables.length > 0 && (
         <OpenTables
           tables={openTables}
           online={online}

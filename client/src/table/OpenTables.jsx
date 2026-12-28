@@ -22,7 +22,6 @@ export function useOpenTables(socket, browsing) {
 
 export default function OpenTables({ tables, online, detailsOf, tagOf, onJoin }) {
   const { t } = useLang();
-  if (tables.length === 0) return <p className="hk-note">{t('No open tables right now.')}</p>;
   return (
     <ul className="hk-rooms">
       {tables.map((table) => (

@@ -321,7 +321,7 @@ export default function TienLenLobby({ socket, online, invite, waiting, error, o
       open={browsing}
       game="tienlen"
       play={body}
-      tables={(
+      tables={openRooms.length > 0 && (
         <OpenTables
           tables={openRooms}
           online={online}

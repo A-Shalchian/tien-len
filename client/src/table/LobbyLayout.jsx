@@ -15,16 +15,16 @@ export default function LobbyLayout({ className = '', fan, title, text, error, o
       </header>
       {error && <p className="hk-error" role="alert">{error}</p>}
       {!online && <p className="hk-note" role="status">{t('Connecting...')}</p>}
+      {open && tables && (
+        <section className="hk-card hk-open">
+          <h2 className="hk-heading">{t('Open tables')}</h2>
+          {tables}
+        </section>
+      )}
       {open ? (
         <div className="hk-columns">
           <div className="hk-column">{play}</div>
-          <div className="hk-column">
-            <TopPlayers game={game} />
-            <section className="hk-card">
-              <h2 className="hk-heading">{t('Open tables')}</h2>
-              {tables}
-            </section>
-          </div>
+          <div className="hk-column"><TopPlayers game={game} /></div>
         </div>
       ) : play}
       <div className="hk-more">

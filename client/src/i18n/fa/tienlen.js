@@ -44,7 +44,6 @@ export default {
   'Open table': 'میز باز',
   'Anyone can join from the list': 'هر کسی می‌تواند از فهرست بیاید',
   'Open tables': 'میزهای باز',
-  'No open tables right now.': 'الان میز بازی نیست.',
   'The Vietnamese card game, for 2 to 4 players. Also called Thirteen.':
     'بازی ورق ویتنامی برای ۲ تا ۴ نفر. در انگلیسی Thirteen هم می‌گویند.',
   'Full Tiến Lên rules': 'قوانین کامل تین لن',

@@ -18,6 +18,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (request.headers.has('range')) return;
   if (url.pathname.startsWith('/api') || url.pathname.startsWith('/socket.io')) return;
 
   if (request.mode === 'navigate') {

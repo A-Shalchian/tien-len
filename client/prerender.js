@@ -23,6 +23,7 @@ const PAGES = {
   '/solitaire/freecell': 'src/solitaire/SolitaireApp.jsx',
   '/solitaire/freecell/rules': 'src/pages/FreeCellRules.jsx',
   '/games': 'src/pages/GamesPage.jsx',
+  '/3d': 'src/pages/Game3d.jsx',
   '/leaderboard': 'src/board/TopPage.jsx',
   '/tv': 'src/hokm/TvApp.jsx',
   '/privacy': 'src/pages/Privacy.jsx',

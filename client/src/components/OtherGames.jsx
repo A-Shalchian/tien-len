@@ -34,6 +34,7 @@ export default function OtherGames({ path }) {
       <ul className="nav-menu nav-menu-games" hidden={!open}>
         <li><a className="nav-menu-item" href={href('/games')}>{t('All games')}</a></li>
         {OTHER_GAMES.map((game) => <li key={game.id}><GameRow game={game} /></li>)}
+        <li className="nav-tight"><a className="nav-menu-item" href={href('/3d')}>{t('3D game')}</a></li>
         <li className="nav-tight"><a className="nav-menu-item" href={href('/leaderboard')}>{t('Leaderboard')}</a></li>
       </ul>
     </div>

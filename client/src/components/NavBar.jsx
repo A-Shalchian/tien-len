@@ -173,6 +173,7 @@ export default function NavBar({ path, theme = 'dark' }) {
           <a key={game.id} href={href(game.href)} className={`nav-link ${isGamePath(game, path) ? 'nav-on' : ''}`}>{t(game.name)}</a>
         ))}
         <OtherGames path={path} />
+        <a href={href('/3d')} className={`nav-link nav-roomy ${path === '/3d' ? 'nav-on' : ''}`}>{t('3D game')}</a>
         <a href={href('/leaderboard')} className={`nav-link nav-roomy ${path === '/leaderboard' ? 'nav-on' : ''}`}>{t('Leaderboard')}</a>
         {me?.user && <a href={href('/scores')} className={`nav-link ${path.startsWith('/scores') ? 'nav-on' : ''}`}>{t('Scores')}</a>}
       </div>

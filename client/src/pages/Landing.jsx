@@ -3,6 +3,7 @@ import SiteFooter from '../components/SiteFooter.jsx';
 import { ArtSheet } from '../home/Art.jsx';
 import Tables from '../home/Tables.jsx';
 import MoreGames from '../home/MoreGames.jsx';
+import Try3d from '../home/Try3d.jsx';
 import HowToPlay from '../home/HowToPlay.jsx';
 import './landing.css';
 import '../home/home.css';
@@ -15,6 +16,7 @@ export default function Landing() {
       <ArtSheet />
       <Tables />
       <MoreGames />
+      <Try3d />
       <HowToPlay />
       <SiteFooter>{t('Made for the games Arash plays with his friends.')}</SiteFooter>
     </div>

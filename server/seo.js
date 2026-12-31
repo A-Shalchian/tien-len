@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'fs';
 import path from 'path';
 import { AUTHOR } from '../client/src/utils/site.js';
+import { DOWNLOAD } from '../client/src/utils/game3d.js';
 import { LANGS, localePath, splitPath } from '../client/src/i18n/routes.js';
 
 const SITE = 'Tiến Lên';
@@ -19,6 +20,7 @@ const BRANDS = {
   khabis: { name: KHABIS, image: '/og-khabis.png', alt: '7 Khabis title next to the four sevens' },
   solitaire: { name: 'Daily solitaire', image: '/og-solitaire.png', alt: 'Daily solitaire title next to a column of cards from king to ten' },
   klondike: { name: 'Daily Klondike', image: '/og-klondike.png', alt: 'Klondike title next to columns with face-down cards' },
+  game3d: { name: 'CardsArash', image: '/og-3d.png', alt: 'A first person view of a slap at a card table by a pond at night' },
   freecell: { name: 'Daily FreeCell', image: '/og-freecell.png', alt: 'FreeCell title next to a column of cards from king to ten' },
 };
 const PERSON_ID = `${AUTHOR.url}#person`;
@@ -49,6 +51,11 @@ const HOKM_DESCRIPTION = {
   en: 'Play Hokm (حکم), the Persian trump card game also called Court Piece or Rang. 1 vs 1 or 2 vs 2, with friends or bots. Free in your browser, no download.',
   vi: 'Chơi Hokm (حکم), game bài Ba Tư có chất chủ. Chơi 1 chọi 1 hoặc 2 chọi 2 với bạn bè hoặc với máy. Miễn phí ngay trên trình duyệt, không cần tải về.',
   fa: 'حکم آنلاین رایگان، دونفره یا چهارنفره. لینک میز را برای دوستانت بفرست یا با ربات بازی کن. در مرورگر گوشی و کامپیوتر، بدون دانلود و بدون ثبت‌نام.',
+};
+const GAME3D_DESCRIPTION = {
+  en: 'Download CardsArash free for Windows: Hokm, Tiến Lên, Pasur and 7 Khabis at a 3D table in first person. Play bots or friends, and slap whoever deserves it.',
+  vi: 'Tải CardsArash miễn phí cho Windows: Hokm, Tiến Lên, Pasur và 7 Khabis trên bàn 3D, góc nhìn thứ nhất. Chơi với máy hoặc bạn bè, và tát ai đáng bị tát.',
+  fa: 'CardsArash را رایگان برای ویندوز دانلود کن: حکم، پاسور، هفت خبیث و تین لن دور یک میز سه‌بعدی، از چشم خودت. با ربات یا دوستان بازی کن و هر کس حقش بود بزن.',
 };
 const PASUR_DESCRIPTION = {
   en: 'Play Pasur (پاسور), the Persian card game of making 11, also called Chahar Barg or Haft Khaj. For 2, 3 or 4 players, with friends or bots. Free in your browser.',
@@ -368,6 +375,25 @@ const PUBLIC_PAGES = {
       description: 'همهٔ بازی‌های ورق این سایت یک‌جا: حکم، پاسور، هفت خبیث، تین لن و سولیتر روزانه. رایگان در مرورگر، با دوستان یا ربات. بدون دانلود.',
     },
   },
+  '/3d': {
+    brand: 'game3d',
+    data: (origin, lang) => [website(origin), windowsGame(origin, lang)],
+    en: {
+      name: '3D game',
+      title: 'CardsArash | Free 3D Hokm and Tiến Lên for Windows',
+      description: GAME3D_DESCRIPTION.en,
+    },
+    vi: {
+      name: 'Game 3D',
+      title: 'CardsArash | Hokm và Tiến Lên 3D miễn phí cho Windows',
+      description: GAME3D_DESCRIPTION.vi,
+    },
+    fa: {
+      name: 'بازی سه‌بعدی',
+      title: 'CardsArash | حکم و پاسور سه‌بعدی رایگان برای ویندوز',
+      description: GAME3D_DESCRIPTION.fa,
+    },
+  },
   '/leaderboard': {
     en: {
       name: 'Leaderboard',
@@ -656,6 +682,21 @@ function pasurGame(origin, lang) {
   });
 }
 
+function windowsGame(origin, lang) {
+  return cardGame(origin, {
+    '@id': `${origin}/3d#game`,
+    name: BRANDS.game3d.name,
+    url: `${origin}/3d`,
+    description: GAME3D_DESCRIPTION[lang],
+    image: `${origin}${BRANDS.game3d.image}`,
+    gamePlatform: 'Windows',
+    operatingSystem: 'Windows',
+    downloadUrl: DOWNLOAD.url,
+    inLanguage: 'en',
+    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 8 },
+  });
+}
+
 function solitaireGame(origin, { path: base, brand, names, description }) {
   return cardGame(origin, {
     '@id': `${origin}${base}#game`,
@@ -802,6 +843,7 @@ function llmsTxt(origin) {
     link('Play FreeCell', '/solitaire/freecell', 'solitaire with every card open, the same deal for everyone each day, with a leaderboard by time'),
     link('FreeCell rules', '/solitaire/freecell/rules', 'what the free cells do, how many cards move at once, and how the daily deal works'),
     link('All games', '/games', 'every game on the site on one page'),
+    link('3D game for Windows', '/3d', 'CardsArash, a free download with Hokm, Tiến Lên, Pasur and 7 Khabis at a 3D table'),
     link('Leaderboard', '/leaderboard', 'who wins the most at Hokm, Tiến Lên, Pasur and 7 Khabis, this week and of all time'),
     link('Watch on a TV', '/tv', 'type a table code to show a live game on a big screen'),
     link('Score tracker', '/scores', 'keep score for Tiến Lên or Hokm played at the table'),
@@ -825,6 +867,7 @@ function llmsTxt(origin) {
     link('Chơi FreeCell', '/vi/solitaire/freecell'),
     link('Luật FreeCell', '/vi/solitaire/freecell/rules'),
     link('Tất cả game', '/vi/games'),
+    link('Game 3D cho Windows', '/vi/3d'),
     link('Bảng xếp hạng', '/vi/leaderboard'),
     link('Xem trên TV', '/vi/tv'),
     link('Ghi điểm', '/vi/scores'),
@@ -846,6 +889,7 @@ function llmsTxt(origin) {
     link('بازی تین لن', '/fa/tien-len'),
     link('قوانین تین لن', '/fa/tien-len/rules'),
     link('همهٔ بازی‌ها', '/fa/games'),
+    link('بازی سه‌بعدی برای ویندوز', '/fa/3d'),
     link('جدول برترین‌ها', '/fa/leaderboard'),
     link('تماشا در تلویزیون', '/fa/tv'),
     link('دفتر امتیاز', '/fa/scores'),

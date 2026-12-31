@@ -1,0 +1,141 @@
+.g3-panel,
+.g3 {
+  --half-gold: #f2a24b;
+  --half-deep: #0a1f1c;
+}
+
+.g3-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #10312c;
+}
+
+.g3-clip {
+  position: relative;
+}
+
+.g3-clip video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.g3-toggle {
+  position: absolute;
+  inset-inline-end: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(10, 31, 28, 0.78);
+  color: #fdf8ec;
+  cursor: pointer;
+}
+
+.g3-toggle:hover {
+  background: #0a1f1c;
+}
+
+.g3-toggle:focus-visible {
+  outline: 3px solid #2fb5aa;
+  outline-offset: 3px;
+}
+
+.g3-copy {
+  padding: 32px clamp(22px, 3.4vw, 44px);
+}
+
+.g3-copy p {
+  margin-top: 14px;
+  max-width: 34ch;
+  font-size: 1.08rem;
+  line-height: 1.5;
+}
+
+.g3-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 56px clamp(20px, 5vw, 64px) 0;
+}
+
+.g3 .hm-title {
+  font-size: clamp(3.2rem, 8vw, 6.4rem);
+  text-wrap: balance;
+}
+
+.g3-lead {
+  margin-top: 16px;
+  max-width: 42ch;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.g3-note {
+  margin-top: 14px;
+  color: #b9cbc4;
+}
+
+.g3-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 56px);
+  margin-top: 64px;
+}
+
+.g3-row .g3-clip {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.g3-row p,
+.g3-row ul,
+.g3-install ol {
+  margin-top: 16px;
+  font-size: 1.08rem;
+  line-height: 1.55;
+}
+
+.g3-row ul,
+.g3-install ol {
+  display: grid;
+  gap: 10px;
+  max-width: 44rem;
+  padding-inline-start: 22px;
+}
+
+.g3-row li::marker,
+.g3-install li::marker {
+  color: var(--half-gold);
+}
+
+.g3-install {
+  margin-top: 64px;
+}
+
+@media (max-width: 860px) {
+  .g3-panel,
+  .g3-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .g3-row {
+    margin-top: 48px;
+  }
+
+  .g3-page {
+    padding-top: 36px;
+  }
+
+  .g3-copy {
+    padding: 26px 22px 28px;
+  }
+}

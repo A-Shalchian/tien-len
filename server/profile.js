@@ -4,6 +4,7 @@ import { getUser, isAdmin, cleanImage, cleanName, publicName } from './auth.js';
 import { stripControls } from './names.js';
 import { createQuota, SLOW_DOWN } from './security.js';
 import { rememberFormerAccount } from './former-accounts.js';
+import { hasAcceptedTerms } from './terms.js';
 import { getBalance, chipClaims, claimDaily, claimRefill } from './chips.js';
 import { gameChips } from './game/payout.js';
 import { listSolitaire } from './solitaire/daily.js';
@@ -13,11 +14,6 @@ import { forgetTop, listMatches } from './top.js';
 import {
   gameDeltas, describeChop, describeStuckLast, ordinal, renamePlayers,
 } from '../client/src/utils/scoring.js';
-
-export async function hasAcceptedTerms(userId) {
-  const { rows } = await pool.query('select terms_accepted_at from profiles where user_id = $1', [userId]);
-  return Boolean(rows[0]?.terms_accepted_at);
-}
 
 export async function loadProfile(userId) {
   const { rows } = await pool.query(
@@ -226,6 +222,7 @@ router.get('/me', handle(async (req, res) => {
   ]);
   res.json({
     user: { id: profile.id, name: profile.name, email: profile.email, image: profile.image },
+    tableName: publicName(profile.displayName, profile.googleName),
     profile,
     needsConsent,
     balance,

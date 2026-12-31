@@ -70,4 +70,13 @@ export default {
   terms: 'điều khoản',
   'and the': 'và',
   Continue: 'Tiếp tục',
+  'Sign in to CardsArash': 'Đăng nhập vào CardsArash',
+  'The CardsArash game on this PC will use this account:': 'Game CardsArash trên máy này sẽ dùng tài khoản:',
+  'Only continue if you just pressed Sign in inside the game. If a link brought you here, close this page.': 'Chỉ tiếp tục nếu bạn vừa bấm Đăng nhập trong game. Nếu bạn tới đây từ một đường link, hãy đóng trang này.',
+  'Sign in with Google here first. Then your games in CardsArash against other signed-in players count for your account and the leaderboard.': 'Đăng nhập bằng Google ở đây trước. Sau đó các ván trong CardsArash với người chơi khác đã đăng nhập được tính cho tài khoản của bạn và bảng xếp hạng.',
+  'Use another account': 'Dùng tài khoản khác',
+  'You can go back to the game': 'Bạn có thể quay lại game',
+  'Start in the game': 'Bắt đầu từ trong game',
+  'CardsArash has your answer. You can close this page.': 'CardsArash đã nhận được. Bạn có thể đóng trang này.',
+  'This page only works when you press Sign in inside CardsArash.': 'Trang này chỉ hoạt động khi bạn bấm Đăng nhập trong CardsArash.',
 };

@@ -2,6 +2,8 @@ import { betterAuth } from 'better-auth';
 import { fromNodeHeaders } from 'better-auth/node';
 import { pool } from './db.js';
 import { giveStartingChips } from './former-accounts.js';
+import { appSignIn } from './app-sign-in.js';
+import { hasAcceptedTerms } from './terms.js';
 export { cleanImage, cleanName, publicName } from './names.js';
 
 const env = (name) => process.env[name]?.trim();
@@ -20,6 +22,7 @@ export const auth = betterAuth({
   baseURL,
   trustedOrigins: [baseURL],
   disabledPaths: UNUSED_AUTH_PATHS,
+  plugins: [appSignIn({ hasAcceptedTerms, isOn: () => Boolean(env('GOOGLE_CLIENT_ID') && env('GOOGLE_CLIENT_SECRET')) })],
   socialProviders: {
     google: {
       clientId: env('GOOGLE_CLIENT_ID'),

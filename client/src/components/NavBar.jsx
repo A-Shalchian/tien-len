@@ -11,7 +11,7 @@ import { useDropdown } from './useDropdown.js';
 
 const ConsentPopup = lazy(() => import('../pages/ConsentPopup.jsx'));
 
-const ASKS_ITSELF = /^\/(privacy|terms|profile|scores|solitaire\/|hokm\/replay\/)/;
+const ASKS_ITSELF = /^\/(privacy|terms|profile|scores|app-sign-in|solitaire\/|hokm\/replay\/)/;
 
 const MENU = [
   { href: '/profile', label: 'Profile' },

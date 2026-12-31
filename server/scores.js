@@ -2,7 +2,7 @@ import express from 'express';
 import crypto from 'crypto';
 import { pool, transaction } from './db.js';
 import { getUser, cleanImage, cleanName } from './auth.js';
-import { hasAcceptedTerms } from './profile.js';
+import { hasAcceptedTerms } from './terms.js';
 import { shortText } from './names.js';
 import { createQuota } from './security.js';
 import { gameChips } from './game/payout.js';

@@ -70,4 +70,13 @@ export default {
   terms: 'شرایط استفاده',
   'and the': 'و',
   Continue: 'ادامه',
+  'Sign in to CardsArash': 'ورود به CardsArash',
+  'The CardsArash game on this PC will use this account:': 'بازی CardsArash روی این کامپیوتر با این حساب وارد می‌شود:',
+  'Only continue if you just pressed Sign in inside the game. If a link brought you here, close this page.': 'فقط اگر همین الان داخل بازی دکمهٔ ورود را زدی ادامه بده. اگر با یک لینک به اینجا آمدی، این صفحه را ببند.',
+  'Sign in with Google here first. Then your games in CardsArash against other signed-in players count for your account and the leaderboard.': 'اول اینجا با گوگل وارد شو. بعد بازی‌هایت در CardsArash با بازیکنانی که وارد حساب شده‌اند برای حساب تو و جدول امتیاز حساب می‌شود.',
+  'Use another account': 'ورود با حساب دیگر',
+  'You can go back to the game': 'می‌توانی به بازی برگردی',
+  'Start in the game': 'از داخل بازی شروع کن',
+  'CardsArash has your answer. You can close this page.': 'CardsArash جوابت را گرفت. می‌توانی این صفحه را ببندی.',
+  'This page only works when you press Sign in inside CardsArash.': 'این صفحه فقط وقتی کار می‌کند که داخل CardsArash دکمهٔ ورود را بزنی.',
 };

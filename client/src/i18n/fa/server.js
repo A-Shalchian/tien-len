@@ -19,6 +19,7 @@ export default {
   'That request is not valid.': 'درخواست درست نیست.',
   'Not found': 'پیدا نشد',
   'Sign in with Google to continue.': 'برای ادامه با گوگل وارد شو.',
+  'That sign-in is not valid any more. Start again in the game.': 'این ورود دیگر معتبر نیست. از داخل بازی دوباره شروع کن.',
   'Accept the terms and privacy policy to continue.': 'برای ادامه شرایط استفاده و سیاست حریم خصوصی را قبول کن.',
   'Confirm you are 13 or older and agree to the terms to continue.': 'برای ادامه تأیید کن که ۱۳ سال یا بیشتر داری و شرایط را قبول می‌کنی.',
   'Accept the terms to get chips.': 'برای گرفتن ژتون شرایط استفاده را قبول کن.',

@@ -4,7 +4,8 @@ import { Server } from 'socket.io';
 import cors from 'cors';
 import { toNodeHandler } from 'better-auth/node';
 import scoresRouter from './scores.js';
-import profileRouter, { deleteAccount, hasAcceptedTerms, loadProfile } from './profile.js';
+import profileRouter, { deleteAccount, loadProfile } from './profile.js';
+import { hasAcceptedTerms } from './terms.js';
 import { createAdminRouter } from './admin.js';
 import { liveView } from './admin-data.js';
 import { auth, getUser, getUserFromHeaders, publicName } from './auth.js';
@@ -28,7 +29,7 @@ import { captureErrors, createStats, measureTraffic } from './stats.js';
 import { createVisits, visitRoute } from './visits.js';
 import { createTop, createTopRouter, recordMatch, resultsSaved } from './top.js';
 import {
-  clientIp, securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, smallJson, refuseBrokenAddress, authLimiter, inviteLimiter, apiLimiter, pageLimiter,
+  clientIp, securityHeaders, allowedOrigins, isAllowedOrigin, limitOpenConnections, smallJson, refuseBrokenAddress, authLimiter, appSignInLimiter, inviteLimiter, apiLimiter, pageLimiter,
 } from './security.js';
 import { createSeo } from './seo.js';
 import { createTraffic } from './traffic.js';
@@ -57,6 +58,7 @@ app.use(sendToNewAddress());
 app.use(createSeo(clientDist));
 app.use(express.static(clientDist, { index: false }));
 const cleanup = createCleanup();
+app.use('/api/auth/app', appSignInLimiter);
 app.use('/api/auth', authLimiter, smallJson, cleanup.afterRequest);
 app.use('/api/join', inviteLimiter);
 app.use('/api', apiLimiter);

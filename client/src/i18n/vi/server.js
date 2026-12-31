@@ -19,6 +19,7 @@ export default {
   'Not found': 'Không tìm thấy',
 
   'Sign in with Google to continue.': 'Đăng nhập bằng Google để tiếp tục.',
+  'That sign-in is not valid any more. Start again in the game.': 'Lần đăng nhập này không còn hiệu lực. Hãy bắt đầu lại trong game.',
   'Accept the terms and privacy policy to continue.': 'Đồng ý điều khoản và chính sách quyền riêng tư để tiếp tục.',
   'Confirm you are 13 or older and agree to the terms to continue.': 'Xác nhận bạn từ 13 tuổi trở lên và đồng ý điều khoản để tiếp tục.',
   'Accept the terms to get chips.': 'Đồng ý điều khoản để nhận chip.',

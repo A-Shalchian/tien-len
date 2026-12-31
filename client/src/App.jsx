@@ -17,6 +17,7 @@ const KhabisRules = lazy(() => import('./pages/KhabisRules.jsx'));
 const FreeCellRules = lazy(() => import('./pages/FreeCellRules.jsx'));
 const KlondikeRules = lazy(() => import('./pages/KlondikeRules.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
+const AppSignIn = lazy(() => import('./pages/AppSignIn.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const EmoteReview = lazy(() => import('./pages/EmoteReview.jsx'));
 const HokmApp = lazy(() => import('./hokm/HokmApp.jsx'));
@@ -54,6 +55,7 @@ function Page({ path }) {
   if (path === '/solitaire/freecell/rules') return <FreeCellRules />;
   if (SCORES_PATH.test(path)) return <ScoreTracker />;
   if (path === '/profile') return <Profile />;
+  if (path === '/app-sign-in') return <AppSignIn />;
   if (path === '/admin') return <Admin />;
   if (path === '/admin/emotes') return <EmoteReview />;
   const profileMatch = path.match(/^\/u\/([A-Za-z0-9_-]+)$/);

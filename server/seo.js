@@ -486,6 +486,7 @@ const PRIVATE_PAGES = [
     game: true,
     brand: 'hokm',
   },
+  { match: /^\/app-sign-in$/, title: 'Sign in to CardsArash' },
   { match: /^\/profile$/, title: `Your profile | ${SITE}` },
   { match: /^\/u\/[A-Za-z0-9_-]+$/, title: `Player profile | ${SITE}` },
   { match: /^\/admin$/, title: `Admin | ${SITE}` },
@@ -499,6 +500,7 @@ const NOT_FOUND = {
 };
 
 const PRIVATE_PATHS = [
+  /^\/app-sign-in$/,
   /^\/profile$/,
   /^\/admin(\/|$)/,
   /^\/u\//,

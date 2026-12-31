@@ -14,6 +14,7 @@ import { dealEvents, overEvents, turnEvents, viewForWatchers } from './game/watc
 import { createScreens } from './screens.js';
 import { ELSEWHERE } from './seats.js';
 import { createSeatAsks } from './seat-asks.js';
+import { createSlaps } from './slaps.js';
 import { renamePlayers } from '../client/src/utils/scoring.js';
 import { CORE_EMOTE_IDS } from '../client/src/utils/emotes.js';
 import { CHAT_KEPT, cleanChat } from '../client/src/hokm/chat.js';
@@ -883,6 +884,12 @@ export function createGameServer(io, deps) {
       socket.data.player = null;
     }
     next();
+  });
+
+  createSlaps().attach(io.of('/'), (socket) => getRoomBySocket(socket.id), {
+    tellPlain: (socket, p, emoteId) => {
+      if (socket.data.modern) socket.emit('emote', { from: getRoomBySocket(socket.id).players[p].id, emoteId });
+    },
   });
 
   io.on('connection', (socket) => {

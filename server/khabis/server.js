@@ -7,6 +7,7 @@ import { CHAT_TOO_FAST, createAnnouncer, NO_PAUSES_LEFT, OPEN_PAUSES, OPEN_PAUSE
 import { createScreens } from '../screens.js';
 import { ELSEWHERE, ownSeat } from '../seats.js';
 import { createSeatAsks } from '../seat-asks.js';
+import { createSlaps } from '../slaps.js';
 import { animationMs, CALL_SAFE_MS, CATCH_MS, MISSES_ALLOWED, NEXT_HAND_MS, RESET_VOTE_MS, RESUME_MS, TURN_MS } from '../../client/src/khabis/timing.js';
 import { cleanOptions, isSeats } from '../../client/src/khabis/options.js';
 import { DEFAULT_DECK, isDeck } from '../../client/src/hokm/decks.js';
@@ -945,6 +946,8 @@ export function createKhabisServer(io, deps = {}) {
     }
     next();
   });
+
+  createSlaps().attach(nsp, (socket) => roomOfSocket.get(socket.id));
 
   nsp.on('connection', (socket) => {
     if (handedOff) {

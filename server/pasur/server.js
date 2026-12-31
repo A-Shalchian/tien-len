@@ -15,6 +15,7 @@ import { botAction } from './bot.js';
 import { createScreens } from '../screens.js';
 import { ELSEWHERE, ownSeat } from '../seats.js';
 import { createSeatAsks } from '../seat-asks.js';
+import { createSlaps } from '../slaps.js';
 
 const MAX_ROOMS = 300;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -828,6 +829,8 @@ export function createPasurServer(io, deps = {}) {
     }
     next();
   });
+
+  createSlaps().attach(nsp, (socket) => roomOfSocket.get(socket.id));
 
   nsp.on('connection', (socket) => {
     if (handedOff) {

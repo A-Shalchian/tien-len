@@ -67,7 +67,8 @@ export default function Privacy() {
         </li>
         <li>
           <strong>{t('Sign-in records:')}</strong>{' '}
-          {t("for each sign-in we store when it started, when it expires, your IP address and your browser's user agent. These keep your account secure and are deleted when they expire or when you delete your account.")}
+          {t("for each sign-in we store when it started, when it expires, your IP address and your browser's user agent. These keep your account secure and are deleted when they expire or when you delete your account.")}{' '}
+          {t('Signing in to the CardsArash game for Windows makes its own record, marked CardsArash for Windows. Signing out in the game deletes it.')}
         </li>
         <li>
           <strong>{t('Server logs:')}</strong>{' '}

@@ -33,6 +33,8 @@ export default {
   'Sign-in records:': 'Bản ghi đăng nhập:',
   "for each sign-in we store when it started, when it expires, your IP address and your browser's user agent. These keep your account secure and are deleted when they expire or when you delete your account.":
     'với mỗi lần đăng nhập, chúng tôi lưu thời điểm bắt đầu, thời điểm hết hạn, địa chỉ IP và user agent của trình duyệt. Các bản ghi này giúp bảo vệ tài khoản của bạn và sẽ bị xóa khi hết hạn hoặc khi bạn xóa tài khoản.',
+  'Signing in to the CardsArash game for Windows makes its own record, marked CardsArash for Windows. Signing out in the game deletes it.':
+    'Đăng nhập vào game CardsArash cho Windows tạo một bản ghi riêng, có tên CardsArash for Windows. Đăng xuất trong game sẽ xóa bản ghi đó.',
   'Server logs:': 'Nhật ký máy chủ:',
   'our host keeps short-lived technical logs of requests, such as IP addresses and error messages, to keep the site running.':
     'nhà cung cấp hosting của chúng tôi lưu nhật ký kỹ thuật ngắn hạn về các yêu cầu, như địa chỉ IP và thông báo lỗi, để duy trì hoạt động của trang.',

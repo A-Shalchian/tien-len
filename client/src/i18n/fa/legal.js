@@ -30,6 +30,8 @@ export default {
   'Sign-in records:': 'سابقهٔ ورود:',
   "for each sign-in we store when it started, when it expires, your IP address and your browser's user agent. These keep your account secure and are deleted when they expire or when you delete your account.":
     'برای هر ورود زمان شروع، زمان پایان، آدرس IP و مشخصات مرورگر (user agent) را نگه می‌داریم. این‌ها برای امنیت حساب شماست و وقتی تمام شوند یا حسابتان را پاک کنید حذف می‌شوند.',
+  'Signing in to the CardsArash game for Windows makes its own record, marked CardsArash for Windows. Signing out in the game deletes it.':
+    'ورود به بازی CardsArash برای ویندوز رکورد جداگانه‌ای می‌سازد که نامش CardsArash for Windows است. وقتی در بازی از حساب خارج شوید، این رکورد پاک می‌شود.',
   'Server logs:': 'گزارش‌های سرور:',
   'our host keeps short-lived technical logs of requests, such as IP addresses and error messages, to keep the site running.':
     'میزبان ما برای روشن ماندن سایت گزارش‌های فنی کوتاه‌مدتی از درخواست‌ها، مثل آدرس IP و پیام خطا، نگه می‌دارد.',
